@@ -23,14 +23,14 @@ Logs name a cutscene by its type name.
 
 ## `CutsceneSystem`
 
-Runs between Spawn and Decision with a `CutsceneSystemContext` (ReadEntities, RunCutscenes). It doesn't act on the world itself. It hands the steps a `CutsceneContext` (ReadEntities, ReadTiles, RequestMove, Teleport) from `GetStepContext()`, and the build functions the `CutsceneBuildContext` from `GetBuildContext()`. Both are under RunCutscenes, so that permission grants everything the two contexts allow. Each tick:
+Runs between Spawn and Decision with a `CutsceneSystemContext` (ReadEntities, RunCutscenes). It doesn't act on the world itself. It hands the steps a `CutsceneContext` (ReadEntities, ReadTiles, RequestMove, Teleport, PlayDialogue) from `GetStepContext()`, and the build functions the `CutsceneBuildContext` from `GetBuildContext()`. Both are under RunCutscenes, so that permission grants everything the two contexts allow. Each tick:
 
 1. **Starts requests in order.** A request is dropped if:
    - `Build` throws (an error)
    - one of its entities doesn't exist or is already locked (a log)
 
    Otherwise `BeginCutscene` locks its entities and adds it to `runningCutscenes`.
-2. **Advances each running cutscene once,** including ones that started this tick. When one is done, it calls `OnComplete`, and `EndCutsceneAt` unlocks its entities and removes it.
+2. **Advances each running cutscene once,** including ones that started this tick. When one is done, it calls `OnComplete`, and `EndCutsceneAt` unlocks its entities, clears any dialogue it left showing, and removes it.
 
 A cutscene that throws while running is stopped with an error naming it, and its entities are unlocked, so one broken cutscene can't break every tick.
 
@@ -54,6 +54,7 @@ A list of steps over an LPE `SequenceQueue`. Every step is added with `playNextI
 | `Walk(id, dir, count, run)` | Walks `count` tiles in a straight line, through normal move requests (below) |
 | `Face(id, dir)` | Waits until the entity isn't mid-step, then makes a turn-only request. The new facing shows after that tick's movement phase |
 | `Teleport(id, tile)` | Teleports at once (below). Logs an error if there's nowhere to land |
+| `PlayDialogue(dialogue)` | Locks the player, shows the dialogue, and waits until it's closed. See [Dialogue](dialogue.md#playing-dialogue) |
 | `Wait(ticks)` | The next step starts exactly `ticks` ticks after this one does. It's a `PauseFramesSequence` of `ticks + 1`, because its first tick is the one the step before it finished on |
 | `Do(action)` | Runs an action once, with no gap |
 | `Parallel(a, b, ...)` | Each lambda is a branch with its own list of steps. The next step starts once every branch is done. LPE's parallel takes two or three sequences, so more branches nest in pairs |

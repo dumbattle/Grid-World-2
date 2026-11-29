@@ -1,0 +1,64 @@
+using System;
+using LPE;
+
+namespace GridWorld {
+    public static class DialogueFunctions {
+        /// <summary>Gives an entity the dialogue a talk cutscene plays. An entity can have only one.</summary>
+        public static void AddDialogue<T>(this T ctx, EntityID id, DialogueSO dialogue)
+                    where T : IWorldFunctionContext, IPerm_SpawnEntities {
+            if (dialogue == null) {
+                throw new ArgumentNullException(nameof(dialogue));
+            }
+            if (!ctx.data.entityIds.Exists(id)) {
+                throw new InvalidOperationException($"{id} doesn't exist, so it can't have dialogue.");
+            }
+            var components = ctx.data.components;
+            if (components.dialogue.Has(id)) {
+                throw new InvalidOperationException($"{id} already has dialogue. An entity can have only one.");
+            }
+            components.Register(components.dialogue, id, dialogue);
+        }
+
+        public static bool TryGetEntityDialogue<T>(this T ctx, EntityID id, out DialogueSO dialogue)
+                    where T : IWorldFunctionContext, IPerm_ReadEntities {
+            return ctx.data.components.dialogue.TryGet(id, out dialogue);
+        }
+
+        /// <summary>Shows a dialogue in the text box. Only one shows at a time, so this throws if one already is.</summary>
+        public static void PostDialogue<T>(this T ctx, DialogueRequest request)
+                    where T : IWorldFunctionContext, IPerm_PlayDialogue {
+            if (request == null) {
+                throw new ArgumentNullException(nameof(request));
+            }
+            var current = ctx.data.dialogue;
+            if (current != null) {
+                throw new InvalidOperationException($"Dialogue '{request.dialogue.name}' can't show, because '{current.dialogue.name}' already is.");
+            }
+            ctx.data.dialogue = request;
+        }
+
+        /// <summary>Removes the request, if it's still the one posted.</summary>
+        public static void ClearDialogue<T>(this T ctx, DialogueRequest request)
+                    where T : IWorldFunctionContext, IPerm_PlayDialogue {
+            if (ctx.data.dialogue == request) {
+                ctx.data.dialogue = null;
+            }
+        }
+
+        /// <summary>The posted dialogue, including one that's finished but not yet cleared.</summary>
+        public static bool TryGetDialogue<T>(this T ctx, out DialogueRequest request)
+                    where T : IWorldFunctionContext, IPerm_ShowDialogue {
+            request = ctx.data.dialogue;
+            return request != null;
+        }
+
+        /// <summary>Marks the posted dialogue finished. Its cutscene carries on in the next tick.</summary>
+        public static void FinishDialogue<T>(this T ctx)
+                    where T : IWorldFunctionContext, IPerm_ShowDialogue {
+            var request = ctx.data.dialogue;
+            if (request != null) {
+                request.finished = true;
+            }
+        }
+    }
+}

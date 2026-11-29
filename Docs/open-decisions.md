@@ -10,7 +10,6 @@ Settled design is in [architecture.md](../.claude/rules/architecture.md).
 |---|---|---|
 | **Flags and conditions** | How do story flags work, and how do NPCs and triggers change based on them, including single-use triggers? | Simple keyed flags on world state |
 | **Saving** | What's saved, in what format, how is it versioned, and when can the player save? Running cutscenes hold live sequences that can't easily be saved. | A plain data format with a version number from day one. Saving probably waits until no cutscene is running |
-| **Dialogue and UI** | Which UI framework do we use, and what's the exact format of a `DialogueSO`? | Undecided. Text already lives in `DialogueSO` assets, and only the text box reads them |
 | **Audio** | How do music changes work across areas, and do tracks crossfade? | Per-area music, with a crossfade at borders since there's no screen transition to hide a change |
 | **Reuse** | How do other games consume the framework: a Unity package, a copy, or a shared folder like LPE? | Follow how LPE is shared, unless that's been a problem |
 
@@ -33,7 +32,7 @@ Settled design is in [architecture.md](../.claude/rules/architecture.md).
 
 Settled in the rules, but not in the code after the first slice.
 
-- **Features:** the `absent` marker, `returnToRoute`, `Walk(id, tile)`, props, ledges, doors and interiors, pathfinding, saving, dialogue, and game extension.
+- **Features:** the `absent` marker, `returnToRoute`, `Walk(id, tile)`, props, ledges, doors and interiors, pathfinding, saving, and game extension.
 - **Authoring:** an Inspector button on `PatrolAIBehaviour` that changes where the NPC starts in its cycle, by rotating the points and moving the NPC onto the new first point.
 - **Hooks:** `failedMoves` and `stepsCompleted`.
 - **Rendering:** pixel snapping, a separate run clip (running plays the walk at double speed), the step visual style asset, and footstep sounds from the `step` frame tag. A turn mid-chain restarts the walk cycle; keeping the frame needs a start frame on LPE's `AnimationPlayer.Set`.

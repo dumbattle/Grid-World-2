@@ -73,7 +73,8 @@ namespace GridWorld {
 
         /// <summary>
         /// Removes a running cutscene and unlocks its entities. Despawned entities have already lost
-        /// their lock. The caller completes the sequence.
+        /// their lock. A dialogue it posted and didn't clear, such as after an error, is cleared too.
+        /// The caller completes the sequence.
         /// </summary>
         public static void EndCutsceneAt<T>(this T ctx, int index)
                     where T : IWorldFunctionContext, IPerm_RunCutscenes {
@@ -83,6 +84,9 @@ namespace GridWorld {
 
             for (int i = 0; i < cutscene.entities.Count; i++) {
                 components.Unregister(components.scripted, cutscene.entities[i]);
+            }
+            if (data.dialogue != null && data.dialogue.owner == cutscene) {
+                data.dialogue = null;
             }
             data.runningCutscenes.RemoveAt(index);
         }

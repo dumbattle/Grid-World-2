@@ -17,6 +17,8 @@ namespace GridWorld {
         [SerializeField] InputActionReference moveAction;
         [SerializeField] InputActionReference runAction;
         [SerializeField] InputActionReference interactAction;
+        [Tooltip("Shows cutscene dialogue. Without one, dialogue finishes at once.")]
+        [SerializeField] DialogueBoxBehaviour dialogueBox;
 
         // Protected so a test or game root that extends this one stays the trusted holder.
         protected WorldInstance world;
@@ -24,6 +26,7 @@ namespace GridWorld {
         TickClock clock = new TickClock();
         RenderContext render;
         AreaActivationContext activation;
+        DialogueUIContext dialogueUI;
         AreaActivationSystem areaActivation;
         AreaSceneLoader sceneLoader;
         WorldView view;
@@ -60,6 +63,7 @@ namespace GridWorld {
             world = instance;
             render = world.GetContext<RenderContext>();
             activation = world.GetContext<AreaActivationContext>();
+            dialogueUI = world.GetContext<DialogueUIContext>();
             areaActivation = new AreaActivationSystem(worldData.settings);
             sceneLoader = new AreaSceneLoader(render, worldData.areas);
             view = new WorldView(transform);
@@ -84,6 +88,7 @@ namespace GridWorld {
                 view.Tick(render);
             }
 
+            UpdateDialogue();
             sceneLoader.Update(render);
             view.Render(render, clock.alpha);
             cameraView.Render(render, clock.alpha);
@@ -111,7 +116,25 @@ namespace GridWorld {
 
             // Buffered in ticks, so a press on a frame that runs no ticks is still there for the next one.
             if (interactAction != null && interactAction.action.WasPressedThisFrame()) {
-                input.PressInteract();
+                // The open text box takes the press, so the one that closes it can't start the talk again.
+                if (dialogueBox != null && dialogueBox.isOpen) {
+                    dialogueBox.Advance(dialogueUI);
+                }
+                else {
+                    input.PressInteract();
+                }
+            }
+        }
+
+        /// <summary>Once per frame, after the ticks: opens or closes the text box to match the posted dialogue.</summary>
+        void UpdateDialogue() {
+            if (dialogueBox != null) {
+                dialogueBox.Sync(dialogueUI);
+                return;
+            }
+            if (dialogueUI.TryGetDialogue(out var request) && !request.finished) {
+                Debug.LogWarning($"Grid World: '{name}' has no dialogue box, so dialogue '{request.dialogue.name}' finished at once.", this);
+                dialogueUI.FinishDialogue();
             }
         }
 

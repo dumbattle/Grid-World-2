@@ -46,6 +46,9 @@ namespace GridWorld {
         // Cutscenes, owned by the cutscene phase, in start order
         public readonly List<RunningCutscene> runningCutscenes = new List<RunningCutscene>();
 
+        // Cutscene phase <-> text box. The dialogue showing, or null. One at a time, since it locks the player.
+        public DialogueRequest dialogue;
+
         // Command queues
         // Decision -> Movement. One per entity, and the latest wins.
         public readonly Dictionary<EntityID, MoveRequest> id2moveRequest = new Dictionary<EntityID, MoveRequest>();

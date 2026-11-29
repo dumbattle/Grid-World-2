@@ -335,7 +335,8 @@ For a feature that needs an ID, derive from `IdentifiedFeatureBehaviour` and `Id
 - Three 16 px placeholder tiles: `TEST_GroundA`, `TEST_GroundB`, and `TEST_Wall`.
 - `TEST_TilePropertyTable`, `TEST_WorldSettings`, `TEST_WorldData`, and `TEST_AreaA`, `TEST_AreaB`, and `TEST_AreaC` data.
 - Definitions: `TEST_Player` (orange), `TEST_Villager` (blue), `TEST_Guard` (purple, walking at 20 ticks a tile), and `TEST_Slime` (pink, walking at 24).
-- `TEST_Main`: the camera and a `TEST_World Root`, which is a `TestWorldRootBehaviour`. Pressing `Player/Attack` (Enter or left click) despawns the entity the player faces and logs it. Pressing `Player/Jump` (Space) plays [the test cutscene](cutscenes.md#the-test-cutscene) with it.
+- Dialogue: `TEST_Dialogue_Talker` and `TEST_Dialogue_Sign`, plus `TEST_PanelSettings` and its `TEST_UITheme.tss` for the text box.
+- `TEST_Main`: the camera, a `TEST_Dialogue Box`, and a `TEST_World Root`, which is a `TestWorldRootBehaviour`. Pressing `Player/Attack` (Enter or left click) despawns the entity the player faces and logs it. Pressing `Player/Jump` (Space) plays [the test cutscene](cutscenes.md#the-test-cutscene) with it.
 - Three areas in a row, with walls on the outer edges and one block each: `TEST_Area_c`, area `TEST_c` (-24,0 to 0,16); `TEST_Area_a`, area `TEST_a` (0,0 to 24,16); and `TEST_Area_b`, area `TEST_b` (24,0 to 48,16). C touches A but not B, so standing in C deactivates B. The player spawns in `TEST_a` at (5, 5), facing down.
 - NPCs:
   - In `TEST_a`, a spinning villager at (3,10), a wandering villager at (15,4) in the region (12,2) to (18,6), and a guard walking back and forth on row 12 between x = 12 and 20, facing outward and waiting a second at each end.
@@ -343,7 +344,8 @@ For a feature that needs an ID, derive from `IdentifiedFeatureBehaviour` and `Id
   - In `TEST_c`, a wandering villager at (-12,7) in the region (-16,4) to (-8,9).
 - In `TEST_b`, a spawn zone from (41,1) to (45,9) keeping up to 4 wandering slimes, one every 3 seconds. It stops while you're in `TEST_c`.
 - In `TEST_a`, a greeter villager at (5,8), three tiles above the player spawn, and an interact tile on the bottom row of the wall block, (8,6) to (10,6). Press `Player/Interact` facing either; see [Interaction](interaction.md#test-content).
-- Every feature has an ID: `TEST_player_spawn`, `TEST_a_spinner`, `TEST_a_wanderer`, `TEST_a_patroller`, `TEST_a_greeter`, `TEST_a_dance_wall`, `TEST_b_patroller`, `TEST_b_wanderer`, `TEST_b_slime_zone`, and `TEST_c_wanderer`.
+- In `TEST_a`, a talking villager at (2,5), three tiles left of the spawn, and a sign at (10,7), on the right of the wall block; see [Dialogue](dialogue.md#test-content).
+- Every feature has an ID: `TEST_player_spawn`, `TEST_a_spinner`, `TEST_a_wanderer`, `TEST_a_patroller`, `TEST_a_greeter`, `TEST_a_dance_wall`, `TEST_a_talker`, `TEST_a_sign`, `TEST_b_patroller`, `TEST_b_wanderer`, `TEST_b_slime_zone`, and `TEST_c_wanderer`.
 
 Each asset gets its settings before it's first written, because values set after `CreateAsset` were sometimes lost when an asset was recreated at the same path. At the end, the tool checks that `TEST_WorldData` has its settings, its tile table, and all three areas, and logs an error instead of the success message if not.
 

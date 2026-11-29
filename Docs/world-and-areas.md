@@ -10,7 +10,7 @@ Owns all overworld state as public fields. Only the root holds it.
 
 | Field | What it is | Written by |
 |---|---|---|
-| `entityIds`, `components` | Entity IDs and component stores (`tile`, `facing`, `definition`, `step`, `ai`, `featureId`, and the `scripted` lock) | Startup, spawn phase, cutscene phase, movement |
+| `entityIds`, `components` | Entity IDs and component stores (`tile`, `facing`, `definition`, `step`, `ai`, `featureId`, `dialogue`, and the `scripted` lock) | Startup, spawn phase, cutscene phase, movement |
 | `spawnZones` | Every `SpawnZone`, in the order they were added | Startup |
 | `viewTiles` | The view size in tiles, from the world settings (15×11 by default) | Startup |
 | `random` | A `System.Random`, seeded at startup from the world settings | Startup, decision phase |
@@ -22,6 +22,7 @@ Owns all overworld state as public fields. Only the root holds it.
 | `playerControl` | The player's hold timer | Decision phase |
 | `id2moveRequest` | Move requests, Decision → Movement. Cutscenes write them too | Cutscene and decision phases |
 | `runningCutscenes` | Each running cutscene, in start order | Cutscene phase |
+| `dialogue` | The `DialogueRequest` showing, or null. See [Dialogue](dialogue.md) | Cutscene phase, and the text box between ticks |
 | `cutsceneRequests` | Queued `ICutscene`s to build and start, Anyone → Cutscene | Anything with RequestCutscenes |
 | `interactions` | A `WorldInteractions`: the entity interaction store and the `tile2interaction` map. See [Interaction](interaction.md) | Startup |
 | `interactAttempts` | The player's interact attempts, Decision → next tick's Cutscene | Decision phase |
@@ -39,10 +40,11 @@ A system gets a context from `world.GetContext<T>()`, which creates it once and 
 | `SpawnContext` | ReadTiles, ReadEntities, ReadAreas, ReadCamera, SpawnEntities | `SpawnSystem` and every `SpawnZone` |
 | `AIContext` | ReadTiles, ReadEntities, ReadAreas, RequestMove | `AISystem` and every `EntityAI` |
 | `CutsceneSystemContext` | ReadEntities, RunCutscenes | `CutsceneSystem`. It hands out the other two cutscene contexts |
-| `CutsceneContext` | ReadEntities, ReadTiles, RequestMove, Teleport | `CutsceneBuilder` and every cutscene step |
+| `CutsceneContext` | ReadEntities, ReadTiles, RequestMove, Teleport, PlayDialogue | `CutsceneBuilder` and every cutscene step |
 | `CutsceneBuildContext` | ReadEntities, ReadTiles | `ICutscene.Build` and `Extend` functions |
 | `MovementPhaseContext` | ReadTiles, ReadEntities, ReadDefinitions, ResolveMovement | `MovementSystem` |
 | `AreaActivationContext` | ReadAreas, UpdateAreas | `AreaActivationSystem` |
+| `DialogueUIContext` | ShowDialogue | `DialogueBox`, and the root when it has no box |
 | `RenderContext` | ReadEntities, ReadDefinitions, ReadCamera, ReadAreas | `WorldView`, `CameraView`, camera controllers, `AreaSceneLoader` |
 
 Functions are extension methods in `Functions/` (and next to their system, such as `Areas/AreaFunctions.cs`), constrained on `IWorldFunctionContext` plus one marker (or none, for helpers with no gameplay effect such as `RandomRange`). `GetEntityAt` reads occupancy under ReadTiles, since it's a question about a tile, and `GetDefinition` has its own ReadDefinitions so the systems that depend on definition data are explicit:

@@ -20,6 +20,8 @@ namespace GridWorld {
         // Entity interactions are in WorldInteractions, next to tile interactions.
         // The baked feature ID, also indexed by WorldInstance.featureId2entity.
         public readonly EntityComponent<string> featureId = new EntityComponent<string>();
+        // What a talk cutscene plays.
+        public readonly EntityComponent<DialogueSO> dialogue = new EntityComponent<DialogueSO>();
 
         List<EntityComponentStore> stores = new List<EntityComponentStore>();
 
@@ -31,6 +33,7 @@ namespace GridWorld {
             AddStore(ai);
             AddStore(scripted);
             AddStore(featureId);
+            AddStore(dialogue);
         }
 
         public int storeCount => stores.Count;

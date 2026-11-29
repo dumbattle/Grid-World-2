@@ -81,6 +81,25 @@ namespace GridWorld {
             Add(new TeleportSequence(ctx, cutscene.name, id, tile));
         }
 
+        /// <summary>
+        /// Shows a dialogue in the text box, and waits until the player closes it. Locks the player,
+        /// so only one dialogue shows at a time.
+        /// </summary>
+        public void PlayDialogue(DialogueSO dialogue) {
+            if (dialogue == null) {
+                throw new ArgumentNullException(nameof(dialogue));
+            }
+            if (dialogue.pageCount == 0) {
+                throw new ArgumentException($"Cutscene '{cutscene.name}' plays dialogue '{dialogue.name}', which has no pages.", nameof(dialogue));
+            }
+            var player = buildCtx.GetPlayer();
+            if (!player.IsValid()) {
+                throw new InvalidOperationException($"Cutscene '{cutscene.name}' plays dialogue, but the world has no player.");
+            }
+            Lock(player);
+            Add(new PlayDialogueSequence(ctx, cutscene, dialogue));
+        }
+
         /// <summary>The next step starts exactly <paramref name="ticks"/> ticks after this one does.</summary>
         public void Wait(int ticks) {
             if (ticks < 0) {

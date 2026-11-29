@@ -93,7 +93,7 @@ An NPC with an ID gets it through `SetFeatureId` at startup, so a cutscene can f
 2. A `[Serializable]` record deriving from `NpcAIData`, holding area-local settings, whose `CreateAI(area)` builds the AI with world tiles.
 3. An `NpcAIBehaviour` subclass whose `Bake(baker, localTile)` checks its settings and returns the record.
 
-Other add-ons, such as the Interact add-on (`NpcInteractBehaviour`, described in [Interaction](interaction.md#authoring)), derive from `NpcAddonBehaviour` and `NpcAddonData` instead, and register their own components in `Register`. Any add-on that needs startup checks against tile data overrides `Validate`. `SpinAIBehaviour`, `SpinAIData`, and `SpinAI` are the simplest example.
+Other add-ons, such as the Interact add-on (`NpcInteractBehaviour`, described in [Interaction](interaction.md#authoring)) and the Talk add-on (`NpcTalkBehaviour`, described in [Dialogue](dialogue.md#talking-npcs)), derive from `NpcAddonBehaviour` and `NpcAddonData` instead, and register their own components in `Register`. Any add-on that needs startup checks against tile data overrides `Validate`. `SpinAIBehaviour`, `SpinAIData`, and `SpinAI` are the simplest example.
 
 ## Spawn zones
 
