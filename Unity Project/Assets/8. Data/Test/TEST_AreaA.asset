@@ -22,25 +22,25 @@ MonoBehaviour:
   worldOffset: {x: 0, y: 0}
   tiles: 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000000000000000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000000000000000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000000000000000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
   features:
-  - rid: 6223929171694583811
-  - rid: 6223929171694583812
-  - rid: 6223929171694583813
-  - rid: 6223929171694583814
-  - rid: 6223929171694583815
-  - rid: 6223929171694583816
-  - rid: 6223929171694583817
-  - rid: 6223929171694583818
+  - rid: 6223929171694583910
+  - rid: 6223929171694583911
+  - rid: 6223929171694583912
+  - rid: 6223929171694583913
+  - rid: 6223929171694583914
+  - rid: 6223929171694583915
+  - rid: 6223929171694583916
+  - rid: 6223929171694583917
   references:
     version: 2
     RefIds:
-    - rid: 6223929171694583811
+    - rid: 6223929171694583910
       type: {class: PlayerSpawnData, ns: GridWorld, asm: GridWorld}
       data:
         featureId: TEST_player_spawn
         entityDefinition: {fileID: 11400000, guid: b02cece9bf5965f41bf014e6561b3e58, type: 2}
         localTile: {x: 5, y: 5}
         facingDirection: 2
-    - rid: 6223929171694583812
+    - rid: 6223929171694583911
       type: {class: NpcData, ns: GridWorld, asm: GridWorld}
       data:
         featureId: TEST_a_spinner
@@ -48,8 +48,8 @@ MonoBehaviour:
         localTile: {x: 3, y: 10}
         facingDirection: 2
         addonRecords:
-        - rid: 6223929171694583819
-    - rid: 6223929171694583813
+        - rid: 6223929171694583918
+    - rid: 6223929171694583912
       type: {class: NpcData, ns: GridWorld, asm: GridWorld}
       data:
         featureId: TEST_a_greeter
@@ -57,33 +57,33 @@ MonoBehaviour:
         localTile: {x: 5, y: 8}
         facingDirection: 2
         addonRecords:
-        - rid: 6223929171694583820
-    - rid: 6223929171694583814
+        - rid: 6223929171694583919
+    - rid: 6223929171694583913
       type: {class: InteractTileData, ns: GridWorld, asm: GridWorld}
       data:
         featureId: TEST_a_dance_wall
         localTile: {x: 8, y: 6}
         tileCount: {x: 3, y: 1}
         interaction:
-          rid: 6223929171694583821
-    - rid: 6223929171694583815
+          rid: 6223929171694583920
+    - rid: 6223929171694583914
       type: {class: NpcData, ns: GridWorld, asm: GridWorld}
       data:
         featureId: TEST_a_talker
-        entityDefinition: {fileID: 11400000, guid: 605b28d3caf974444ba76054690db636, type: 2}
+        entityDefinition: {fileID: 11400000, guid: 7346b78813de6714da75f89c42301720, type: 2}
         localTile: {x: 2, y: 5}
         facingDirection: 2
         addonRecords:
-        - rid: 6223929171694583822
-    - rid: 6223929171694583816
+        - rid: 6223929171694583921
+    - rid: 6223929171694583915
       type: {class: InteractTileData, ns: GridWorld, asm: GridWorld}
       data:
         featureId: TEST_a_sign
         localTile: {x: 10, y: 7}
         tileCount: {x: 1, y: 1}
         interaction:
-          rid: 6223929171694583823
-    - rid: 6223929171694583817
+          rid: 6223929171694583922
+    - rid: 6223929171694583916
       type: {class: NpcData, ns: GridWorld, asm: GridWorld}
       data:
         featureId: TEST_a_wanderer
@@ -91,8 +91,8 @@ MonoBehaviour:
         localTile: {x: 15, y: 4}
         facingDirection: 2
         addonRecords:
-        - rid: 6223929171694583824
-    - rid: 6223929171694583818
+        - rid: 6223929171694583923
+    - rid: 6223929171694583917
       type: {class: NpcData, ns: GridWorld, asm: GridWorld}
       data:
         featureId: TEST_a_patroller
@@ -100,30 +100,30 @@ MonoBehaviour:
         localTile: {x: 12, y: 12}
         facingDirection: 2
         addonRecords:
-        - rid: 6223929171694583825
-    - rid: 6223929171694583819
+        - rid: 6223929171694583924
+    - rid: 6223929171694583918
       type: {class: SpinAIData, ns: GridWorld, asm: GridWorld}
       data:
         pauseWhenAreaInactive: 1
         minWait: 60
         maxWait: 180
-    - rid: 6223929171694583820
+    - rid: 6223929171694583919
       type: {class: NpcInteractData, ns: GridWorld, asm: GridWorld}
       data:
         interaction:
-          rid: 6223929171694583826
-    - rid: 6223929171694583821
+          rid: 6223929171694583925
+    - rid: 6223929171694583920
       type: {class: TestDanceCutscene, ns: Game, asm: Game}
       data: 
-    - rid: 6223929171694583822
+    - rid: 6223929171694583921
       type: {class: NpcTalkData, ns: GridWorld, asm: GridWorld}
       data:
         dialogue: {fileID: 11400000, guid: 735e0317e1354a643b1505cabd16d60c, type: 2}
-    - rid: 6223929171694583823
+    - rid: 6223929171694583922
       type: {class: ShowDialogueCutscene, ns: GridWorld, asm: GridWorld}
       data:
         dialogue: {fileID: 11400000, guid: cb38f6bc0fcfd2d4889f18be159d2608, type: 2}
-    - rid: 6223929171694583824
+    - rid: 6223929171694583923
       type: {class: WanderAIData, ns: GridWorld, asm: GridWorld}
       data:
         pauseWhenAreaInactive: 1
@@ -134,7 +134,7 @@ MonoBehaviour:
           height: 5
         minWait: 30
         maxWait: 120
-    - rid: 6223929171694583825
+    - rid: 6223929171694583924
       type: {class: PatrolAIData, ns: GridWorld, asm: GridWorld}
       data:
         pauseWhenAreaInactive: 1
@@ -146,7 +146,7 @@ MonoBehaviour:
           facing: 1
           waitTicks: 60
         mode: 1
-    - rid: 6223929171694583826
+    - rid: 6223929171694583925
       type: {class: TestGreetCutscene, ns: Game, asm: Game}
       data:
         npcId: TEST_a_greeter

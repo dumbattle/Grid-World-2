@@ -11,6 +11,8 @@ namespace GridWorld {
         [SerializeField] EntityDefinitionSO definition;
         [SerializeField] Direction4.Enum facing = Direction4.Enum.down;
 
+        public EntityDefinitionSO entityDefinition => definition;
+
         protected override IdentifiedFeatureData BakeRecord(WorldFeatureBaker baker) {
             if (definition == null) {
                 baker.LogError(this, $"NPC '{name}' has no entity definition.");

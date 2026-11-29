@@ -12,7 +12,48 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4d7bdf41d03e01f448330b03ad328e7b, type: 3}
   m_Name: TEST_Dialogue_Talker
   m_EditorClassIdentifier: GridWorld::GridWorld.DialogueSO
+  speaker: {fileID: 0}
   pages:
-  - Hello there. This is the first page of a test dialogue.
-  - Interact turns the page. This is the second one.
-  - And this is the last. Interact again closes the box.
+  - text: Hello there. My name and icon come from the speaker on my entity definition.
+    speaker: {fileID: 0}
+    expression: 
+    nameOverride: 
+    iconOverride: {fileID: 0}
+    hideName: 0
+    hideIcon: 0
+  - text: This page picks my 'happy' expression.
+    speaker: {fileID: 0}
+    expression: happy
+    nameOverride: 
+    iconOverride: {fileID: 0}
+    hideName: 0
+    hideIcon: 0
+  - text: This page hides the icon, so only my name shows.
+    speaker: {fileID: 0}
+    expression: 
+    nameOverride: 
+    iconOverride: {fileID: 0}
+    hideName: 0
+    hideIcon: 1
+  - text: This page hides the name, so only my icon shows.
+    speaker: {fileID: 0}
+    expression: 
+    nameOverride: 
+    iconOverride: {fileID: 0}
+    hideName: 1
+    hideIcon: 0
+  - text: This page names another speaker, which replaces mine.
+    speaker: {fileID: 11400000, guid: 0541552c803a0e0469273fb6affaf51f, type: 2}
+    expression: 
+    nameOverride: 
+    iconOverride: {fileID: 0}
+    hideName: 0
+    hideIcon: 0
+  - text: This page picks an expression I don't have, so my default icon shows with
+      a warning. Interact again closes the box.
+    speaker: {fileID: 0}
+    expression: typo
+    nameOverride: 
+    iconOverride: {fileID: 0}
+    hideName: 0
+    hideIcon: 0

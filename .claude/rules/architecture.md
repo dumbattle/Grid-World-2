@@ -249,10 +249,11 @@ Each tick: Spawn → Cutscene → Decision → Movement, then UI and render outs
 - `b.Extend(...)` runs a function when the steps before it finish, and that function adds more steps using up-to-date state. Decisions are plain `if`s, not `BranchSequence`.
 - The builder records the entities its steps act on, and the camera if used, and `b.Lock(id)` adds others up front. If any is already locked, the cutscene is dropped. Otherwise the cutscene system locks them, advances the cutscene once per tick from `WorldInstance`'s active list, and releases them when it finishes. An extender acting on an unlocked entity is an error naming the cutscene.
 - `PlayDialogue` posts a request to state on `WorldInstance`. The text box reads it outside the phases and reports back when it's done.
-- Player-facing text lives in `DialogueSO` assets, never in code. Only the text box reads lines from them, so a game can add localization in one place. The framework has no localization system.
+- Player-facing text lives in `DialogueSO` assets, and speaker names in `SpeakerSO` assets, never in code. Only the text box reads lines and names from them, so a game can add localization in one place. The framework has no localization system.
+- `PlayDialogue` locks the player, so only one dialogue shows at a time.
 - A cutscene locks the entities it uses when it starts, and doesn't start if one is already locked. Decision systems skip locked entities, and movement keeps running. Several cutscenes can run at once.
 - The framework has no world lock. To freeze the world, a game's system sets a flag in its own state, and its root stops ticking the world.
-- The dialogue text box and its input run outside the phases and don't touch the world.
+- The dialogue text box and its input run outside the phases. The only thing they change in the world is marking the posted dialogue finished.
 - `Walk(id, direction, count)` follows exact steps and is the usual choice for hand-authored walks. `Walk(id, tile)` pathfinds. A walk blocked for too many ticks times out and teleports the entity to its destination. If no path exists, it teleports immediately and logs a warning. Other stuck cases aren't solved yet: watch for them and raise them when they come up.
 
 ## Player input

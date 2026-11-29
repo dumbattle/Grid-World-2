@@ -3,7 +3,8 @@ using LPE;
 
 namespace GridWorld {
     /// <summary>
-    /// A talking NPC's interaction: it turns to the player, then plays its <c>dialogue</c> component.
+    /// A talking NPC's interaction: it turns to the player, then plays its <c>dialogue</c> component,
+    /// spoken by the NPC.
     /// The dialogue is read when the cutscene is built, so changing the component changes what it says.
     /// </summary>
     public class TalkCutscene : ICutscene {
@@ -28,7 +29,7 @@ namespace GridWorld {
             // Null if they aren't side by side, such as when the NPC was reached across a counter.
             var toPlayer = Direction4.FromVector2Int(ctx.GetTile(player) - ctx.GetTile(npc)) ?? ctx.GetFacing(player).Reverse();
             b.Face(npc, toPlayer);
-            b.PlayDialogue(dialogue);
+            b.PlayDialogue(dialogue, npc);
         }
     }
 }

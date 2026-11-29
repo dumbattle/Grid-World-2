@@ -16,3 +16,4 @@ MonoBehaviour:
   runTicksPerTile: 8
   animationSet: {fileID: 0}
   placeholderColor: {r: 0.9098039, g: 0.4392157, b: 0.28235295, a: 1}
+  speaker: {fileID: 0}

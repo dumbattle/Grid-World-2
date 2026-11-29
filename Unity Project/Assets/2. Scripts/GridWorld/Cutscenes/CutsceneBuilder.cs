@@ -86,6 +86,27 @@ namespace GridWorld {
         /// so only one dialogue shows at a time.
         /// </summary>
         public void PlayDialogue(DialogueSO dialogue) {
+            AddDialogue(dialogue, null);
+        }
+
+        /// <summary>
+        /// Like <see cref="PlayDialogue(DialogueSO)"/>, spoken by <paramref name="speakingEntity"/>: pages
+        /// that the dialogue gives no speaker show the speaker on that entity's definition. Locks the
+        /// entity as well.
+        /// </summary>
+        public void PlayDialogue(DialogueSO dialogue, EntityID speakingEntity) {
+            if (dialogue == null) {
+                throw new ArgumentNullException(nameof(dialogue));
+            }
+            if (!buildCtx.EntityExists(speakingEntity)) {
+                throw new ArgumentException($"Cutscene '{cutscene.name}' plays dialogue '{dialogue.name}' spoken by {speakingEntity}, which doesn't exist.", nameof(speakingEntity));
+            }
+            Lock(speakingEntity);
+            var definition = buildCtx.GetDefinition(speakingEntity);
+            AddDialogue(dialogue, definition != null ? definition.dialogueSpeaker : null);
+        }
+
+        void AddDialogue(DialogueSO dialogue, SpeakerSO speaker) {
             if (dialogue == null) {
                 throw new ArgumentNullException(nameof(dialogue));
             }
@@ -97,7 +118,7 @@ namespace GridWorld {
                 throw new InvalidOperationException($"Cutscene '{cutscene.name}' plays dialogue, but the world has no player.");
             }
             Lock(player);
-            Add(new PlayDialogueSequence(ctx, cutscene, dialogue));
+            Add(new PlayDialogueSequence(ctx, cutscene, dialogue, speaker));
         }
 
         /// <summary>The next step starts exactly <paramref name="ticks"/> ticks after this one does.</summary>

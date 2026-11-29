@@ -41,7 +41,7 @@ A system gets a context from `world.GetContext<T>()`, which creates it once and 
 | `AIContext` | ReadTiles, ReadEntities, ReadAreas, RequestMove | `AISystem` and every `EntityAI` |
 | `CutsceneSystemContext` | ReadEntities, RunCutscenes | `CutsceneSystem`. It hands out the other two cutscene contexts |
 | `CutsceneContext` | ReadEntities, ReadTiles, RequestMove, Teleport, PlayDialogue | `CutsceneBuilder` and every cutscene step |
-| `CutsceneBuildContext` | ReadEntities, ReadTiles | `ICutscene.Build` and `Extend` functions |
+| `CutsceneBuildContext` | ReadDefinitions, ReadEntities, ReadTiles | `ICutscene.Build` and `Extend` functions |
 | `MovementPhaseContext` | ReadTiles, ReadEntities, ReadDefinitions, ResolveMovement | `MovementSystem` |
 | `AreaActivationContext` | ReadAreas, UpdateAreas | `AreaActivationSystem` |
 | `DialogueUIContext` | ShowDialogue | `DialogueBox`, and the root when it has no box |

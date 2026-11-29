@@ -13,6 +13,7 @@ namespace GridWorld.Tests {
         TestAssets assets;
         GameObject gridObject;
         DialogueUIContext ui;
+        List<UnityEngine.Object> created = new List<UnityEngine.Object>();
 
         [SetUp]
         public void SetUp() {
@@ -25,21 +26,73 @@ namespace GridWorld.Tests {
         [TearDown]
         public void TearDown() {
             UnityEngine.Object.DestroyImmediate(gridObject);
+            foreach (var asset in created) {
+                UnityEngine.Object.DestroyImmediate(asset);
+            }
+            created.Clear();
             assets.Dispose();
             test.Dispose();
         }
 
         DialogueSO Dialogue(params string[] pages) {
+            return Dialogue(null, null, pages);
+        }
+
+        DialogueSO Dialogue(SpeakerSO speaker, Action<int, SerializedProperty> configurePage, params string[] pages) {
             var dialogue = assets.Create<DialogueSO>();
             dialogue.name = "TestDialogue";
             var properties = new SerializedObject(dialogue);
+            properties.FindProperty("speaker").objectReferenceValue = speaker;
             var array = properties.FindProperty("pages");
             array.arraySize = pages.Length;
             for (int i = 0; i < pages.Length; i++) {
-                array.GetArrayElementAtIndex(i).stringValue = pages[i];
+                var page = array.GetArrayElementAtIndex(i);
+                page.FindPropertyRelative("text").stringValue = pages[i];
+                configurePage?.Invoke(i, page);
             }
             properties.ApplyModifiedPropertiesWithoutUndo();
             return dialogue;
+        }
+
+        Sprite Icon(string name) {
+            var texture = new Texture2D(1, 1);
+            var sprite = Sprite.Create(texture, new Rect(0, 0, 1, 1), Vector2.zero);
+            sprite.name = name;
+            created.Add(texture);
+            created.Add(sprite);
+            return sprite;
+        }
+
+        SpeakerSO Speaker(string displayName, Sprite icon, string expression = null, Sprite expressionIcon = null) {
+            var speaker = assets.Create<SpeakerSO>();
+            speaker.name = displayName;
+            var properties = new SerializedObject(speaker);
+            properties.FindProperty("displayName").stringValue = displayName;
+            properties.FindProperty("defaultIcon").objectReferenceValue = icon;
+            if (expression != null) {
+                var expressions = properties.FindProperty("expressions");
+                expressions.arraySize = 1;
+                var entry = expressions.GetArrayElementAtIndex(0);
+                entry.FindPropertyRelative("name").stringValue = expression;
+                entry.FindPropertyRelative("icon").objectReferenceValue = expressionIcon;
+            }
+            properties.ApplyModifiedPropertiesWithoutUndo();
+            return speaker;
+        }
+
+        EntityDefinitionSO Definition(SpeakerSO speaker) {
+            var definition = assets.Create<EntityDefinitionSO>();
+            var properties = new SerializedObject(definition);
+            properties.FindProperty("speaker").objectReferenceValue = speaker;
+            properties.ApplyModifiedPropertiesWithoutUndo();
+            return definition;
+        }
+
+        DialogueBox Open(DialogueSO dialogue, SpeakerSO entitySpeaker) {
+            var box = new DialogueBox();
+            test.world.GetContext<CutsceneContext>().PostDialogue(new DialogueRequest(dialogue, null, entitySpeaker));
+            box.Sync(ui);
+            return box;
         }
 
         void Play(Action<CutsceneBuildContext, CutsceneBuilder> build) {
@@ -259,6 +312,206 @@ namespace GridWorld.Tests {
             Assert.IsNull(Posted());
         }
 
+        // --- Speakers ---
+
+        [Test]
+        public void TryGetIcon_EmptyExpression_GivesTheDefaultIcon() {
+            var icon = Icon("default");
+            var speaker = Speaker("Ann", icon, "happy", Icon("happy"));
+
+            Assert.IsTrue(speaker.TryGetIcon("", out var sprite));
+            Assert.AreSame(icon, sprite);
+        }
+
+        [Test]
+        public void TryGetIcon_KnownExpressionInAnotherCase_GivesItsIcon() {
+            var happy = Icon("happy");
+            var speaker = Speaker("Ann", Icon("default"), "happy", happy);
+
+            Assert.IsTrue(speaker.TryGetIcon("HAPPY", out var sprite));
+            Assert.AreSame(happy, sprite);
+        }
+
+        [Test]
+        public void TryGetIcon_UnknownExpression_ReturnsFalseWithTheDefaultIcon() {
+            var icon = Icon("default");
+            var speaker = Speaker("Ann", icon, "happy", Icon("happy"));
+
+            Assert.IsFalse(speaker.TryGetIcon("sad", out var sprite));
+            Assert.AreSame(icon, sprite);
+        }
+
+        [Test]
+        public void Sync_EntitySpeaker_ShowsItsNameAndIcon() {
+            var icon = Icon("ann");
+
+            var box = Open(Dialogue("hi"), Speaker("Ann", icon));
+
+            Assert.AreEqual("Ann", box.speakerName);
+            Assert.AreSame(icon, box.icon);
+        }
+
+        [Test]
+        public void Sync_NoSpeaker_ShowsNoNameOrIcon() {
+            var box = Open(Dialogue("hi"), null);
+
+            Assert.IsNull(box.speakerName);
+            Assert.IsNull(box.icon);
+        }
+
+        [Test]
+        public void Sync_DialogueSpeaker_ReplacesTheEntitySpeaker() {
+            var icon = Icon("bo");
+            var dialogue = Dialogue(Speaker("Bo", icon), null, "hi");
+
+            var box = Open(dialogue, Speaker("Ann", Icon("ann")));
+
+            Assert.AreEqual("Bo", box.speakerName);
+            Assert.AreSame(icon, box.icon);
+        }
+
+        [Test]
+        public void Sync_PageSpeaker_ReplacesTheDialogueSpeaker() {
+            var cy = Speaker("Cy", Icon("cy"));
+            var dialogue = Dialogue(Speaker("Bo", Icon("bo")), (i, page) => {
+                page.FindPropertyRelative("speaker").objectReferenceValue = cy;
+            }, "hi");
+
+            var box = Open(dialogue, Speaker("Ann", Icon("ann")));
+
+            Assert.AreEqual("Cy", box.speakerName);
+            Assert.AreSame(cy.icon, box.icon);
+        }
+
+        [Test]
+        public void Sync_PageNameAndIcon_ReplaceTheSpeakers() {
+            var own = Icon("own");
+            var dialogue = Dialogue(null, (i, page) => {
+                page.FindPropertyRelative("nameOverride").stringValue = "???";
+                page.FindPropertyRelative("iconOverride").objectReferenceValue = own;
+                page.FindPropertyRelative("expression").stringValue = "happy";
+            }, "hi");
+
+            var box = Open(dialogue, Speaker("Ann", Icon("ann"), "happy", Icon("happy")));
+
+            Assert.AreEqual("???", box.speakerName);
+            Assert.AreSame(own, box.icon);
+        }
+
+        [Test]
+        public void Sync_PageNameWithoutASpeaker_ShowsOnlyTheName() {
+            var dialogue = Dialogue(null, (i, page) => {
+                page.FindPropertyRelative("nameOverride").stringValue = "Voice";
+            }, "hi");
+
+            var box = Open(dialogue, null);
+
+            Assert.AreEqual("Voice", box.speakerName);
+            Assert.IsNull(box.icon);
+        }
+
+        [Test]
+        public void Advance_HiddenNameThenHiddenIcon_HidesEachOnItsOwn() {
+            var icon = Icon("ann");
+            var dialogue = Dialogue(null, (i, page) => {
+                page.FindPropertyRelative(i == 0 ? "hideName" : "hideIcon").boolValue = true;
+                page.FindPropertyRelative("nameOverride").stringValue = "Set anyway";
+            }, "one", "two");
+            var box = Open(dialogue, Speaker("Ann", icon));
+
+            Assert.IsNull(box.speakerName);
+            Assert.AreSame(icon, box.icon);
+
+            box.Advance(ui);
+            Assert.AreEqual("Set anyway", box.speakerName);
+            Assert.IsNull(box.icon);
+        }
+
+        [Test]
+        public void Advance_PageWithAnExpression_ShowsItsIcon() {
+            var happy = Icon("happy");
+            var dialogue = Dialogue(null, (i, page) => {
+                page.FindPropertyRelative("expression").stringValue = i == 1 ? "happy" : "";
+            }, "one", "two");
+            var box = Open(dialogue, Speaker("Ann", Icon("ann"), "happy", happy));
+
+            box.Advance(ui);
+
+            Assert.AreSame(happy, box.icon);
+        }
+
+        [Test]
+        public void Sync_UnknownExpression_ShowsTheDefaultIconWithAWarning() {
+            var icon = Icon("ann");
+            var dialogue = Dialogue(null, (i, page) => {
+                page.FindPropertyRelative("expression").stringValue = "typo";
+            }, "hi");
+
+            LogAssert.Expect(LogType.Warning, new Regex("expression 'typo'.*doesn't have"));
+            var box = Open(dialogue, Speaker("Ann", icon));
+
+            Assert.AreSame(icon, box.icon);
+        }
+
+        [Test]
+        public void Advance_LastPage_ClearsTheNameAndIcon() {
+            var box = Open(Dialogue("hi"), Speaker("Ann", Icon("ann")));
+
+            box.Advance(ui);
+
+            Assert.IsNull(box.speakerName);
+            Assert.IsNull(box.icon);
+        }
+
+        [Test]
+        public void PlayDialogue_WithoutASpeakingEntity_PostsNoSpeaker() {
+            test.SpawnPlayer(Vector2Int.zero, Direction4.down);
+            Play((ctx, b) => b.PlayDialogue(Dialogue("hi")));
+
+            test.Tick();
+
+            Assert.IsNull(Posted().speaker);
+        }
+
+        [Test]
+        public void PlayDialogue_SpeakingEntity_PostsItsSpeakerAndLocksIt() {
+            test.SpawnPlayer(Vector2Int.zero, Direction4.down);
+            var speaker = Speaker("Ann", Icon("ann"));
+            var npc = test.world.GetContext<WorldSetupContext>().SpawnEntity(Definition(speaker), new Vector2Int(0, 1), Direction4.down);
+            Play((ctx, b) => b.PlayDialogue(Dialogue("hi"), npc));
+
+            test.Tick();
+
+            Assert.AreSame(speaker, Posted().speaker);
+            Assert.IsTrue(test.IsLocked(npc));
+        }
+
+        [Test]
+        public void PlayDialogue_SpeakingEntityGone_DropsTheCutsceneWithAnError() {
+            test.SpawnPlayer(Vector2Int.zero, Direction4.down);
+            var npc = test.Spawn(new Vector2Int(0, 1), Direction4.down);
+            test.Despawn(npc);
+            Play((ctx, b) => b.PlayDialogue(Dialogue("hi"), npc));
+
+            LogAssert.Expect(LogType.Error, new Regex("didn't start.*doesn't exist"));
+            test.Tick();
+
+            Assert.IsNull(Posted());
+        }
+
+        [Test]
+        public void TalkCutscene_NpcWithASpeaker_PostsItsSpeaker() {
+            test.SpawnPlayer(Vector2Int.zero, Direction4.up);
+            var speaker = Speaker("Ann", Icon("ann"));
+            var npc = test.world.GetContext<WorldSetupContext>().SpawnEntity(Definition(speaker), new Vector2Int(0, 1), Direction4.up);
+            test.world.GetContext<WorldSetupContext>().AddDialogue(npc, Dialogue("hello"));
+            test.RequestCutscene(new TalkCutscene(npc));
+
+            test.Tick();
+
+            Assert.AreSame(speaker, Posted().speaker);
+        }
+
         // --- Talk add-on ---
 
         WorldInstance Load(params WorldFeatureData[] records) {
@@ -314,12 +567,12 @@ namespace GridWorld.Tests {
             return records;
         }
 
-        GameObject BakedNpc() {
+        GameObject BakedNpc(EntityDefinitionSO definition = null) {
             var npcObject = new GameObject("Npc");
             npcObject.transform.SetParent(gridObject.transform, false);
             npcObject.transform.position = new Vector3(0.5f, 0.5f);
             var properties = new SerializedObject(npcObject.AddComponent<NpcBehaviour>());
-            properties.FindProperty("definition").objectReferenceValue = test.definition;
+            properties.FindProperty("definition").objectReferenceValue = definition != null ? definition : test.definition;
             properties.ApplyModifiedPropertiesWithoutUndo();
             return npcObject;
         }
@@ -330,6 +583,22 @@ namespace GridWorld.Tests {
 
             LogAssert.Expect(LogType.Error, new Regex("talk add-on with no dialogue"));
             CollectionAssert.IsEmpty(Bake());
+        }
+
+        [Test]
+        public void Bake_ExpressionTheNpcsSpeakerLacks_WarnsAndStillAddsIt() {
+            var dialogue = Dialogue(null, (i, page) => {
+                page.FindPropertyRelative("expression").stringValue = "typo";
+            }, "hi");
+            var talk = BakedNpc(Definition(Speaker("Ann", Icon("ann")))).AddComponent<NpcTalkBehaviour>();
+            var properties = new SerializedObject(talk);
+            properties.FindProperty("dialogue").objectReferenceValue = dialogue;
+            properties.ApplyModifiedPropertiesWithoutUndo();
+
+            LogAssert.Expect(LogType.Warning, new Regex("page 1 picks expression 'typo', which speaker 'Ann' doesn't have"));
+            var records = Bake();
+
+            Assert.AreEqual(1, records.Count);
         }
 
         [Test]

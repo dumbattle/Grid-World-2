@@ -67,10 +67,38 @@ namespace Game {
             CreateDefinition("TEST_Villager", new Color32(88, 148, 232, 255), 16);
             CreateDefinition("TEST_Guard", new Color32(168, 96, 216, 255), 20);
             CreateDefinition("TEST_Slime", new Color32(220, 72, 120, 255), 24);
-            CreateDialogue("TEST_Dialogue_Talker",
-                "Hello there. This is the first page of a test dialogue.",
-                "Interact turns the page. This is the second one.",
-                "And this is the last. Interact again closes the box.");
+            var talkerSpeaker = CreateSpeaker("TEST_Speaker_Talker", "Test Talker",
+                CreateIcon("TEST_Icon_Talker", new Color32(88, 148, 232, 255), smile: false),
+                "happy", CreateIcon("TEST_Icon_Talker_Happy", new Color32(88, 148, 232, 255), smile: true));
+            var visitorSpeaker = CreateSpeaker("TEST_Speaker_Visitor", "Test Visitor",
+                CreateIcon("TEST_Icon_Visitor", new Color32(216, 176, 72, 255), smile: true));
+            CreateDefinition("TEST_Talker", new Color32(88, 148, 232, 255), 16, talkerSpeaker);
+            CreateDialogue("TEST_Dialogue_Talker", new[] {
+                "Hello there. My name and icon come from the speaker on my entity definition.",
+                "This page picks my 'happy' expression.",
+                "This page hides the icon, so only my name shows.",
+                "This page hides the name, so only my icon shows.",
+                "This page names another speaker, which replaces mine.",
+                "This page picks an expression I don't have, so my default icon shows with a warning. Interact again closes the box.",
+            }, (index, page) => {
+                switch (index) {
+                    case 1:
+                        page.FindPropertyRelative("expression").stringValue = "happy";
+                        break;
+                    case 2:
+                        page.FindPropertyRelative("hideIcon").boolValue = true;
+                        break;
+                    case 3:
+                        page.FindPropertyRelative("hideName").boolValue = true;
+                        break;
+                    case 4:
+                        page.FindPropertyRelative("speaker").objectReferenceValue = visitorSpeaker;
+                        break;
+                    case 5:
+                        page.FindPropertyRelative("expression").stringValue = "typo";
+                        break;
+                }
+            });
             CreateDialogue("TEST_Dialogue_Sign", "A test sign. Signs are interact tiles that show a dialogue.");
             CreatePanelSettings();
 
@@ -96,6 +124,7 @@ namespace Game {
             var player = Load<EntityDefinitionSO>(DataFolder, "TEST_Player");
             var villager = Load<EntityDefinitionSO>(DataFolder, "TEST_Villager");
             var guard = Load<EntityDefinitionSO>(DataFolder, "TEST_Guard");
+            var talker = Load<EntityDefinitionSO>(DataFolder, "TEST_Talker");
             var slime = Load<EntityDefinitionSO>(DataFolder, "TEST_Slime");
             var talkerDialogue = Load<DialogueSO>(DataFolder, "TEST_Dialogue_Talker");
             var signDialogue = Load<DialogueSO>(DataFolder, "TEST_Dialogue_Sign");
@@ -120,7 +149,7 @@ namespace Game {
                     // The bottom row of the wall block: face it from below and press interact.
                     AddInteractTile(root, "TEST_a_dance_wall", new Vector2Int(8, 6), new Vector2Int(3, 1), new TestDanceCutscene());
                     // Three tiles left of the spawn: walk left two and press interact.
-                    AddTalker(root, "TEST_a_talker", villager, new Vector2Int(spawnTile.x - 3, spawnTile.y), talkerDialogue);
+                    AddTalker(root, "TEST_a_talker", talker,new Vector2Int(spawnTile.x - 3, spawnTile.y), talkerDialogue);
                     // The middle of the wall block's right side: face it from the right and press interact.
                     AddInteractTile(root, "TEST_a_sign", new Vector2Int(10, 7), Vector2Int.one, new ShowDialogueCutscene(signDialogue));
                     AddWanderer(root, "TEST_a_wanderer", villager, new Vector2Int(15, 4), new RectInt(12, 2, 7, 5));
@@ -186,25 +215,81 @@ namespace Game {
             return asset;
         }
 
-        static void CreateDefinition(string name, Color32 color, int walkTicks) {
+        static void CreateDefinition(string name, Color32 color, int walkTicks, SpeakerSO speaker = null) {
             CreateAsset<EntityDefinitionSO>(name, definition => {
                 var properties = new SerializedObject(definition);
                 properties.FindProperty("placeholderColor").colorValue = color;
                 properties.FindProperty("walkTicksPerTile").intValue = walkTicks;
+                properties.FindProperty("speaker").objectReferenceValue = speaker;
                 properties.ApplyModifiedPropertiesWithoutUndo();
             });
         }
 
         static void CreateDialogue(string name, params string[] pages) {
+            CreateDialogue(name, pages, null);
+        }
+
+        static void CreateDialogue(string name, string[] pages, System.Action<int, SerializedProperty> configurePage) {
             CreateAsset<DialogueSO>(name, dialogue => {
                 var properties = new SerializedObject(dialogue);
                 var array = properties.FindProperty("pages");
                 array.arraySize = pages.Length;
                 for (int i = 0; i < pages.Length; i++) {
-                    array.GetArrayElementAtIndex(i).stringValue = pages[i];
+                    var page = array.GetArrayElementAtIndex(i);
+                    page.FindPropertyRelative("text").stringValue = pages[i];
+                    configurePage?.Invoke(i, page);
                 }
                 properties.ApplyModifiedPropertiesWithoutUndo();
             });
+        }
+
+        static SpeakerSO CreateSpeaker(string name, string displayName, Sprite icon, string expression = null, Sprite expressionIcon = null) {
+            return CreateAsset<SpeakerSO>(name, speaker => {
+                var properties = new SerializedObject(speaker);
+                properties.FindProperty("displayName").stringValue = displayName;
+                properties.FindProperty("defaultIcon").objectReferenceValue = icon;
+                if (expression != null) {
+                    var expressions = properties.FindProperty("expressions");
+                    expressions.arraySize = 1;
+                    var entry = expressions.GetArrayElementAtIndex(0);
+                    entry.FindPropertyRelative("name").stringValue = expression;
+                    entry.FindPropertyRelative("icon").objectReferenceValue = expressionIcon;
+                }
+                properties.ApplyModifiedPropertiesWithoutUndo();
+            });
+        }
+
+        // A placeholder face: two eyes, and a flat or smiling mouth.
+        static Sprite CreateIcon(string name, Color32 fill, bool smile) {
+            var edge = new Color32(30, 30, 40, 255);
+            var pixels = new Color32[TilePixels * TilePixels];
+            for (int y = 0; y < TilePixels; y++) {
+                for (int x = 0; x < TilePixels; x++) {
+                    bool border = x == 0 || y == 0 || x == TilePixels - 1 || y == TilePixels - 1;
+                    bool eye = y == 10 && (x == 5 || x == 10);
+                    bool mouth = (y == 5 && x >= 5 && x <= 10) || (smile && y == 6 && (x == 4 || x == 11));
+                    pixels[x + y * TilePixels] = border || eye || mouth ? edge : fill;
+                }
+            }
+            return WriteSprite($"{SpritesFolder}/{name}.png", pixels);
+        }
+
+        static Sprite WriteSprite(string path, Color32[] pixels) {
+            var texture = new Texture2D(TilePixels, TilePixels);
+            texture.SetPixels32(pixels);
+            File.WriteAllBytes(path, texture.EncodeToPNG());
+            Object.DestroyImmediate(texture);
+
+            AssetDatabase.ImportAsset(path);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spritePixelsPerUnit = TilePixels;
+            importer.filterMode = FilterMode.Point;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.mipmapEnabled = false;
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
         // A panel made in code has no theme, so write the default runtime theme next to it.
@@ -326,32 +411,16 @@ namespace Game {
         }
 
         static Tile CreateTile(string name, Color32 fill, Color32 edge) {
-            var spritePath = $"{SpritesFolder}/{name}.png";
-            var texture = new Texture2D(TilePixels, TilePixels);
             var pixels = new Color32[TilePixels * TilePixels];
-
             for (int y = 0; y < TilePixels; y++) {
                 for (int x = 0; x < TilePixels; x++) {
                     bool border = x == 0 || y == 0 || x == TilePixels - 1 || y == TilePixels - 1;
                     pixels[x + y * TilePixels] = border ? edge : fill;
                 }
             }
-            texture.SetPixels32(pixels);
-            File.WriteAllBytes(spritePath, texture.EncodeToPNG());
-            Object.DestroyImmediate(texture);
-
-            AssetDatabase.ImportAsset(spritePath);
-            var importer = (TextureImporter)AssetImporter.GetAtPath(spritePath);
-            importer.textureType = TextureImporterType.Sprite;
-            importer.spriteImportMode = SpriteImportMode.Single;
-            importer.spritePixelsPerUnit = TilePixels;
-            importer.filterMode = FilterMode.Point;
-            importer.textureCompression = TextureImporterCompression.Uncompressed;
-            importer.mipmapEnabled = false;
-            importer.SaveAndReimport();
 
             var tile = ScriptableObject.CreateInstance<Tile>();
-            tile.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(spritePath);
+            tile.sprite = WriteSprite($"{SpritesFolder}/{name}.png", pixels);
             tile.colliderType = Tile.ColliderType.None;
             AssetDatabase.CreateAsset(tile, $"{TilesFolder}/{name}.asset");
             return tile;

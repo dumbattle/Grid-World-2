@@ -12,5 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4d7bdf41d03e01f448330b03ad328e7b, type: 3}
   m_Name: TEST_Dialogue_Sign
   m_EditorClassIdentifier: GridWorld::GridWorld.DialogueSO
+  speaker: {fileID: 0}
   pages:
-  - A test sign. Signs are interact tiles that show a dialogue.
+  - text: A test sign. Signs are interact tiles that show a dialogue.
+    speaker: {fileID: 0}
+    expression: 
+    nameOverride: 
+    iconOverride: {fileID: 0}
+    hideName: 0
+    hideIcon: 0

@@ -15,7 +15,7 @@ public interface ICutscene {
 ```
 
 - **Fields hold its settings,** such as the entities it acts on. There are no parameters: whoever creates the cutscene gives it what it needs. The same instance can be started many times, so it must not change while running. Anything that changes belongs in its sequences.
-- **`CutsceneBuildContext`** can only read (ReadEntities, ReadTiles), so a build function describes what happens but can't act. Its steps do the writing.
+- **`CutsceneBuildContext`** can only read (ReadDefinitions, ReadEntities, ReadTiles), so a build function describes what happens but can't act. Its steps do the writing.
 - **Requesting:** anything with RequestCutscenes calls `RequestCutscene(cutscene)`, which queues it on `cutsceneRequests`. A null cutscene throws.
 - **Building:** in the next cutscene phase, `CutsceneSystem` calls `Build` with a fresh `CutsceneBuilder`, so every start gets new sequences built from the state at that moment.
 
@@ -55,6 +55,7 @@ A list of steps over an LPE `SequenceQueue`. Every step is added with `playNextI
 | `Face(id, dir)` | Waits until the entity isn't mid-step, then makes a turn-only request. The new facing shows after that tick's movement phase |
 | `Teleport(id, tile)` | Teleports at once (below). Logs an error if there's nowhere to land |
 | `PlayDialogue(dialogue)` | Locks the player, shows the dialogue, and waits until it's closed. See [Dialogue](dialogue.md#playing-dialogue) |
+| `PlayDialogue(dialogue, speakingEntity)` | The same, also locking the speaking entity and showing the speaker on its definition |
 | `Wait(ticks)` | The next step starts exactly `ticks` ticks after this one does. It's a `PauseFramesSequence` of `ticks + 1`, because its first tick is the one the step before it finished on |
 | `Do(action)` | Runs an action once, with no gap |
 | `Parallel(a, b, ...)` | Each lambda is a branch with its own list of steps. The next step starts once every branch is done. LPE's parallel takes two or three sequences, so more branches nest in pairs |
