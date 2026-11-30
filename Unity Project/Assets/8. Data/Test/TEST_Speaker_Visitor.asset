@@ -15,3 +15,4 @@ MonoBehaviour:
   displayName: Test Visitor
   defaultIcon: {fileID: 21300000, guid: 7c41f5652d34d3c44b351e17504604f1, type: 3}
   expressions: []
+  textBlip: {fileID: 0}

@@ -14,9 +14,12 @@ namespace GridWorld {
         [SerializeField] Sprite defaultIcon;
         [Tooltip("Other icons, which a page picks by name.")]
         [SerializeField] SpeakerExpression[] expressions = new SpeakerExpression[0];
+        [Tooltip("Plays as this speaker's letters appear. Empty uses the text box's default blip.")]
+        [SerializeField] AudioClip textBlip;
 
         public string speakerName => displayName;
         public Sprite icon => defaultIcon;
+        public AudioClip blip => textBlip;
 
         /// <summary>
         /// The icon for an expression, compared ignoring case. An empty expression gives the default

@@ -50,9 +50,17 @@ MonoBehaviour:
     hideName: 0
     hideIcon: 0
   - text: This page picks an expression I don't have, so my default icon shows with
-      a warning. Interact again closes the box.
+      a warning.
     speaker: {fileID: 0}
     expression: typo
+    nameOverride: 
+    iconOverride: {fileID: 0}
+    hideName: 0
+    hideIcon: 0
+  - text: This page has <b>bold</b>, <i>italic</i>, and <color=#FFD24A>coloured</color>
+      words. No tag should ever show as text. Interact again closes the box.
+    speaker: {fileID: 0}
+    expression: 
     nameOverride: 
     iconOverride: {fileID: 0}
     hideName: 0

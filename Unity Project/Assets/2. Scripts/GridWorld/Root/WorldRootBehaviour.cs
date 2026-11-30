@@ -88,7 +88,7 @@ namespace GridWorld {
                 view.Tick(render);
             }
 
-            UpdateDialogue();
+            UpdateDialogue(ticks);
             sceneLoader.Update(render);
             view.Render(render, clock.alpha);
             cameraView.Render(render, clock.alpha);
@@ -126,10 +126,14 @@ namespace GridWorld {
             }
         }
 
-        /// <summary>Once per frame, after the ticks: opens or closes the text box to match the posted dialogue.</summary>
-        void UpdateDialogue() {
+        /// <summary>
+        /// Once per frame, after the ticks: opens or closes the text box to match the posted dialogue,
+        /// then reveals letters by the ticks that ran, so text speed is in ticks and pausing stops it.
+        /// </summary>
+        void UpdateDialogue(int ticks) {
             if (dialogueBox != null) {
                 dialogueBox.Sync(dialogueUI);
+                dialogueBox.Reveal(ticks);
                 return;
             }
             if (dialogueUI.TryGetDialogue(out var request) && !request.finished) {

@@ -19,9 +19,10 @@ namespace Game {
         const string ScenesFolder = "Assets/1. Scenes/Test";
         const string SpritesFolder = "Assets/3. Sprites/Test";
         const string TilesFolder = "Assets/6. Tiles/Test";
+        const string AudioFolder = "Assets/7. Audio/Test";
         const string DataFolder = "Assets/8. Data/Test";
         const string InputActionsPath = "Assets/InputSystem_Actions.inputactions";
-        static readonly string[] folders = { ScenesFolder, SpritesFolder, TilesFolder, DataFolder };
+        static readonly string[] folders = { ScenesFolder, SpritesFolder, TilesFolder, AudioFolder, DataFolder };
 
         // Constants so the large-area stress test only needs a change here.
         const int AreaWidth = 24;
@@ -69,7 +70,8 @@ namespace Game {
             CreateDefinition("TEST_Slime", new Color32(220, 72, 120, 255), 24);
             var talkerSpeaker = CreateSpeaker("TEST_Speaker_Talker", "Test Talker",
                 CreateIcon("TEST_Icon_Talker", new Color32(88, 148, 232, 255), smile: false),
-                "happy", CreateIcon("TEST_Icon_Talker_Happy", new Color32(88, 148, 232, 255), smile: true));
+                "happy", CreateIcon("TEST_Icon_Talker_Happy", new Color32(88, 148, 232, 255), smile: true),
+                CreateBlip("TEST_Blip_Talker", 880));
             var visitorSpeaker = CreateSpeaker("TEST_Speaker_Visitor", "Test Visitor",
                 CreateIcon("TEST_Icon_Visitor", new Color32(216, 176, 72, 255), smile: true));
             CreateDefinition("TEST_Talker", new Color32(88, 148, 232, 255), 16, talkerSpeaker);
@@ -79,7 +81,8 @@ namespace Game {
                 "This page hides the icon, so only my name shows.",
                 "This page hides the name, so only my icon shows.",
                 "This page names another speaker, which replaces mine.",
-                "This page picks an expression I don't have, so my default icon shows with a warning. Interact again closes the box.",
+                "This page picks an expression I don't have, so my default icon shows with a warning.",
+                "This page has <b>bold</b>, <i>italic</i>, and <color=#FFD24A>coloured</color> words. No tag should ever show as text. Interact again closes the box.",
             }, (index, page) => {
                 switch (index) {
                     case 1:
@@ -101,6 +104,14 @@ namespace Game {
             });
             CreateDialogue("TEST_Dialogue_Sign", "A test sign. Signs are interact tiles that show a dialogue.");
             CreatePanelSettings();
+            var defaultBlip = CreateBlip("TEST_Blip_Default", 440);
+            var lastIndicator = CreateSquareIndicator("TEST_Indicator_Last");
+            CreateAsset<DialogueBoxSettingsSO>("TEST_DialogueBoxSettings", boxSettings => {
+                var properties = new SerializedObject(boxSettings);
+                properties.FindProperty("defaultBlip").objectReferenceValue = defaultBlip;
+                properties.FindProperty("lastPageIndicator").objectReferenceValue = lastIndicator;
+                properties.ApplyModifiedPropertiesWithoutUndo();
+            });
 
             var world = CreateAsset<WorldDataSO>("TEST_WorldData", asset => {
                 var properties = new SerializedObject(asset);
@@ -243,11 +254,13 @@ namespace Game {
             });
         }
 
-        static SpeakerSO CreateSpeaker(string name, string displayName, Sprite icon, string expression = null, Sprite expressionIcon = null) {
+        static SpeakerSO CreateSpeaker(string name, string displayName, Sprite icon, string expression = null, Sprite expressionIcon = null,
+                                       AudioClip blip = null) {
             return CreateAsset<SpeakerSO>(name, speaker => {
                 var properties = new SerializedObject(speaker);
                 properties.FindProperty("displayName").stringValue = displayName;
                 properties.FindProperty("defaultIcon").objectReferenceValue = icon;
+                properties.FindProperty("textBlip").objectReferenceValue = blip;
                 if (expression != null) {
                     var expressions = properties.FindProperty("expressions");
                     expressions.arraySize = 1;
@@ -272,6 +285,59 @@ namespace Game {
                 }
             }
             return WriteSprite($"{SpritesFolder}/{name}.png", pixels);
+        }
+
+        // A small filled square in the middle of a clear sprite, so the last page's indicator looks different.
+        static Sprite CreateSquareIndicator(string name) {
+            var fill = new Color32(230, 230, 242, 255);
+            var pixels = new Color32[TilePixels * TilePixels];
+            for (int y = 0; y < TilePixels; y++) {
+                for (int x = 0; x < TilePixels; x++) {
+                    bool inside = x >= 4 && x < 12 && y >= 4 && y < 12;
+                    pixels[x + y * TilePixels] = inside ? fill : new Color32(0, 0, 0, 0);
+                }
+            }
+            return WriteSprite($"{SpritesFolder}/{name}.png", pixels);
+        }
+
+        // A short square-wave beep that fades out, written as a 16-bit mono WAV.
+        static AudioClip CreateBlip(string name, int frequency) {
+            const int sampleRate = 22050;
+            const int sampleCount = sampleRate / 25;
+            var path = $"{AudioFolder}/{name}.wav";
+
+            using (var stream = new FileStream(path, FileMode.Create))
+            using (var writer = new BinaryWriter(stream)) {
+                int dataBytes = sampleCount * 2;
+                writer.Write(System.Text.Encoding.ASCII.GetBytes("RIFF"));
+                writer.Write(36 + dataBytes);
+                writer.Write(System.Text.Encoding.ASCII.GetBytes("WAVEfmt "));
+                writer.Write(16);
+                writer.Write((short)1);
+                writer.Write((short)1);
+                writer.Write(sampleRate);
+                writer.Write(sampleRate * 2);
+                writer.Write((short)2);
+                writer.Write((short)16);
+                writer.Write(System.Text.Encoding.ASCII.GetBytes("data"));
+                writer.Write(dataBytes);
+                for (int i = 0; i < sampleCount; i++) {
+                    bool high = (i * frequency * 2 / sampleRate) % 2 == 0;
+                    float fade = 1f - (float)i / sampleCount;
+                    writer.Write((short)((high ? 1 : -1) * 6000 * fade));
+                }
+            }
+
+            // Compressing a clip this short can leave it near-silent, so keep it as plain samples in memory.
+            AssetDatabase.ImportAsset(path);
+            var importer = (AudioImporter)AssetImporter.GetAtPath(path);
+            var sampleSettings = importer.defaultSampleSettings;
+            sampleSettings.compressionFormat = AudioCompressionFormat.PCM;
+            sampleSettings.loadType = AudioClipLoadType.DecompressOnLoad;
+            importer.defaultSampleSettings = sampleSettings;
+            importer.loadInBackground = false;
+            importer.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
         }
 
         static Sprite WriteSprite(string path, Color32[] pixels) {
@@ -442,6 +508,7 @@ namespace Game {
             camera.orthographicSize = settings.viewTiles.y / 2f;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color32(24, 24, 32, 255);
+            cameraObject.AddComponent<AudioListener>();
 
             var rootObject = new GameObject("TEST_World Root");
             var root = rootObject.AddComponent<TestWorldRootBehaviour>();
@@ -457,7 +524,14 @@ namespace Game {
             var boxObject = new GameObject("TEST_Dialogue Box");
             var document = boxObject.AddComponent<UIDocument>();
             document.panelSettings = Load<PanelSettings>(DataFolder, "TEST_PanelSettings");
-            rootProperties.FindProperty("dialogueBox").objectReferenceValue = boxObject.AddComponent<DialogueBoxBehaviour>();
+            var audioSource = boxObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            var boxBehaviour = boxObject.AddComponent<DialogueBoxBehaviour>();
+            var boxProperties = new SerializedObject(boxBehaviour);
+            boxProperties.FindProperty("settings").objectReferenceValue = Load<DialogueBoxSettingsSO>(DataFolder, "TEST_DialogueBoxSettings");
+            boxProperties.FindProperty("audioSource").objectReferenceValue = audioSource;
+            boxProperties.ApplyModifiedPropertiesWithoutUndo();
+            rootProperties.FindProperty("dialogueBox").objectReferenceValue = boxBehaviour;
             rootProperties.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.SaveScene(scene, path);

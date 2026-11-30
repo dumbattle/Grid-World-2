@@ -1,6 +1,6 @@
 # Dialogue
 
-Text shown in a box at the bottom of the screen, one page at a time, by a cutscene step. Talking to an NPC and reading a sign are both small cutscenes. The design rules are in [architecture.md](../.claude/rules/architecture.md#cutscenes-and-dialogue). Cutscenes are in [cutscenes.md](cutscenes.md), and the interact press that starts them is in [interaction.md](interaction.md).
+Text shown in a box at the bottom of the screen, one page at a time and letter by letter, by a cutscene step. Talking to an NPC and reading a sign are both small cutscenes. The design rules are in [architecture.md](../.claude/rules/architecture.md#cutscenes-and-dialogue). Cutscenes are in [cutscenes.md](cutscenes.md), and the interact press that starts them is in [interaction.md](interaction.md).
 
 Code: `GridWorld/Dialogue/`, `Functions/DialogueFunctions.cs`, `NPCs/NpcTalkBehaviour.cs`, `NPCs/NpcTalkData.cs`.
 
@@ -21,7 +21,7 @@ Each page is a `DialoguePage`:
 
 ## Speakers
 
-*Create → Grid World → Speaker.* A `SpeakerSO` holds a **Display Name**, a **Default Icon**, and **Expressions**: named icons (`SpeakerExpression`), matched ignoring case. Any of them can be left empty.
+*Create → Grid World → Speaker.* A `SpeakerSO` holds a **Display Name**, a **Default Icon**, **Expressions** (named icons, `SpeakerExpression`, matched ignoring case), and a **Text Blip**, the sound played as its letters appear. Any of them can be left empty.
 
 An entity's definition has an optional **Speaker**, so an NPC's dialogues need no speaker of their own. A named character gets its own definition. Generic NPCs that share one also share its speaker, which is usually none.
 
@@ -73,12 +73,33 @@ The **Talk add-on** (`NpcTalkBehaviour`) holds a `DialogueSO`. A missing dialogu
 
 ## The text box
 
-`DialogueBox` is the logic, in plain C#: which request is open, which page shows, and its `text`, `speakerName`, and `icon`. The name and icon are null when there's nothing to show, worked out as in [Speakers](#speakers).
+`DialogueBox` is the logic, in plain C#: which request is open, which page shows, how many of its letters have appeared, and its `text`, `speakerName`, `icon`, and `blip`. The name and icon are null when there's nothing to show, worked out as in [Speakers](#speakers).
 
-- `Sync(ctx)` opens on a newly posted request at its first page, and closes once the request is cleared. A finished request that's still posted doesn't reopen it. It returns true when what shows changed.
-- `Advance(ctx)` turns the page. On the last page, it calls `FinishDialogue` and closes at once. With the box closed, it does nothing.
+- `Sync(ctx)` opens on a newly posted request at its first page, with no letters shown, and closes once the request is cleared. A finished request that's still posted doesn't reopen it. It returns true when what shows changed.
+- `Reveal(ticks)` shows more letters, one per **Ticks Per Character**. It returns true when a blip should play: on a page's first letter, then every **Blip Interval** letters, counting only letters and digits, and at most once per call. Once the page is complete, it advances the indicator's blink instead.
+- `Advance(ctx)` shows the rest of the page if letters are still appearing. On a complete page, it turns the page, and on the last page it calls `FinishDialogue` and closes at once. With the box closed, it does nothing.
+- `isPageComplete`, `isLastPage`, and `isIndicatorShown` tell the view what to draw. The blip is the page speaker's **Text Blip**, then the settings' **Default Blip**, or none.
 
-`DialogueBoxBehaviour` draws it with UI Toolkit, on the `UIDocument` on the same object, built in code with inline styles: a dark panel with a light border along the bottom of the screen, a name tab across its top-left edge, and a 96 px icon left of the text. The tab and the icon hide when they have nothing to show. A game that wants a different look writes its own box.
+### Settings
+
+*Create → Grid World → Dialogue Box Settings.* A game's `DialogueBoxSettingsSO`, assigned to its box. With none, the box uses the defaults.
+
+| Field | Default | Meaning |
+|---|---|---|
+| Ticks Per Character | 2 | Ticks between letters. 0 shows each page at once |
+| Blip Interval | 2 | A blip every this many letters. 0 turns blips off |
+| Default Blip | none | For a page whose speaker has no blip, or that has no speaker |
+| Next Page Indicator | none | Shown when the page is complete and another follows. With none, a small triangle is drawn |
+| Last Page Indicator | none | Shown on the last page. With none, the next page indicator is used |
+| Indicator Blink Ticks | 30 | Ticks on, then off. 0 keeps it on |
+
+### Rich text
+
+`DialogueTextReveal` reveals rich text without showing its tags. A tag is a `<…>` with no `<` inside it, and never counts as a letter, so it applies at once. A `<` with no closing `>` is a letter. `Build(text, visibleCount, output)` keeps the whole page and hides the letters not shown yet behind `<alpha=#00>`, so lines don't rewrap as letters appear. Colour tags (`color`, `alpha`, `mark`, and `<#…>`) in the hidden part are left out, because they could undo the hiding.
+
+### The view
+
+`DialogueBoxBehaviour` draws it with UI Toolkit, on the `UIDocument` on the same object, built in code with inline styles: a dark panel with a light border along the bottom of the screen, a name tab across its top-left edge, a 96 px icon left of the text, and the indicator at its bottom right. The tab and the icon hide when they have nothing to show. It has a **Settings** field, and an optional **Audio Source** that plays the blip with `PlayOneShot`. With no audio source, there's no sound. The label's text is rebuilt only when the number of letters shown changes. A game that wants a different look writes its own box.
 
 ## In the root
 
@@ -86,7 +107,7 @@ The **Talk add-on** (`NpcTalkBehaviour`) holds a `DialogueSO`. A missing dialogu
 
 1. **`StoreInput`:** while the box is open, an Interact press goes to `dialogueBox.Advance` instead of `world.input`. The press that closes the box never reaches the world, so it can't start the talk again.
 2. **Ticks** run as usual. The tick after the box closes, the cutscene carries on.
-3. **After the ticks,** `dialogueBox.Sync` opens or closes the box.
+3. **After the ticks,** `dialogueBox.Sync` opens or closes the box, then `dialogueBox.Reveal` is given the number of ticks that ran. Text speed is in ticks, so pausing the ticks stops the text too.
 
 With no box assigned, the root finishes each dialogue at once and logs a warning, so cutscenes don't hang.
 
@@ -94,12 +115,13 @@ With no box assigned, the root finishes each dialogue at once and logs a warning
 
 Made by Create Test World:
 
-- `TEST_Speaker_Talker` ("Test Talker", a plain face and a `happy` smiling face) and `TEST_Speaker_Visitor` ("Test Visitor", a yellow face), with their 16 px `TEST_Icon_*` sprites.
+- `TEST_Speaker_Talker` ("Test Talker", a plain face, a `happy` smiling face, and an 880 Hz `TEST_Blip_Talker`) and `TEST_Speaker_Visitor` ("Test Visitor", a yellow face, no blip), with their 16 px `TEST_Icon_*` sprites.
 - `TEST_Talker`, a blue definition with `TEST_Speaker_Talker` as its speaker.
-- `TEST_Dialogue_Talker`, six pages, one per case: the definition's speaker, the `happy` expression, the icon hidden, the name hidden, `TEST_Speaker_Visitor` on the page, and an unknown `typo` expression. That last page logs a warning at bake and when shown.
+- `TEST_Dialogue_Talker`, seven pages, one per case: the definition's speaker, the `happy` expression, the icon hidden, the name hidden, `TEST_Speaker_Visitor` on the page, an unknown `typo` expression, and bold, italic, and coloured words. The `typo` page logs a warning at bake and when shown.
 - `TEST_Dialogue_Sign`, one page with no speaker.
+- `TEST_DialogueBoxSettings`, with the defaults, a 440 Hz `TEST_Blip_Default`, and a square `TEST_Indicator_Last`, so the last page looks different. The blips are short square-wave `.wav` files in `7. Audio/Test`, imported uncompressed, because compressing a clip that short can leave it near-silent.
 - `TEST_PanelSettings`, and `TEST_UITheme.tss` beside it, because a panel made in code has no theme.
-- In `TEST_Main`, a `TEST_Dialogue Box` object with the `UIDocument` and `DialogueBoxBehaviour`, assigned to the root.
+- In `TEST_Main`, an audio listener on the camera, and a `TEST_Dialogue Box` object with the `UIDocument`, an `AudioSource`, and `DialogueBoxBehaviour` using the test settings, assigned to the root.
 - In `TEST_a`:
   - **`TEST_a_talker`:** a `TEST_Talker` with the Talk add-on, three tiles left of the player spawn, at (2,5).
   - **`TEST_a_sign`:** an interact tile on the middle of the wall block's right side, at (10,7). Face it from the right.

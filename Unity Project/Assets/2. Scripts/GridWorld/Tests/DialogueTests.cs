@@ -89,10 +89,51 @@ namespace GridWorld.Tests {
         }
 
         DialogueBox Open(DialogueSO dialogue, SpeakerSO entitySpeaker) {
-            var box = new DialogueBox();
+            return Open(InstantBox(), dialogue, entitySpeaker);
+        }
+
+        DialogueBox Open(DialogueBox box, DialogueSO dialogue, SpeakerSO entitySpeaker) {
             test.world.GetContext<CutsceneContext>().PostDialogue(new DialogueRequest(dialogue, null, entitySpeaker));
             box.Sync(ui);
             return box;
+        }
+
+        DialogueBoxSettingsSO Settings(int ticksPerCharacter, int blipInterval = 2, AudioClip defaultBlip = null, int blinkTicks = 30) {
+            var settings = assets.Create<DialogueBoxSettingsSO>();
+            var properties = new SerializedObject(settings);
+            properties.FindProperty("ticksPerCharacter").intValue = ticksPerCharacter;
+            properties.FindProperty("blipInterval").intValue = blipInterval;
+            properties.FindProperty("defaultBlip").objectReferenceValue = defaultBlip;
+            properties.FindProperty("indicatorBlinkTicks").intValue = blinkTicks;
+            properties.ApplyModifiedPropertiesWithoutUndo();
+            return settings;
+        }
+
+        // Shows each page at once, for tests about pages rather than the reveal.
+        DialogueBox InstantBox() {
+            var box = new DialogueBox();
+            box.settings = Settings(0);
+            return box;
+        }
+
+        DialogueBox RevealBox(int ticksPerCharacter, int blipInterval = 2, AudioClip defaultBlip = null, int blinkTicks = 30) {
+            var box = new DialogueBox();
+            box.settings = Settings(ticksPerCharacter, blipInterval, defaultBlip, blinkTicks);
+            return box;
+        }
+
+        AudioClip Clip(string name) {
+            var clip = AudioClip.Create(name, 16, 1, 22050, false);
+            created.Add(clip);
+            return clip;
+        }
+
+        SpeakerSO BlipSpeaker(AudioClip blip) {
+            var speaker = Speaker("Ann", null);
+            var properties = new SerializedObject(speaker);
+            properties.FindProperty("textBlip").objectReferenceValue = blip;
+            properties.ApplyModifiedPropertiesWithoutUndo();
+            return speaker;
         }
 
         void Play(Action<CutsceneBuildContext, CutsceneBuilder> build) {
@@ -252,7 +293,7 @@ namespace GridWorld.Tests {
 
         [Test]
         public void Sync_NewDialogue_OpensOnTheFirstPage() {
-            var box = new DialogueBox();
+            var box = InstantBox();
             test.world.GetContext<CutsceneContext>().PostDialogue(new DialogueRequest(Dialogue("one", "two"), null));
 
             Assert.IsTrue(box.Sync(ui));
@@ -263,7 +304,7 @@ namespace GridWorld.Tests {
 
         [Test]
         public void Advance_ThroughEveryPage_FinishesAndCloses() {
-            var box = new DialogueBox();
+            var box = InstantBox();
             var request = new DialogueRequest(Dialogue("one", "two"), null);
             test.world.GetContext<CutsceneContext>().PostDialogue(request);
             box.Sync(ui);
@@ -279,7 +320,7 @@ namespace GridWorld.Tests {
 
         [Test]
         public void Sync_FinishedDialogueStillPosted_StaysClosed() {
-            var box = new DialogueBox();
+            var box = InstantBox();
             test.world.GetContext<CutsceneContext>().PostDialogue(new DialogueRequest(Dialogue("one"), null));
             box.Sync(ui);
             box.Advance(ui);
@@ -290,7 +331,7 @@ namespace GridWorld.Tests {
 
         [Test]
         public void Sync_DialogueCleared_Closes() {
-            var box = new DialogueBox();
+            var box = InstantBox();
             var request = new DialogueRequest(Dialogue("one"), null);
             var ctx = test.world.GetContext<CutsceneContext>();
             ctx.PostDialogue(request);
@@ -304,12 +345,242 @@ namespace GridWorld.Tests {
 
         [Test]
         public void Advance_Closed_DoesNothing() {
-            var box = new DialogueBox();
+            var box = InstantBox();
 
             box.Advance(ui);
 
             Assert.IsFalse(box.isOpen);
             Assert.IsNull(Posted());
+        }
+
+        // --- Revealing text ---
+
+        [Test]
+        public void CountVisible_Tags_AreNotCounted() {
+            Assert.AreEqual(3, DialogueTextReveal.CountVisible("a<b>b</b>c"));
+        }
+
+        [Test]
+        public void CountVisible_UnclosedBracket_CountsAsALetter() {
+            Assert.AreEqual(3, DialogueTextReveal.CountVisible("a<b"));
+        }
+
+        [Test]
+        public void CountVisible_Empty_IsZero() {
+            Assert.AreEqual(0, DialogueTextReveal.CountVisible(""));
+            Assert.AreEqual(0, DialogueTextReveal.CountVisible(null));
+        }
+
+        [Test]
+        public void Build_Partial_KeepsTagsAndHidesTheRest() {
+            var output = new System.Text.StringBuilder();
+
+            DialogueTextReveal.Build("a<b>bc</b>d", 2, output);
+
+            Assert.AreEqual("a<b>b<alpha=#00>c</b>d", output.ToString());
+        }
+
+        [Test]
+        public void Build_HiddenColourTags_AreLeftOut() {
+            var output = new System.Text.StringBuilder();
+
+            DialogueTextReveal.Build("ab<color=#FF0000>c</color><#00FF00>d", 1, output);
+
+            Assert.AreEqual("a<alpha=#00>bcd", output.ToString());
+        }
+
+        [Test]
+        public void Build_AllVisible_AddsNoHideTag() {
+            var output = new System.Text.StringBuilder();
+
+            DialogueTextReveal.Build("a<b>b</b>", 5, output);
+
+            Assert.AreEqual("a<b>b</b>", output.ToString());
+        }
+
+        [Test]
+        public void Build_Empty_AppendsNothing() {
+            var output = new System.Text.StringBuilder();
+
+            DialogueTextReveal.Build("", 3, output);
+
+            Assert.AreEqual("", output.ToString());
+        }
+
+        [Test]
+        public void Sync_Revealing_OpensWithNoLettersShown() {
+            var box = Open(RevealBox(2), Dialogue("hello"), null);
+
+            Assert.AreEqual(0, box.visibleCount);
+            Assert.AreEqual(5, box.letterCount);
+            Assert.IsFalse(box.isPageComplete);
+        }
+
+        [Test]
+        public void Sync_Instant_ShowsTheWholePage() {
+            var box = Open(RevealBox(0), Dialogue("<b>hi</b>"), null);
+
+            Assert.AreEqual(2, box.visibleCount);
+            Assert.IsTrue(box.isPageComplete);
+        }
+
+        [Test]
+        public void Reveal_Ticks_ShowsOneLetterPerSetTicks() {
+            var box = Open(RevealBox(2), Dialogue("hello"), null);
+
+            box.Reveal(3);
+            Assert.AreEqual(1, box.visibleCount);
+
+            box.Reveal(1);
+            Assert.AreEqual(2, box.visibleCount);
+        }
+
+        [Test]
+        public void Reveal_PastTheEnd_StopsAtThePageLength() {
+            var box = Open(RevealBox(1), Dialogue("hi"), null);
+
+            box.Reveal(50);
+
+            Assert.AreEqual(2, box.visibleCount);
+            Assert.IsTrue(box.isPageComplete);
+        }
+
+        [Test]
+        public void Reveal_NoSettings_UsesTheDefaultSpeed() {
+            var box = Open(new DialogueBox(), Dialogue("hello"), null);
+
+            box.Reveal(DialogueBoxSettingsSO.DefaultTicksPerCharacter);
+
+            Assert.AreEqual(1, box.visibleCount);
+        }
+
+        [Test]
+        public void Advance_WhileRevealing_CompletesThePageWithoutTurning() {
+            var request = new DialogueRequest(Dialogue("one", "two"), null);
+            var box = RevealBox(2);
+            test.world.GetContext<CutsceneContext>().PostDialogue(request);
+            box.Sync(ui);
+
+            box.Advance(ui);
+
+            Assert.AreEqual(0, box.pageIndex);
+            Assert.IsTrue(box.isPageComplete);
+            Assert.IsFalse(request.finished);
+        }
+
+        [Test]
+        public void Advance_PageComplete_TurnsToAnEmptyPage() {
+            var box = Open(RevealBox(2), Dialogue("one", "two"), null);
+            box.Advance(ui);
+
+            box.Advance(ui);
+
+            Assert.AreEqual(1, box.pageIndex);
+            Assert.AreEqual(0, box.visibleCount);
+        }
+
+        [Test]
+        public void Advance_LastPageWhileRevealing_DoesntFinish() {
+            var request = new DialogueRequest(Dialogue("one"), null);
+            var box = RevealBox(2);
+            test.world.GetContext<CutsceneContext>().PostDialogue(request);
+            box.Sync(ui);
+
+            box.Advance(ui);
+
+            Assert.IsTrue(box.isOpen);
+            Assert.IsFalse(request.finished);
+        }
+
+        [Test]
+        public void IsLastPage_OnlyOnTheLastPage() {
+            var box = Open(Dialogue("one", "two"), null);
+            Assert.IsFalse(box.isLastPage);
+
+            box.Advance(ui);
+
+            Assert.IsTrue(box.isLastPage);
+        }
+
+        [Test]
+        public void IsIndicatorShown_WhileRevealing_IsFalse() {
+            var box = Open(RevealBox(2), Dialogue("hello"), null);
+
+            box.Reveal(2);
+
+            Assert.IsFalse(box.isIndicatorShown);
+        }
+
+        [Test]
+        public void IsIndicatorShown_PageComplete_Blinks() {
+            var box = Open(RevealBox(0, blinkTicks: 10), Dialogue("hi"), null);
+            Assert.IsTrue(box.isIndicatorShown);
+
+            box.Reveal(10);
+            Assert.IsFalse(box.isIndicatorShown);
+
+            box.Reveal(10);
+            Assert.IsTrue(box.isIndicatorShown);
+        }
+
+        [Test]
+        public void IsIndicatorShown_NoBlink_StaysOn() {
+            var box = Open(RevealBox(0, blinkTicks: 0), Dialogue("hi"), null);
+
+            box.Reveal(25);
+
+            Assert.IsTrue(box.isIndicatorShown);
+        }
+
+        [Test]
+        public void Reveal_Blip_PlaysOnTheFirstLetterThenEveryIntervalSkippingSpaces() {
+            var box = Open(RevealBox(1, blipInterval: 2), Dialogue("a b c"), BlipSpeaker(Clip("blip")));
+
+            Assert.IsTrue(box.Reveal(1), "a");
+            Assert.IsFalse(box.Reveal(1), "space");
+            Assert.IsFalse(box.Reveal(1), "b");
+            Assert.IsFalse(box.Reveal(1), "space");
+            Assert.IsTrue(box.Reveal(1), "c");
+        }
+
+        [Test]
+        public void Reveal_ManyLettersAtOnce_BlipsOnce() {
+            var box = Open(RevealBox(1, blipInterval: 1), Dialogue("abc"), BlipSpeaker(Clip("blip")));
+
+            Assert.IsTrue(box.Reveal(3));
+            Assert.IsTrue(box.isPageComplete);
+        }
+
+        [Test]
+        public void Reveal_BlipIntervalZero_NeverBlips() {
+            var box = Open(RevealBox(1, blipInterval: 0), Dialogue("abc"), BlipSpeaker(Clip("blip")));
+
+            Assert.IsFalse(box.Reveal(1));
+            Assert.IsFalse(box.Reveal(1));
+        }
+
+        [Test]
+        public void Blip_SpeakerHasOne_UsesItsOwn() {
+            var own = Clip("own");
+            var box = Open(RevealBox(1, defaultBlip: Clip("default")), Dialogue("hi"), BlipSpeaker(own));
+
+            Assert.AreSame(own, box.blip);
+        }
+
+        [Test]
+        public void Blip_SpeakerHasNone_UsesTheDefault() {
+            var fallback = Clip("default");
+            var box = Open(RevealBox(1, defaultBlip: fallback), Dialogue("hi"), BlipSpeaker(null));
+
+            Assert.AreSame(fallback, box.blip);
+        }
+
+        [Test]
+        public void Blip_NoneAnywhere_NeverPlays() {
+            var box = Open(RevealBox(1, blipInterval: 1), Dialogue("hi"), null);
+
+            Assert.IsNull(box.blip);
+            Assert.IsFalse(box.Reveal(1));
         }
 
         // --- Speakers ---
