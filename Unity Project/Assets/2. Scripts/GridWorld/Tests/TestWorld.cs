@@ -61,6 +61,13 @@ namespace GridWorld.Tests {
             }
         }
 
+        /// <summary>For tests that expect the add to work.</summary>
+        public void AddTrigger(RectInt tiles, ICutscene cutscene) {
+            if (!world.GetContext<WorldSetupContext>().TryAddTriggers(tiles, cutscene, out var clash)) {
+                throw new InvalidOperationException($"Tile {clash} already has a trigger.");
+            }
+        }
+
         public bool TryAddEntityInteraction(EntityID id, ICutscene cutscene) {
             return world.GetContext<WorldSetupContext>().TryAddEntityInteraction(id, cutscene);
         }

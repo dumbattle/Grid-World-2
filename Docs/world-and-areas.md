@@ -26,6 +26,8 @@ Owns all overworld state as public fields. Only the root holds it.
 | `cutsceneRequests` | Queued `ICutscene`s to build and start, Anyone → Cutscene | Anything with RequestCutscenes |
 | `interactions` | A `WorldInteractions`: the entity interaction store and the `tile2interaction` map. See [Interaction](interaction.md) | Startup |
 | `interactAttempts` | The player's interact attempts, Decision → next tick's Cutscene | Decision phase |
+| `stepsCompleted` | Steps that finished, Movement → next tick's Cutscene. See [Triggers](triggers.md#the-stepscompleted-hook) | Movement phase |
+| `triggers` | A `WorldTriggers`: the `tile2trigger` map. See [Triggers](triggers.md) | Startup |
 | `featureId2entity` | Baked entities by feature ID, ignoring case | Startup, despawn |
 
 ## Contexts and permissions
@@ -37,6 +39,7 @@ A system gets a context from `world.GetContext<T>()`, which creates it once and 
 | `WorldSetupContext` | SetupWorld, ReadEntities, ReadTiles, SpawnEntities | World startup and feature types |
 | `DecisionPhaseContext` | ReadEntities, ReadTiles, RequestMove, PlayerControl, WriteInteractAttempts, ClearInteractAttempts | `PlayerInputSystem` |
 | `InteractionContext` | ReadInteractAttempts, ReadInteractions, RequestCutscenes | `InteractionSystem` |
+| `TriggerContext` | ReadStepsCompleted, ReadTriggers, ReadEntities, RequestCutscenes | `TriggerSystem` |
 | `SpawnContext` | ReadTiles, ReadEntities, ReadAreas, ReadCamera, SpawnEntities | `SpawnSystem` and every `SpawnZone` |
 | `AIContext` | ReadTiles, ReadEntities, ReadAreas, RequestMove | `AISystem` and every `EntityAI` |
 | `CutsceneSystemContext` | ReadEntities, RunCutscenes | `CutsceneSystem`. It hands out the other two cutscene contexts |

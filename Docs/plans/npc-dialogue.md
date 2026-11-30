@@ -12,8 +12,8 @@ The milestone's planned work is done. Pick the next milestone from the list belo
 - a way to drop the default style sheet, or a position per `PlayDialogue` call, once a game needs them
 - `Walk(id, tile)` with pathfinding
 - camera steps and the camera lock
-- triggers and props
-- the `failedMoves` and `stepsCompleted` hooks
+- props, now that triggers are built
+- the `failedMoves` hook
 - a dialogue queue, if something needs to show dialogue without locking the player
 - text variables, auto-advance, and holding to fast-forward, once a game needs them
 - pauses at punctuation, and a reveal speed per page or dialogue, once a game needs them

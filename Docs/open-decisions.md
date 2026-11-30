@@ -34,7 +34,7 @@ Settled in the rules, but not in the code after the first slice.
 
 - **Features:** the `absent` marker, `returnToRoute`, `Walk(id, tile)`, props, ledges, doors and interiors, pathfinding, saving, and game extension.
 - **Authoring:** an Inspector button on `PatrolAIBehaviour` that changes where the NPC starts in its cycle, by rotating the points and moving the NPC onto the new first point.
-- **Hooks:** `failedMoves` and `stepsCompleted`.
+- **Hooks:** `failedMoves`.
 - **Rendering:** pixel snapping, a separate run clip (running plays the walk at double speed), the step visual style asset, and footstep sounds from the `step` frame tag. A turn mid-chain restarts the walk cycle; keeping the frame needs a start frame on LPE's `AnimationPlayer.Set`.
 - **World data:** world offsets for interiors (every area bakes at 0), the override tilemap, and the "Go to area" window.
 - **Input:** pausing. Only the interact press is buffered so far.

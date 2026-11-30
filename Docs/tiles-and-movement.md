@@ -36,7 +36,7 @@ The entity's tile is already `to` while a step runs. `BlendedPosition(alpha)` gi
 
 ## A tick
 
-`PhaseExecutionManager.Tick(world)` runs `SpawnSystem` (spawn), `InteractionSystem` then `CutsceneSystem` (cutscene), `PlayerInputSystem` and `AISystem` (decision), then `MovementSystem` (movement). Spawning goes first, so a new mob decides on the tick it appears, and a removed one is forgotten before anything else runs. It's described in [NPCs and AI](npcs.md#spawn-zones). Cutscenes run before the decision phase, so their locks hold on the tick they start; see [Cutscenes](cutscenes.md). `InteractionSystem` must run before `CutsceneSystem`, the one ordered pair within a phase, so an interaction's cutscene starts on the tick after the press's attempt; see [Interaction](interaction.md). The two decision systems write requests for different entities, so their order doesn't matter. `AISystem` is described in [NPCs and AI](npcs.md#runtime).
+`PhaseExecutionManager.Tick(world)` runs `SpawnSystem` (spawn), `InteractionSystem` and `TriggerSystem` then `CutsceneSystem` (cutscene), `PlayerInputSystem` and `AISystem` (decision), then `MovementSystem` (movement). Spawning goes first, so a new mob decides on the tick it appears, and a removed one is forgotten before anything else runs. It's described in [NPCs and AI](npcs.md#spawn-zones). Cutscenes run before the decision phase, so their locks hold on the tick they start; see [Cutscenes](cutscenes.md). `InteractionSystem` and `TriggerSystem` must run before `CutsceneSystem`, the only ordering within a phase, so their cutscenes start on the tick after the press or the step; see [Interaction](interaction.md) and [Triggers](triggers.md). They don't depend on each other. The two decision systems write requests for different entities, so their order doesn't matter. `AISystem` is described in [NPCs and AI](npcs.md#runtime).
 
 ### Requests
 
@@ -44,11 +44,11 @@ A `MoveRequest` is a direction plus `turnOnly` and `run`. `RequestMove` writes o
 
 ### `MovementSystem.Run`
 
-1. Collect every moving step and every finished step, before anything changes.
+1. Clear last tick's `stepsCompleted`, then collect every moving step and every finished step, before anything changes.
 2. Stage requests from entities that aren't moving, then sort them: the player first, then lowest y, then lowest x.
 3. For each staged request: set the facing; stop if it's turn-only; stop if the target tile doesn't allow entry in that direction or holds an entity. Otherwise `BeginStep` moves the tile and occupancy and starts the step at `elapsed` 1, using `walkTicks` or `runTicks` from the entity's definition.
 4. Clear the requests.
-5. Advance the steps that were moving at the start of the tick.
+5. Advance the steps that were moving at the start of the tick, and record each one that's now finished in `stepsCompleted`. A one-tick step started this tick is recorded too. See [Triggers](triggers.md#the-stepscompleted-hook).
 6. End each step that was finished at the start of the tick, unless it started a new step this tick.
 
 Steps 5 and 6 give a constant rate across consecutive steps: a 16-tick step finishes on one tick, and the next one starts at `elapsed` 1 on the following tick.

@@ -22,6 +22,8 @@ namespace GridWorld {
 
         // Tile and entity interactions. Its entity store is in the components' cleanup registry.
         public readonly WorldInteractions interactions;
+        // Tiles that start a cutscene when the player finishes a step onto them
+        public readonly WorldTriggers triggers = new WorldTriggers();
 
         // Areas, with active flags updated once per tick after the phases
         public readonly WorldAreas areas = new WorldAreas();
@@ -58,6 +60,8 @@ namespace GridWorld {
         // Hooks: written in one tick, read in the next tick's cutscene phase
         // Decision -> Cutscene phase. The player input system clears and refills it each tick.
         public readonly List<InteractAttempt> interactAttempts = new List<InteractAttempt>();
+        // Movement -> next tick's Cutscene phase. The movement phase clears and refills it each tick.
+        public readonly List<StepCompleted> stepsCompleted = new List<StepCompleted>();
 
         Dictionary<Type, IWorldFunctionContext> type2context = new Dictionary<Type, IWorldFunctionContext>();
 

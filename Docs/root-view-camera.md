@@ -18,7 +18,7 @@ The framework's default root, and the only holder of `WorldInstance`. A game tha
 | `cancelAction` | Usually `UI/Cancel`. Picks a dialogue's cancel choice while the text box shows choices. Empty means choices can't be cancelled |
 | `dialogueBox` | The `DialogueBoxBehaviour` that shows dialogue. Without one, dialogue finishes at once with a warning |
 
-**Start:** logs an error and stops if the world data or its settings are missing. Otherwise it seeds the world's random generator and sets the view size from the settings, loads the world with `PlayerSpawnFeatureType`, `NpcFeatureType`, `SpawnZoneFeatureType<SpawnZoneData>`, and `InteractTileFeatureType` registered, sets a `FollowCameraController` on the player, creates the view, camera view, and scene loader, runs area activation once, and ticks the view once so sprites exist on the first frame.
+**Start:** logs an error and stops if the world data or its settings are missing. Otherwise it seeds the world's random generator and sets the view size from the settings, loads the world with `PlayerSpawnFeatureType`, `NpcFeatureType`, `SpawnZoneFeatureType<SpawnZoneData>`, `InteractTileFeatureType`, and `TriggerFeatureType` registered, sets a `FollowCameraController` on the player, creates the view, camera view, and scene loader, runs area activation once, and ticks the view once so sprites exist on the first frame.
 
 **Each frame:**
 

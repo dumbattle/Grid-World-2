@@ -56,6 +56,7 @@ namespace GridWorld {
             catalogue.Register(new NpcFeatureType());
             catalogue.Register(new SpawnZoneFeatureType<SpawnZoneData>());
             catalogue.Register(new InteractTileFeatureType());
+            catalogue.Register(new TriggerFeatureType());
 
             var setup = instance.GetContext<WorldSetupContext>();
             setup.SeedRandom(worldData.settings.seed);

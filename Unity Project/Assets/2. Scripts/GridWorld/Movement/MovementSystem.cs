@@ -41,6 +41,9 @@ namespace GridWorld {
             staged.Clear();
             started.Clear();
 
+            // The cutscene phase has read last tick's steps by now.
+            ctx.ClearStepsCompleted();
+
             // Captured before anything changes, so a step started this tick isn't advanced twice.
             ctx.CollectSteps(moving, finished);
 
@@ -53,6 +56,15 @@ namespace GridWorld {
 
             for (int i = 0; i < moving.Count; i++) {
                 ctx.AdvanceStep(moving[i]);
+                ctx.RecordStepIfFinished(moving[i]);
+            }
+
+            // A one-tick step is finished on the tick it starts. Going through the staged list keeps
+            // the order fixed.
+            for (int i = 0; i < staged.Count; i++) {
+                if (started.Contains(staged[i].id)) {
+                    ctx.RecordStepIfFinished(staged[i].id);
+                }
             }
 
             // A step that finished last tick clears to idle only if no new step replaced it.

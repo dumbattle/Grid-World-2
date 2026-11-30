@@ -171,6 +171,8 @@ namespace Game {
                     AddInteractTile(root, "TEST_a_sign", new Vector2Int(10, 7), Vector2Int.one, new ShowDialogueCutscene(signDialogue));
                     // The middle of the wall block's left side: face it from the left and press interact.
                     AddInteractTile(root, "TEST_a_question", new Vector2Int(8, 7), Vector2Int.one, questionCutscene);
+                    // Three tiles below the spawn: walk down onto it.
+                    AddTrigger(root, "TEST_a_dance_trigger", new Vector2Int(spawnTile.x, spawnTile.y - 3), Vector2Int.one, new TestDanceCutscene());
                     AddWanderer(root, "TEST_a_wanderer", villager, new Vector2Int(15, 4), new RectInt(12, 2, 7, 5));
                     AddPatroller(root, "TEST_a_patroller", guard, PatrolMode.PingPong,
                         new PatrolPointSettings(new Vector2Int(12, 12), Direction4.Enum.left, 60),
@@ -470,7 +472,19 @@ namespace Game {
             properties.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        static void AddWanderer(Transform root, string id, EntityDefinitionSO definition, Vector2Int tile, RectInt region) {
+        static void AddTrigger(Transform root, string id, Vector2Int tile, Vector2Int size, ICutscene cutscene) {
+            var triggerObject = new GameObject("TEST_Trigger");
+            triggerObject.transform.SetParent(root, false);
+            triggerObject.transform.position = new Vector3(tile.x + 0.5f, tile.y + 0.5f);
+
+            var properties = new SerializedObject(triggerObject.AddComponent<TriggerBehaviour>());
+            properties.FindProperty("id").stringValue = id;
+            properties.FindProperty("size").vector2IntValue = size;
+            properties.FindProperty("cutscene").managedReferenceValue = cutscene;
+            properties.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void AddWanderer(Transform root,string id, EntityDefinitionSO definition, Vector2Int tile, RectInt region) {
             var wander = AddNpc(root, "TEST_Wanderer", id, definition, tile).AddComponent<WanderAIBehaviour>();
             var properties = new SerializedObject(wander);
             properties.FindProperty("regionSpace").enumValueIndex = (int)TileSpace.Area;
