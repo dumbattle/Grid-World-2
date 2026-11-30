@@ -35,11 +35,21 @@ namespace GridWorld {
         public int letterCount => letters.Length;
         public bool isPageComplete => request != null && visibleCount >= letters.Length;
         public bool isLastPage => request != null && page == request.dialogue.pageCount - 1;
+        public bool hasChoices => request != null && request.dialogue.choiceCount > 0;
+        /// <summary>True once the last page has appeared in a dialogue with choices.</summary>
+        public bool isChoosing => hasChoices && isLastPage && isPageComplete;
+        public int choiceCount => request != null ? request.dialogue.choiceCount : 0;
+        /// <summary>The highlighted choice. Starts at the first.</summary>
+        public int choiceIndex { get; private set; }
 
-        /// <summary>True while the page is complete and the indicator is in the on half of its blink.</summary>
+        public string GetChoice(int index) {
+            return request.dialogue.GetChoice(index);
+        }
+
+        /// <summary>True while the page is complete, there are no choices to show, and the indicator is in the on half of its blink.</summary>
         public bool isIndicatorShown {
             get {
-                if (!isPageComplete) {
+                if (!isPageComplete || isChoosing) {
                     return false;
                 }
                 int blink = settings != null ? settings.blinkTicks : DialogueBoxSettingsSO.DefaultIndicatorBlinkTicks;
@@ -116,13 +126,47 @@ namespace GridWorld {
                 ShowPage();
                 return;
             }
-            ctx.FinishDialogue();
+            Finish(ctx, hasChoices ? choiceIndex : -1);
+        }
+
+        /// <summary>Moves the highlight up or down the choices, stopping at the ends. True if it moved.</summary>
+        public bool MoveChoice(int delta) {
+            if (!isChoosing) {
+                return false;
+            }
+            int next = Mathf.Clamp(choiceIndex + delta, 0, choiceCount - 1);
+            if (next == choiceIndex) {
+                return false;
+            }
+            choiceIndex = next;
+            return true;
+        }
+
+        /// <summary>
+        /// While choosing, picks the dialogue's cancel choice and closes. Does nothing if it has none.
+        /// True if it closed.
+        /// </summary>
+        public bool Cancel(DialogueUIContext ctx) {
+            if (!isChoosing) {
+                return false;
+            }
+            int cancel = request.dialogue.cancelChoiceIndex;
+            if (cancel < 0) {
+                return false;
+            }
+            Finish(ctx, cancel);
+            return true;
+        }
+
+        void Finish(DialogueUIContext ctx, int choice) {
+            ctx.FinishDialogue(choice);
             request = null;
             page = 0;
             ShowPage();
         }
 
         void ShowPage() {
+            choiceIndex = 0;
             visibleCount = 0;
             revealTicks = 0;
             completeTicks = 0;

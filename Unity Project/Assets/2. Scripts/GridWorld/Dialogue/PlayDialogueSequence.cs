@@ -9,9 +9,9 @@ namespace GridWorld {
         bool posted;
         bool done;
 
-        public PlayDialogueSequence(CutsceneContext ctx, RunningCutscene cutscene, DialogueSO dialogue, SpeakerSO speaker) {
+        public PlayDialogueSequence(CutsceneContext ctx, DialogueRequest request) {
             this.ctx = ctx;
-            request = new DialogueRequest(dialogue, cutscene, speaker);
+            this.request = request;
         }
 
         public void Next() {

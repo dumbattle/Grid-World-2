@@ -17,6 +17,8 @@ namespace GridWorld {
         [SerializeField] InputActionReference moveAction;
         [SerializeField] InputActionReference runAction;
         [SerializeField] InputActionReference interactAction;
+        [Tooltip("Picks a dialogue's cancel choice. Empty means choices can't be cancelled.")]
+        [SerializeField] InputActionReference cancelAction;
         [Tooltip("Shows cutscene dialogue. Without one, dialogue finishes at once.")]
         [SerializeField] DialogueBoxBehaviour dialogueBox;
 
@@ -31,11 +33,15 @@ namespace GridWorld {
         AreaSceneLoader sceneLoader;
         WorldView view;
         CameraView cameraView;
+        // Last frame's up and down, so the text box's choices move once per press.
+        bool upWasHeld;
+        bool downWasHeld;
 
         protected virtual void OnEnable() {
             EnableAction(moveAction);
             EnableAction(runAction);
             EnableAction(interactAction);
+            EnableAction(cancelAction);
         }
 
         void Start() {
@@ -106,10 +112,30 @@ namespace GridWorld {
         /// <summary>Once per frame, before any ticks: copies Unity input into world state.</summary>
         protected virtual void StoreInput() {
             var input = world.input;
+            // Read once, so a press that closes the box this frame can't also reach the world.
+            bool boxOpen = dialogueBox != null && dialogueBox.isOpen;
             var move = moveAction != null ? moveAction.action.ReadValue<Vector2>() : Vector2.zero;
+            bool upHeld = move.y > DirectionThreshold;
+            bool downHeld = move.y < -DirectionThreshold;
 
-            input.SetDirectionHeld(Direction4.up, move.y > DirectionThreshold);
-            input.SetDirectionHeld(Direction4.down, move.y < -DirectionThreshold);
+            // The player is locked while the box shows, so these presses only move the choice.
+            if (dialogueBox != null && dialogueBox.isChoosing) {
+                if (upHeld && !upWasHeld) {
+                    dialogueBox.MoveChoice(-1);
+                }
+                if (downHeld && !downWasHeld) {
+                    dialogueBox.MoveChoice(1);
+                }
+            }
+            upWasHeld = upHeld;
+            downWasHeld = downHeld;
+
+            if (boxOpen && cancelAction != null && cancelAction.action.WasPressedThisFrame()) {
+                dialogueBox.Cancel(dialogueUI);
+            }
+
+            input.SetDirectionHeld(Direction4.up, upHeld);
+            input.SetDirectionHeld(Direction4.down, downHeld);
             input.SetDirectionHeld(Direction4.left, move.x < -DirectionThreshold);
             input.SetDirectionHeld(Direction4.right, move.x > DirectionThreshold);
             input.runHeld = runAction != null && runAction.action.IsPressed();
@@ -117,7 +143,7 @@ namespace GridWorld {
             // Buffered in ticks, so a press on a frame that runs no ticks is still there for the next one.
             if (interactAction != null && interactAction.action.WasPressedThisFrame()) {
                 // The open text box takes the press, so the one that closes it can't start the talk again.
-                if (dialogueBox != null && dialogueBox.isOpen) {
+                if (boxOpen) {
                     dialogueBox.Advance(dialogueUI);
                 }
                 else {
@@ -137,8 +163,11 @@ namespace GridWorld {
                 return;
             }
             if (dialogueUI.TryGetDialogue(out var request) && !request.finished) {
-                Debug.LogWarning($"Grid World: '{name}' has no dialogue box, so dialogue '{request.dialogue.name}' finished at once.", this);
-                dialogueUI.FinishDialogue();
+                var dialogue = request.dialogue;
+                // Its cancel choice, else its first, so a cutscene that branches still gets an answer.
+                int choice = dialogue.choiceCount == 0 ? -1 : Mathf.Max(0, dialogue.cancelChoiceIndex);
+                Debug.LogWarning($"Grid World: '{name}' has no dialogue box, so dialogue '{dialogue.name}' finished at once, with choice {choice}.", this);
+                dialogueUI.FinishDialogue(choice);
             }
         }
 

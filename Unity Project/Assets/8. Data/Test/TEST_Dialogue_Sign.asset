@@ -21,3 +21,5 @@ MonoBehaviour:
     iconOverride: {fileID: 0}
     hideName: 0
     hideIcon: 0
+  choices: []
+  cancelChoice: -1

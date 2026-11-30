@@ -52,13 +52,21 @@ namespace GridWorld {
             return request != null;
         }
 
-        /// <summary>Marks the posted dialogue finished. Its cutscene carries on in the next tick.</summary>
-        public static void FinishDialogue<T>(this T ctx)
+        /// <summary>
+        /// Marks the posted dialogue finished, with the index of the picked choice, or -1 for none. Its
+        /// cutscene carries on in the next tick. Throws if the choice isn't one of the dialogue's.
+        /// </summary>
+        public static void FinishDialogue<T>(this T ctx, int choice = -1)
                     where T : IWorldFunctionContext, IPerm_ShowDialogue {
             var request = ctx.data.dialogue;
-            if (request != null) {
-                request.finished = true;
+            if (request == null) {
+                return;
             }
+            if (choice < -1 || choice >= request.dialogue.choiceCount) {
+                throw new ArgumentOutOfRangeException(nameof(choice), $"Dialogue '{request.dialogue.name}' has {request.dialogue.choiceCount} choices, so it can't finish with choice {choice}.");
+            }
+            request.choice = choice;
+            request.finished = true;
         }
     }
 }

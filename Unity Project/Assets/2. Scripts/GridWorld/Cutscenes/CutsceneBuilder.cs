@@ -83,10 +83,11 @@ namespace GridWorld {
 
         /// <summary>
         /// Shows a dialogue in the text box, and waits until the player closes it. Locks the player,
-        /// so only one dialogue shows at a time.
+        /// so only one dialogue shows at a time. The returned request holds the picked choice once the
+        /// step finishes, so a later <see cref="Extend"/> can branch on it.
         /// </summary>
-        public void PlayDialogue(DialogueSO dialogue) {
-            AddDialogue(dialogue, null);
+        public DialogueRequest PlayDialogue(DialogueSO dialogue) {
+            return AddDialogue(dialogue, null);
         }
 
         /// <summary>
@@ -94,7 +95,7 @@ namespace GridWorld {
         /// that the dialogue gives no speaker show the speaker on that entity's definition. Locks the
         /// entity as well.
         /// </summary>
-        public void PlayDialogue(DialogueSO dialogue, EntityID speakingEntity) {
+        public DialogueRequest PlayDialogue(DialogueSO dialogue, EntityID speakingEntity) {
             if (dialogue == null) {
                 throw new ArgumentNullException(nameof(dialogue));
             }
@@ -103,10 +104,10 @@ namespace GridWorld {
             }
             Lock(speakingEntity);
             var definition = buildCtx.GetDefinition(speakingEntity);
-            AddDialogue(dialogue, definition != null ? definition.dialogueSpeaker : null);
+            return AddDialogue(dialogue, definition != null ? definition.dialogueSpeaker : null);
         }
 
-        void AddDialogue(DialogueSO dialogue, SpeakerSO speaker) {
+        DialogueRequest AddDialogue(DialogueSO dialogue, SpeakerSO speaker) {
             if (dialogue == null) {
                 throw new ArgumentNullException(nameof(dialogue));
             }
@@ -117,8 +118,14 @@ namespace GridWorld {
             if (!player.IsValid()) {
                 throw new InvalidOperationException($"Cutscene '{cutscene.name}' plays dialogue, but the world has no player.");
             }
+            int cancel = dialogue.cancelChoiceIndex;
+            if (cancel < -1 || cancel >= dialogue.choiceCount) {
+                throw new ArgumentException($"Cutscene '{cutscene.name}' plays dialogue '{dialogue.name}', whose cancel choice {cancel} isn't one of its {dialogue.choiceCount} choices.", nameof(dialogue));
+            }
             Lock(player);
-            Add(new PlayDialogueSequence(ctx, cutscene, dialogue, speaker));
+            var request = new DialogueRequest(dialogue, cutscene, speaker);
+            Add(new PlayDialogueSequence(ctx, request));
+            return request;
         }
 
         /// <summary>The next step starts exactly <paramref name="ticks"/> ticks after this one does.</summary>

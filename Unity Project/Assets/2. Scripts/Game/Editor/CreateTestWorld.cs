@@ -103,6 +103,10 @@ namespace Game {
                 }
             });
             CreateDialogue("TEST_Dialogue_Sign", "A test sign. Signs are interact tiles that show a dialogue.");
+            CreateDialogue("TEST_Dialogue_Question", new[] { "A test question. Pick with up, down, and interact. Cancel picks No." }, null,
+                cancelChoice: 1, choices: new[] { "Yes", "No" });
+            CreateDialogue("TEST_Dialogue_Yes", "You picked Yes, the first choice.");
+            CreateDialogue("TEST_Dialogue_No", "You picked No, the second choice.");
             CreatePanelSettings();
             var defaultBlip = CreateBlip("TEST_Blip_Default", 440);
             var lastIndicator = CreateSquareIndicator("TEST_Indicator_Last");
@@ -139,6 +143,8 @@ namespace Game {
             var slime = Load<EntityDefinitionSO>(DataFolder, "TEST_Slime");
             var talkerDialogue = Load<DialogueSO>(DataFolder, "TEST_Dialogue_Talker");
             var signDialogue = Load<DialogueSO>(DataFolder, "TEST_Dialogue_Sign");
+            var questionCutscene = new TestQuestionCutscene(Load<DialogueSO>(DataFolder, "TEST_Dialogue_Question"),
+                Load<DialogueSO>(DataFolder, "TEST_Dialogue_Yes"), Load<DialogueSO>(DataFolder, "TEST_Dialogue_No"));
             var dataA = Load<AreaDataSO>(DataFolder, "TEST_AreaA");
             var dataB = Load<AreaDataSO>(DataFolder, "TEST_AreaB");
             var dataC = Load<AreaDataSO>(DataFolder, "TEST_AreaC");
@@ -163,6 +169,8 @@ namespace Game {
                     AddTalker(root, "TEST_a_talker", talker,new Vector2Int(spawnTile.x - 3, spawnTile.y), talkerDialogue);
                     // The middle of the wall block's right side: face it from the right and press interact.
                     AddInteractTile(root, "TEST_a_sign", new Vector2Int(10, 7), Vector2Int.one, new ShowDialogueCutscene(signDialogue));
+                    // The middle of the wall block's left side: face it from the left and press interact.
+                    AddInteractTile(root, "TEST_a_question", new Vector2Int(8, 7), Vector2Int.one, questionCutscene);
                     AddWanderer(root, "TEST_a_wanderer", villager, new Vector2Int(15, 4), new RectInt(12, 2, 7, 5));
                     AddPatroller(root, "TEST_a_patroller", guard, PatrolMode.PingPong,
                         new PatrolPointSettings(new Vector2Int(12, 12), Direction4.Enum.left, 60),
@@ -240,7 +248,8 @@ namespace Game {
             CreateDialogue(name, pages, null);
         }
 
-        static void CreateDialogue(string name, string[] pages, System.Action<int, SerializedProperty> configurePage) {
+        static void CreateDialogue(string name, string[] pages, System.Action<int, SerializedProperty> configurePage,
+                                   int cancelChoice = -1, string[] choices = null) {
             CreateAsset<DialogueSO>(name, dialogue => {
                 var properties = new SerializedObject(dialogue);
                 var array = properties.FindProperty("pages");
@@ -250,6 +259,14 @@ namespace Game {
                     page.FindPropertyRelative("text").stringValue = pages[i];
                     configurePage?.Invoke(i, page);
                 }
+                if (choices != null) {
+                    var choiceArray = properties.FindProperty("choices");
+                    choiceArray.arraySize = choices.Length;
+                    for (int i = 0; i < choices.Length; i++) {
+                        choiceArray.GetArrayElementAtIndex(i).stringValue = choices[i];
+                    }
+                }
+                properties.FindProperty("cancelChoice").intValue = cancelChoice;
                 properties.ApplyModifiedPropertiesWithoutUndo();
             });
         }
@@ -518,6 +535,7 @@ namespace Game {
             rootProperties.FindProperty("moveAction").objectReferenceValue = FindAction("Move");
             rootProperties.FindProperty("runAction").objectReferenceValue = FindAction("Sprint");
             rootProperties.FindProperty("interactAction").objectReferenceValue = FindAction("Interact");
+            rootProperties.FindProperty("cancelAction").objectReferenceValue = FindAction("Cancel", "UI");
             rootProperties.FindProperty("despawnAction").objectReferenceValue = FindAction("Attack");
             rootProperties.FindProperty("cutsceneAction").objectReferenceValue = FindAction("Jump");
 
@@ -537,14 +555,14 @@ namespace Game {
             EditorSceneManager.SaveScene(scene, path);
         }
 
-        static InputActionReference FindAction(string name) {
+        static InputActionReference FindAction(string name, string map = "Player") {
             foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(InputActionsPath)) {
                 if (asset is InputActionReference reference && reference.action != null
-                        && reference.action.actionMap.name == "Player" && reference.action.name == name) {
+                        && reference.action.actionMap.name == map && reference.action.name == name) {
                     return reference;
                 }
             }
-            Debug.LogError($"Grid World: no Player/{name} action in {InputActionsPath}.");
+            Debug.LogError($"Grid World: no {map}/{name} action in {InputActionsPath}.");
             return null;
         }
 

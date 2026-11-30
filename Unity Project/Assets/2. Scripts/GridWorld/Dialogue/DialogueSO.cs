@@ -2,8 +2,8 @@ using UnityEngine;
 
 namespace GridWorld {
     /// <summary>
-    /// Player-facing text, as pages shown one at a time. Only the text box reads the pages, so a game
-    /// can add localization in one place.
+    /// Player-facing text, as pages shown one at a time, and optional choices shown with the last page.
+    /// Only the text box reads the pages and choices, so a game can add localization in one place.
     /// </summary>
     [CreateAssetMenu(menuName = "Grid World/Dialogue", fileName = "Dialogue")]
     public class DialogueSO : ScriptableObject {
@@ -11,12 +11,23 @@ namespace GridWorld {
         [SerializeField] SpeakerSO speaker;
         [Tooltip("Shown one at a time. Interact moves to the next page, and closes the box after the last.")]
         [SerializeField] DialoguePage[] pages = new DialoguePage[0];
+        [Tooltip("Shown once the last page has appeared. The player picks one, and the cutscene reads which. Empty shows none.")]
+        [SerializeField] string[] choices = new string[0];
+        [Tooltip("The choice Cancel picks. -1 means Cancel does nothing.")]
+        [SerializeField] int cancelChoice = -1;
 
         public SpeakerSO speakerOverride => speaker;
         public int pageCount => pages == null ? 0 : pages.Length;
+        public int choiceCount => choices == null ? 0 : choices.Length;
+        /// <summary>The choice Cancel picks, or -1 for none.</summary>
+        public int cancelChoiceIndex => cancelChoice;
 
         public DialoguePage GetPage(int index) {
             return pages[index];
+        }
+
+        public string GetChoice(int index) {
+            return choices[index];
         }
 
         /// <summary>

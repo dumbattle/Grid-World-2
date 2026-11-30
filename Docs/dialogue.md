@@ -1,12 +1,14 @@
 # Dialogue
 
-Text shown in a box at the bottom of the screen, one page at a time and letter by letter, by a cutscene step. Talking to an NPC and reading a sign are both small cutscenes. The design rules are in [architecture.md](../.claude/rules/architecture.md#cutscenes-and-dialogue). Cutscenes are in [cutscenes.md](cutscenes.md), and the interact press that starts them is in [interaction.md](interaction.md).
+Text shown in a box at the bottom of the screen, one page at a time and letter by letter, by a cutscene step, optionally ending with choices the cutscene branches on. Talking to an NPC and reading a sign are both small cutscenes. The design rules are in [architecture.md](../.claude/rules/architecture.md#cutscenes-and-dialogue). Cutscenes are in [cutscenes.md](cutscenes.md), and the interact press that starts them is in [interaction.md](interaction.md).
 
 Code: `GridWorld/Dialogue/`, `Functions/DialogueFunctions.cs`, `NPCs/NpcTalkBehaviour.cs`, `NPCs/NpcTalkData.cs`.
 
 ## `DialogueSO`
 
-*Create → Grid World → Dialogue.* A list of pages, shown one at a time, and an optional **Speaker** that replaces the speaking entity's speaker on every page that doesn't name its own. It's usually left empty. Only the text box reads the pages, so a game can add localization in one place. A dialogue with no pages is an error wherever it's used.
+*Create → Grid World → Dialogue.* A list of pages, shown one at a time, and an optional **Speaker** that replaces the speaking entity's speaker on every page that doesn't name its own. It's usually left empty. Only the text box reads the pages and choices, so a game can add localization in one place. A dialogue with no pages is an error wherever it's used.
+
+It can also end with **Choices**, a list of strings shown once the last page has fully appeared, and a **Cancel Choice**, the index Cancel picks. The default, -1, means Cancel does nothing. A cancel index that isn't one of the choices is an error when a cutscene plays it. See [Choices](#choices).
 
 Each page is a `DialoguePage`:
 
@@ -35,7 +37,7 @@ So a page can show a name only, an icon only, both, or neither, with or without 
 
 ## Playing dialogue
 
-`b.PlayDialogue(dialogue)` is a builder step with no speaking entity, as a sign uses. It locks the player, so only one dialogue can show at a time. It throws while building if the dialogue is null or has no pages, or the world has no player, and the cutscene is then dropped with an error.
+`b.PlayDialogue(dialogue)` is a builder step with no speaking entity, as a sign uses. It locks the player, so only one dialogue can show at a time. It throws while building if the dialogue is null, has no pages, or has a cancel choice out of range, or the world has no player, and the cutscene is then dropped with an error. It returns the step's `DialogueRequest`, whose `choice` holds the pick once the step is done.
 
 `b.PlayDialogue(dialogue, speakingEntity)` also locks the speaking entity, and reads the speaker on its definition while building, which needs ReadDefinitions on the build context. It throws if the entity doesn't exist.
 
@@ -52,11 +54,29 @@ When a cutscene ends, `EndCutsceneAt` also clears any dialogue it posted and did
 | `PostDialogue(request)` | PlayDialogue | Posts a request. Throws if one is already posted |
 | `ClearDialogue(request)` | PlayDialogue | Clears it, if it's still the one posted |
 | `TryGetDialogue(out request)` | ShowDialogue | The posted request, including one that's finished but not yet cleared |
-| `FinishDialogue()` | ShowDialogue | Marks the posted request finished |
+| `FinishDialogue(choice = -1)` | ShowDialogue | Marks the posted request finished, with the picked choice. Throws on a choice the dialogue doesn't have |
 | `AddDialogue(id, dialogue)` | SpawnEntities | Gives an entity its `dialogue` component. Throws on a null dialogue, a missing entity, or a second one |
 | `TryGetEntityDialogue(id, out dialogue)` | ReadEntities | Reads the `dialogue` component |
 
 `CutsceneContext` holds PlayDialogue. `DialogueUIContext`, the text box's context outside the phases, holds only ShowDialogue.
+
+### Choices
+
+A cutscene branches on a dialogue's choice in a later `b.Extend(...)`, with a plain `if`. The request is a local in `Build`, not a field, so the cutscene keeps no run state:
+
+```csharp
+var answer = b.PlayDialogue(question, npc);
+b.Extend((ctx, next) => {
+    if (answer.choice == 0) {
+        next.PlayDialogue(yes, npc);
+    }
+    else {
+        next.PlayDialogue(no, npc);
+    }
+});
+```
+
+`DialogueRequest.choice` is -1 until the dialogue finishes, and stays -1 for a dialogue with no choices. A talk or sign dialogue with choices shows them, but nothing reads the answer.
 
 ## Talking NPCs
 
@@ -77,8 +97,11 @@ The **Talk add-on** (`NpcTalkBehaviour`) holds a `DialogueSO`. A missing dialogu
 
 - `Sync(ctx)` opens on a newly posted request at its first page, with no letters shown, and closes once the request is cleared. A finished request that's still posted doesn't reopen it. It returns true when what shows changed.
 - `Reveal(ticks)` shows more letters, one per **Ticks Per Character**. It returns true when a blip should play: on a page's first letter, then every **Blip Interval** letters, counting only letters and digits, and at most once per call. Once the page is complete, it advances the indicator's blink instead.
-- `Advance(ctx)` shows the rest of the page if letters are still appearing. On a complete page, it turns the page, and on the last page it calls `FinishDialogue` and closes at once. With the box closed, it does nothing.
-- `isPageComplete`, `isLastPage`, and `isIndicatorShown` tell the view what to draw. The blip is the page speaker's **Text Blip**, then the settings' **Default Blip**, or none.
+- `Advance(ctx)` shows the rest of the page if letters are still appearing. On a complete page, it turns the page, and on the last page it calls `FinishDialogue` with the highlighted choice, or -1 with none, and closes at once. With the box closed, it does nothing.
+- `isChoosing` is true once the last page of a dialogue with choices is complete. `choiceIndex` is the highlighted choice, starting at the first each time a dialogue opens.
+- `MoveChoice(delta)` moves the highlight while choosing, stopping at the ends. It returns true if it moved.
+- `Cancel(ctx)` finishes with the dialogue's cancel choice and closes, while choosing. With no cancel choice, or before the choices show, it does nothing. It returns true if it closed.
+- `isPageComplete`, `isLastPage`, and `isIndicatorShown` tell the view what to draw. The indicator stays hidden while choosing. The blip is the page speaker's **Text Blip**, then the settings' **Default Blip**, or none.
 
 ### Settings
 
@@ -99,17 +122,17 @@ The **Talk add-on** (`NpcTalkBehaviour`) holds a `DialogueSO`. A missing dialogu
 
 ### The view
 
-`DialogueBoxBehaviour` draws it with UI Toolkit, on the `UIDocument` on the same object, built in code with inline styles: a dark panel with a light border along the bottom of the screen, a name tab across its top-left edge, a 96 px icon left of the text, and the indicator at its bottom right. The tab and the icon hide when they have nothing to show. It has a **Settings** field, and an optional **Audio Source** that plays the blip with `PlayOneShot`. With no audio source, there's no sound. The label's text is rebuilt only when the number of letters shown changes. A game that wants a different look writes its own box.
+`DialogueBoxBehaviour` draws it with UI Toolkit, on the `UIDocument` on the same object, built in code with inline styles: a dark panel with a light border along the bottom of the screen, a name tab across its top-left edge, a 96 px icon left of the text, and the indicator at its bottom right. The tab and the icon hide when they have nothing to show. While choosing, a choices panel sits just above the box's right end, one row per choice, with a triangle cursor on the highlighted one. Its rows are reused between dialogues, and choice text can use rich text but isn't revealed letter by letter. It has a **Settings** field, and an optional **Audio Source** that plays the blip with `PlayOneShot`. With no audio source, there's no sound. The label's text is rebuilt only when the number of letters shown changes. A game that wants a different look writes its own box.
 
 ## In the root
 
 `WorldRootBehaviour` has a `dialogueBox` field and drives it each frame:
 
-1. **`StoreInput`:** while the box is open, an Interact press goes to `dialogueBox.Advance` instead of `world.input`. The press that closes the box never reaches the world, so it can't start the talk again.
+1. **`StoreInput`:** while the box is open, an Interact press goes to `dialogueBox.Advance` instead of `world.input`. While it's choosing, each new press of up or down on **Move** goes to `MoveChoice`, and a **Cancel Action** press goes to `Cancel`. Whether the box is open is read once at the start, so a press that closes it never reaches the world on that frame, and can't start the talk again.
 2. **Ticks** run as usual. The tick after the box closes, the cutscene carries on.
 3. **After the ticks,** `dialogueBox.Sync` opens or closes the box, then `dialogueBox.Reveal` is given the number of ticks that ran. Text speed is in ticks, so pausing the ticks stops the text too.
 
-With no box assigned, the root finishes each dialogue at once and logs a warning, so cutscenes don't hang.
+With no box assigned, the root finishes each dialogue at once and logs a warning, so cutscenes don't hang. A dialogue with choices finishes with its cancel choice, or its first one if it has no cancel choice.
 
 ## Test content
 
@@ -119,9 +142,11 @@ Made by Create Test World:
 - `TEST_Talker`, a blue definition with `TEST_Speaker_Talker` as its speaker.
 - `TEST_Dialogue_Talker`, seven pages, one per case: the definition's speaker, the `happy` expression, the icon hidden, the name hidden, `TEST_Speaker_Visitor` on the page, an unknown `typo` expression, and bold, italic, and coloured words. The `typo` page logs a warning at bake and when shown.
 - `TEST_Dialogue_Sign`, one page with no speaker.
+- `TEST_Dialogue_Question`, with the choices Yes and No and No as the cancel choice, and its answers `TEST_Dialogue_Yes` and `TEST_Dialogue_No`. `TestQuestionCutscene`, in `Game`, plays the question and then one answer, picked in an `Extend`.
 - `TEST_DialogueBoxSettings`, with the defaults, a 440 Hz `TEST_Blip_Default`, and a square `TEST_Indicator_Last`, so the last page looks different. The blips are short square-wave `.wav` files in `7. Audio/Test`, imported uncompressed, because compressing a clip that short can leave it near-silent.
 - `TEST_PanelSettings`, and `TEST_UITheme.tss` beside it, because a panel made in code has no theme.
-- In `TEST_Main`, an audio listener on the camera, and a `TEST_Dialogue Box` object with the `UIDocument`, an `AudioSource`, and `DialogueBoxBehaviour` using the test settings, assigned to the root.
+- In `TEST_Main`, an audio listener on the camera, and a `TEST_Dialogue Box` object with the `UIDocument`, an `AudioSource`, and `DialogueBoxBehaviour` using the test settings, assigned to the root. The root's Cancel Action is `UI/Cancel` (Esc).
 - In `TEST_a`:
   - **`TEST_a_talker`:** a `TEST_Talker` with the Talk add-on, three tiles left of the player spawn, at (2,5).
   - **`TEST_a_sign`:** an interact tile on the middle of the wall block's right side, at (10,7). Face it from the right.
+  - **`TEST_a_question`:** an interact tile on the middle of the wall block's left side, at (8,7), playing `TestQuestionCutscene`. Face it from the left.

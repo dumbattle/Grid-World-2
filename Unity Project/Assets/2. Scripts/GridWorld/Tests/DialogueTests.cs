@@ -887,5 +887,204 @@ namespace GridWorld.Tests {
             var baked = (ShowDialogueCutscene)((InteractTileData)records[0]).cutscene;
             Assert.AreSame(dialogue, baked.shownDialogue);
         }
+
+        // --- Choices ---
+
+        DialogueSO Choices(DialogueSO dialogue, int cancelChoice, params string[] choices) {
+            var properties = new SerializedObject(dialogue);
+            var array = properties.FindProperty("choices");
+            array.arraySize = choices.Length;
+            for (int i = 0; i < choices.Length; i++) {
+                array.GetArrayElementAtIndex(i).stringValue = choices[i];
+            }
+            properties.FindProperty("cancelChoice").intValue = cancelChoice;
+            properties.ApplyModifiedPropertiesWithoutUndo();
+            return dialogue;
+        }
+
+        DialogueRequest Post(DialogueBox box, DialogueSO dialogue) {
+            var request = new DialogueRequest(dialogue, null);
+            test.world.GetContext<CutsceneContext>().PostDialogue(request);
+            box.Sync(ui);
+            return request;
+        }
+
+        [Test]
+        public void IsChoosing_BeforeTheLastPage_IsFalse() {
+            var box = InstantBox();
+            Post(box, Choices(Dialogue("one", "two"), -1, "Yes", "No"));
+
+            Assert.IsTrue(box.hasChoices);
+            Assert.IsFalse(box.isChoosing);
+            Assert.IsTrue(box.isIndicatorShown);
+
+            box.Advance(ui);
+            Assert.IsTrue(box.isChoosing);
+            Assert.AreEqual(0, box.choiceIndex);
+            Assert.IsFalse(box.isIndicatorShown);
+        }
+
+        [Test]
+        public void IsChoosing_LastPageStillRevealing_IsFalse() {
+            var box = RevealBox(1);
+            Post(box, Choices(Dialogue("abc"), -1, "Yes", "No"));
+
+            box.Reveal(2);
+            Assert.IsFalse(box.isChoosing);
+            Assert.IsFalse(box.MoveChoice(1));
+
+            box.Reveal(1);
+            Assert.IsTrue(box.isChoosing);
+        }
+
+        [Test]
+        public void IsChoosing_NoChoices_IsFalse() {
+            var box = InstantBox();
+            Post(box, Dialogue("one"));
+
+            Assert.IsFalse(box.hasChoices);
+            Assert.IsFalse(box.isChoosing);
+        }
+
+        [Test]
+        public void MoveChoice_PastEitherEnd_Stops() {
+            var box = InstantBox();
+            Post(box, Choices(Dialogue("one"), -1, "A", "B", "C"));
+
+            Assert.IsFalse(box.MoveChoice(-1));
+            Assert.AreEqual(0, box.choiceIndex);
+            Assert.IsTrue(box.MoveChoice(1));
+            Assert.IsTrue(box.MoveChoice(1));
+            Assert.IsFalse(box.MoveChoice(1));
+            Assert.AreEqual(2, box.choiceIndex);
+        }
+
+        [Test]
+        public void Advance_Choosing_FinishesWithTheHighlightedChoice() {
+            var box = InstantBox();
+            var request = Post(box, Choices(Dialogue("one"), -1, "Yes", "No"));
+
+            box.MoveChoice(1);
+            box.Advance(ui);
+
+            Assert.IsTrue(request.finished);
+            Assert.AreEqual(1, request.choice);
+            Assert.IsFalse(box.isOpen);
+        }
+
+        [Test]
+        public void Advance_NoChoices_FinishesWithNoChoice() {
+            var box = InstantBox();
+            var request = Post(box, Dialogue("one"));
+
+            box.Advance(ui);
+
+            Assert.IsTrue(request.finished);
+            Assert.AreEqual(-1, request.choice);
+        }
+
+        [Test]
+        public void Cancel_Choosing_FinishesWithTheCancelChoice() {
+            var box = InstantBox();
+            var request = Post(box, Choices(Dialogue("one"), 1, "Yes", "No"));
+
+            Assert.IsTrue(box.Cancel(ui));
+
+            Assert.IsTrue(request.finished);
+            Assert.AreEqual(1, request.choice);
+            Assert.IsFalse(box.isOpen);
+        }
+
+        [Test]
+        public void Cancel_NoCancelChoice_DoesNothing() {
+            var box = InstantBox();
+            var request = Post(box, Choices(Dialogue("one"), -1, "Yes", "No"));
+
+            Assert.IsFalse(box.Cancel(ui));
+
+            Assert.IsFalse(request.finished);
+            Assert.IsTrue(box.isOpen);
+        }
+
+        [Test]
+        public void Cancel_BeforeTheChoicesShow_DoesNothing() {
+            var box = InstantBox();
+            var request = Post(box, Choices(Dialogue("one", "two"), 1, "Yes", "No"));
+
+            Assert.IsFalse(box.Cancel(ui));
+
+            Assert.IsFalse(request.finished);
+            Assert.AreEqual(0, box.pageIndex);
+        }
+
+        [Test]
+        public void Sync_NextDialogue_StartsOnTheFirstChoice() {
+            var box = InstantBox();
+            var first = Choices(Dialogue("one"), -1, "Yes", "No");
+            Post(box, first);
+            box.MoveChoice(1);
+            box.Advance(ui);
+            test.world.GetContext<CutsceneContext>().ClearDialogue(Posted());
+
+            Post(box, Choices(Dialogue("two"), -1, "Yes", "No"));
+
+            Assert.AreEqual(0, box.choiceIndex);
+        }
+
+        [Test]
+        public void FinishDialogue_ChoiceOutOfRange_Throws() {
+            var box = InstantBox();
+            Post(box, Choices(Dialogue("one"), -1, "Yes", "No"));
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => ui.FinishDialogue(2));
+            Assert.Throws<ArgumentOutOfRangeException>(() => ui.FinishDialogue(-2));
+        }
+
+        [Test]
+        public void PlayDialogue_ReturnsTheRequestItPosts() {
+            test.SpawnPlayer(Vector2Int.zero, Direction4.down);
+            var dialogue = Dialogue("one");
+            DialogueRequest returned = null;
+            Play((ctx, b) => returned = b.PlayDialogue(dialogue));
+
+            test.Tick();
+
+            Assert.IsNotNull(returned);
+            Assert.AreSame(returned, Posted());
+            Assert.AreEqual(-1, returned.choice);
+        }
+
+        [Test]
+        public void PlayDialogue_CancelChoiceOutOfRange_DropsTheCutsceneWithAnError() {
+            test.SpawnPlayer(Vector2Int.zero, Direction4.down);
+            var dialogue = Choices(Dialogue("one"), 2, "Yes", "No");
+            Play((ctx, b) => b.PlayDialogue(dialogue));
+
+            LogAssert.Expect(LogType.Error, new Regex("didn't start.*cancel choice 2"));
+            test.Tick();
+
+            Assert.IsNull(Posted());
+        }
+
+        [Test]
+        public void Extend_AfterAChoice_BranchesOnIt() {
+            test.SpawnPlayer(Vector2Int.zero, Direction4.down);
+            var question = Choices(Dialogue("question"), -1, "Yes", "No");
+            var yes = Dialogue("yes");
+            var no = Dialogue("no");
+            Play((ctx, b) => {
+                var answer = b.PlayDialogue(question);
+                b.Extend((next, nb) => {
+                    nb.PlayDialogue(answer.choice == 0 ? yes : no);
+                });
+            });
+            test.Tick();
+
+            ui.FinishDialogue(1);
+            // Enough ticks to clear the question, run the extender, and post the answer.
+            test.Tick(3);
+
+            Assert.AreSame(no, Posted().dialogue);
+        }
     }
 }

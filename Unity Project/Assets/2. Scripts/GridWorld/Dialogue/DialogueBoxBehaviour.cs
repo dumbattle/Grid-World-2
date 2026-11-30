@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -27,13 +28,21 @@ namespace GridWorld {
         Label nameLabel;
         VisualElement iconImage;
         VisualElement indicator;
-        // What the label and indicator last showed, so they're only rebuilt when it changes.
+        VisualElement choicesPanel;
+        // One row per choice, kept and reused between dialogues.
+        readonly List<VisualElement> choiceRows = new List<VisualElement>();
+        readonly List<Label> choiceLabels = new List<Label>();
+        readonly List<VisualElement> choiceCursors = new List<VisualElement>();
+        // What the label, indicator, and choices last showed, so they're only rebuilt when it changes.
         int shownPage = -1;
         int shownCount = -1;
         bool shownIndicator;
         Sprite shownIndicatorSprite;
+        bool shownChoosing;
+        int shownChoice = -1;
 
         public bool isOpen => box.isOpen;
+        public bool isChoosing => box.isChoosing;
 
         void Awake() {
             box.settings = settings;
@@ -49,6 +58,18 @@ namespace GridWorld {
         public void Advance(DialogueUIContext ctx) {
             box.Advance(ctx);
             Refresh();
+        }
+
+        public void MoveChoice(int delta) {
+            if (box.MoveChoice(delta)) {
+                RefreshReveal();
+            }
+        }
+
+        public void Cancel(DialogueUIContext ctx) {
+            if (box.Cancel(ctx)) {
+                Refresh();
+            }
         }
 
         public void Sync(DialogueUIContext ctx) {
@@ -81,8 +102,22 @@ namespace GridWorld {
             iconImage.style.display = icon != null ? DisplayStyle.Flex : DisplayStyle.None;
             iconImage.style.backgroundImage = icon != null ? new StyleBackground(icon) : new StyleBackground(StyleKeyword.None);
 
+            int choices = box.choiceCount;
+            for (int i = 0; i < choices; i++) {
+                if (i == choiceRows.Count) {
+                    AddChoiceRow();
+                }
+                choiceLabels[i].text = box.GetChoice(i);
+                choiceRows[i].style.display = DisplayStyle.Flex;
+            }
+            for (int i = choices; i < choiceRows.Count; i++) {
+                choiceRows[i].style.display = DisplayStyle.None;
+            }
+
             shownPage = -1;
             shownCount = -1;
+            shownChoosing = !box.isChoosing;
+            shownChoice = -1;
             RefreshReveal();
         }
 
@@ -94,7 +129,21 @@ namespace GridWorld {
                 label.text = "";
                 indicator.style.display = DisplayStyle.None;
                 shownIndicator = false;
+                choicesPanel.style.display = DisplayStyle.None;
+                shownChoosing = false;
                 return;
+            }
+
+            bool choosing = box.isChoosing;
+            if (choosing != shownChoosing) {
+                shownChoosing = choosing;
+                choicesPanel.style.display = choosing ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+            if (choosing && box.choiceIndex != shownChoice) {
+                shownChoice = box.choiceIndex;
+                for (int i = 0; i < box.choiceCount; i++) {
+                    choiceCursors[i].style.visibility = i == shownChoice ? Visibility.Visible : Visibility.Hidden;
+                }
             }
 
             if (box.pageIndex != shownPage || box.visibleCount != shownCount) {
@@ -196,8 +245,73 @@ namespace GridWorld {
             shownIndicator = false;
             shownIndicatorSprite = null;
 
+            // Positioned against the panel, so it sits just above the panel's right end.
+            choicesPanel = new VisualElement();
+            choicesPanel.pickingMode = PickingMode.Ignore;
+            choicesPanel.style.position = Position.Absolute;
+            choicesPanel.style.right = 0;
+            choicesPanel.style.bottom = Length.Percent(100);
+            choicesPanel.style.marginBottom = 10;
+            choicesPanel.style.minWidth = 160;
+            choicesPanel.style.paddingLeft = 16;
+            choicesPanel.style.paddingRight = 24;
+            choicesPanel.style.paddingTop = 12;
+            choicesPanel.style.paddingBottom = 12;
+            SetFrame(choicesPanel.style, 3, 8);
+            choicesPanel.style.display = DisplayStyle.None;
+            panel.Add(choicesPanel);
+            // The new panel has no rows yet, so the old ones can't be reused.
+            choiceRows.Clear();
+            choiceLabels.Clear();
+            choiceCursors.Clear();
+            shownChoosing = false;
+            shownChoice = -1;
+
             root.Add(panel);
             return true;
+        }
+
+        void AddChoiceRow() {
+            var row = new VisualElement();
+            row.pickingMode = PickingMode.Ignore;
+            row.style.flexDirection = FlexDirection.Row;
+            row.style.alignItems = Align.Center;
+            row.style.paddingTop = 2;
+            row.style.paddingBottom = 2;
+
+            var cursor = new VisualElement();
+            cursor.pickingMode = PickingMode.Ignore;
+            cursor.style.width = 12;
+            cursor.style.height = 16;
+            cursor.style.flexShrink = 0;
+            cursor.style.marginRight = 10;
+            cursor.style.visibility = Visibility.Hidden;
+            cursor.generateVisualContent += DrawCursor;
+            row.Add(cursor);
+
+            var text = new Label();
+            text.enableRichText = true;
+            text.style.color = Color.white;
+            text.style.fontSize = 26;
+            row.Add(text);
+
+            choicesPanel.Add(row);
+            choiceRows.Add(row);
+            choiceLabels.Add(text);
+            choiceCursors.Add(cursor);
+        }
+
+        // The choice cursor: a small triangle pointing right.
+        static void DrawCursor(MeshGenerationContext context) {
+            var rect = context.visualElement.contentRect;
+            var painter = context.painter2D;
+            painter.fillColor = border;
+            painter.BeginPath();
+            painter.MoveTo(new Vector2(0, 0));
+            painter.LineTo(new Vector2(rect.width, rect.height / 2));
+            painter.LineTo(new Vector2(0, rect.height));
+            painter.ClosePath();
+            painter.Fill();
         }
 
         // The default indicator, when the settings give no sprite: a small triangle pointing down.

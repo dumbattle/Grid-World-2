@@ -54,7 +54,7 @@ A list of steps over an LPE `SequenceQueue`. Every step is added with `playNextI
 | `Walk(id, dir, count, run)` | Walks `count` tiles in a straight line, through normal move requests (below) |
 | `Face(id, dir)` | Waits until the entity isn't mid-step, then makes a turn-only request. The new facing shows after that tick's movement phase |
 | `Teleport(id, tile)` | Teleports at once (below). Logs an error if there's nowhere to land |
-| `PlayDialogue(dialogue)` | Locks the player, shows the dialogue, and waits until it's closed. See [Dialogue](dialogue.md#playing-dialogue) |
+| `PlayDialogue(dialogue)` | Locks the player, shows the dialogue, and waits until it's closed. Returns the request, whose `choice` a later `Extend` can branch on. See [Dialogue](dialogue.md#playing-dialogue) |
 | `PlayDialogue(dialogue, speakingEntity)` | The same, also locking the speaking entity and showing the speaker on its definition |
 | `Wait(ticks)` | The next step starts exactly `ticks` ticks after this one does. It's a `PauseFramesSequence` of `ticks + 1`, because its first tick is the one the step before it finished on |
 | `Do(action)` | Runs an action once, with no gap |
