@@ -1086,5 +1086,48 @@ namespace GridWorld.Tests {
 
             Assert.AreSame(no, Posted().dialogue);
         }
+
+        // --- Box styles ---
+
+        DialogueSO AtTop(DialogueSO dialogue) {
+            var properties = new SerializedObject(dialogue);
+            properties.FindProperty("position").enumValueIndex = (int)DialogueBoxPosition.Top;
+            properties.ApplyModifiedPropertiesWithoutUndo();
+            return dialogue;
+        }
+
+        [Test]
+        public void Position_TopDialogueOpen_IsTop() {
+            var box = InstantBox();
+            Post(box, AtTop(Dialogue("one")));
+
+            Assert.AreEqual(DialogueBoxPosition.Top, box.position);
+        }
+
+        [Test]
+        public void Position_DefaultDialogueOpen_IsBottom() {
+            var box = InstantBox();
+            Post(box, Dialogue("one"));
+
+            Assert.AreEqual(DialogueBoxPosition.Bottom, box.position);
+        }
+
+        [Test]
+        public void Position_ClosedAfterATopDialogue_IsBottom() {
+            var box = InstantBox();
+            Post(box, AtTop(Dialogue("one")));
+
+            box.Advance(ui);
+
+            Assert.IsFalse(box.isOpen);
+            Assert.AreEqual(DialogueBoxPosition.Bottom, box.position);
+        }
+
+        [Test]
+        public void DefaultStyleSheet_Load_IsFound() {
+            var sheet = Resources.Load<UnityEngine.UIElements.StyleSheet>(DialogueBoxBehaviour.DefaultStyleSheetPath);
+
+            Assert.IsNotNull(sheet);
+        }
     }
 }

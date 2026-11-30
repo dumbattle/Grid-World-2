@@ -103,8 +103,8 @@ namespace Game {
                 }
             });
             CreateDialogue("TEST_Dialogue_Sign", "A test sign. Signs are interact tiles that show a dialogue.");
-            CreateDialogue("TEST_Dialogue_Question", new[] { "A test question. Pick with up, down, and interact. Cancel picks No." }, null,
-                cancelChoice: 1, choices: new[] { "Yes", "No" });
+            CreateDialogue("TEST_Dialogue_Question", new[] { "A test question, shown at the top. Pick with up, down, and interact. Cancel picks No." }, null,
+                cancelChoice: 1, choices: new[] { "Yes", "No" }, position: DialogueBoxPosition.Top);
             CreateDialogue("TEST_Dialogue_Yes", "You picked Yes, the first choice.");
             CreateDialogue("TEST_Dialogue_No", "You picked No, the second choice.");
             CreatePanelSettings();
@@ -249,7 +249,7 @@ namespace Game {
         }
 
         static void CreateDialogue(string name, string[] pages, System.Action<int, SerializedProperty> configurePage,
-                                   int cancelChoice = -1, string[] choices = null) {
+                                   int cancelChoice = -1, string[] choices = null, DialogueBoxPosition position = DialogueBoxPosition.Bottom) {
             CreateAsset<DialogueSO>(name, dialogue => {
                 var properties = new SerializedObject(dialogue);
                 var array = properties.FindProperty("pages");
@@ -267,6 +267,7 @@ namespace Game {
                     }
                 }
                 properties.FindProperty("cancelChoice").intValue = cancelChoice;
+                properties.FindProperty("position").enumValueIndex = (int)position;
                 properties.ApplyModifiedPropertiesWithoutUndo();
             });
         }
@@ -387,6 +388,24 @@ namespace Game {
                 panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
                 panel.referenceResolution = new Vector2Int(1280, 720);
             });
+
+            // Overrides a few of the box's default rules, to show a game's sheet winning over them.
+            var boxSheetPath = $"{DataFolder}/TEST_DialogueBox.uss";
+            File.WriteAllText(boxSheetPath,
+                "/* TEST overrides for the text box. Same selectors as the default sheet, so these win. */\n" +
+                ".gw-dialogue, .gw-dialogue__name-tab, .gw-dialogue__choices {\n" +
+                "    border-color: rgb(120, 200, 255);\n" +
+                "}\n\n" +
+                ".gw-dialogue__name-tab {\n" +
+                "    background-color: rgb(30, 70, 120);\n" +
+                "}\n\n" +
+                ".gw-dialogue__indicator, .gw-dialogue__choice-cursor {\n" +
+                "    color: rgb(120, 200, 255);\n" +
+                "}\n\n" +
+                ".gw-dialogue__choice--selected .gw-dialogue__choice-text {\n" +
+                "    color: rgb(255, 230, 120);\n" +
+                "}\n");
+            AssetDatabase.ImportAsset(boxSheetPath);
         }
 
         // Checks the saved world data, so a run that lost its edits can't pass as a success.
@@ -548,6 +567,9 @@ namespace Game {
             var boxProperties = new SerializedObject(boxBehaviour);
             boxProperties.FindProperty("settings").objectReferenceValue = Load<DialogueBoxSettingsSO>(DataFolder, "TEST_DialogueBoxSettings");
             boxProperties.FindProperty("audioSource").objectReferenceValue = audioSource;
+            var boxSheets = boxProperties.FindProperty("styleSheets");
+            boxSheets.arraySize = 1;
+            boxSheets.GetArrayElementAtIndex(0).objectReferenceValue = AssetDatabase.LoadAssetAtPath<StyleSheet>($"{DataFolder}/TEST_DialogueBox.uss");
             boxProperties.ApplyModifiedPropertiesWithoutUndo();
             rootProperties.FindProperty("dialogueBox").objectReferenceValue = boxBehaviour;
             rootProperties.ApplyModifiedPropertiesWithoutUndo();

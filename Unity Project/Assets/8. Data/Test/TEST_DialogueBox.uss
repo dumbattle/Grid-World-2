@@ -1,0 +1,16 @@
+/* TEST overrides for the text box. Same selectors as the default sheet, so these win. */
+.gw-dialogue, .gw-dialogue__name-tab, .gw-dialogue__choices {
+    border-color: rgb(120, 200, 255);
+}
+
+.gw-dialogue__name-tab {
+    background-color: rgb(30, 70, 120);
+}
+
+.gw-dialogue__indicator, .gw-dialogue__choice-cursor {
+    color: rgb(120, 200, 255);
+}
+
+.gw-dialogue__choice--selected .gw-dialogue__choice-text {
+    color: rgb(255, 230, 120);
+}

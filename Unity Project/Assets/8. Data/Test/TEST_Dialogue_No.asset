@@ -23,3 +23,4 @@ MonoBehaviour:
     hideIcon: 0
   choices: []
   cancelChoice: -1
+  position: 0

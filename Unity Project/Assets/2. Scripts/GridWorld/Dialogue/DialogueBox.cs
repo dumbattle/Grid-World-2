@@ -22,6 +22,8 @@ namespace GridWorld {
 
         public bool isOpen => request != null;
         public int pageIndex => page;
+        /// <summary>Where the open dialogue shows. Bottom while the box is closed.</summary>
+        public DialogueBoxPosition position => request != null ? request.dialogue.boxPosition : DialogueBoxPosition.Bottom;
         /// <summary>The whole page's text, tags included.</summary>
         public string text => request != null ? request.dialogue.GetPage(page).pageText : null;
         /// <summary>The name to show, or null for no name tab.</summary>

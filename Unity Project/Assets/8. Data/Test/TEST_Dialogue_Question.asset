@@ -14,7 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: GridWorld::GridWorld.DialogueSO
   speaker: {fileID: 0}
   pages:
-  - text: A test question. Pick with up, down, and interact. Cancel picks No.
+  - text: A test question, shown at the top. Pick with up, down, and interact. Cancel
+      picks No.
     speaker: {fileID: 0}
     expression: 
     nameOverride: 
@@ -25,3 +26,4 @@ MonoBehaviour:
   - Yes
   - No
   cancelChoice: 1
+  position: 1

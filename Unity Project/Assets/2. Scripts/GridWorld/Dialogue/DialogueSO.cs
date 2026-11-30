@@ -15,8 +15,11 @@ namespace GridWorld {
         [SerializeField] string[] choices = new string[0];
         [Tooltip("The choice Cancel picks. -1 means Cancel does nothing.")]
         [SerializeField] int cancelChoice = -1;
+        [Tooltip("Where on the screen the text box shows this dialogue.")]
+        [SerializeField] DialogueBoxPosition position = DialogueBoxPosition.Bottom;
 
         public SpeakerSO speakerOverride => speaker;
+        public DialogueBoxPosition boxPosition => position;
         public int pageCount => pages == null ? 0 : pages.Length;
         public int choiceCount => choices == null ? 0 : choices.Length;
         /// <summary>The choice Cancel picks, or -1 for none.</summary>

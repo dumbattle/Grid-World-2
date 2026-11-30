@@ -1,13 +1,15 @@
 # Plan: NPC dialogue milestone
 
-Status: the three slices are built and documented: [cutscenes](../cutscenes.md), [interaction](../interaction.md), and [dialogue](../dialogue.md). So are [speakers](../dialogue.md#speakers): a name tab and an icon, each set or hidden on its own, with named expressions. So is [typewriter text](../dialogue.md#the-text-box), with an advance indicator, text blips, and per-game [settings](../dialogue.md#settings). So are [choices](../dialogue.md#choices), which a cutscene branches on in `b.Extend(...)`.
+Status: the three slices are built and documented: [cutscenes](../cutscenes.md), [interaction](../interaction.md), and [dialogue](../dialogue.md). So are [speakers](../dialogue.md#speakers): a name tab and an icon, each set or hidden on its own, with named expressions. So is [typewriter text](../dialogue.md#the-text-box), with an advance indicator, text blips, and per-game [settings](../dialogue.md#settings). So are [choices](../dialogue.md#choices), which a cutscene branches on in `b.Extend(...)`, and [box styles](../dialogue.md#styles): a default style sheet a game's sheets override, and a top or bottom position per dialogue.
 
 ## Next
 
-1. **Box styles.** Move the box's look into a default `.uss`, with class names a game's own style sheet can override, and fonts set there as TextCore font assets. Box position, top or bottom per dialogue, comes with it. A UXML layout waits until something needs to change the box's structure.
+The milestone's planned work is done. Pick the next milestone from the list below or [open decisions](../open-decisions.md).
 
 ## Later, not in this milestone
 
+- a UXML layout for the text box, once something needs to change its structure
+- a way to drop the default style sheet, or a position per `PlayDialogue` call, once a game needs them
 - `Walk(id, tile)` with pathfinding
 - camera steps and the camera lock
 - triggers and props
