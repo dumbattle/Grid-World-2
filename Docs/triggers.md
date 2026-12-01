@@ -1,6 +1,6 @@
 # Triggers
 
-Tiles that start a cutscene when the player finishes a step onto them. Doors will be built on them. The design rules are in [architecture.md](../.claude/rules/architecture.md#triggers-props-and-interaction). Cutscenes themselves are in [cutscenes.md](cutscenes.md).
+Tiles that start a cutscene when the player finishes a step onto them. [Doors](doors.md) are built on them. The design rules are in [architecture.md](../.claude/rules/architecture.md#triggers-props-and-interaction). Cutscenes themselves are in [cutscenes.md](cutscenes.md).
 
 Code: `GridWorld/Triggers/`, `Movement/StepCompleted.cs`, `Functions/StepCompletedFunctions.cs`, `Functions/TriggerFunctions.cs`.
 

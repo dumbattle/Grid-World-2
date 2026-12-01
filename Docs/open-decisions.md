@@ -24,7 +24,6 @@ Settled design is in [architecture.md](../.claude/rules/architecture.md).
 - Measure the memory cost of always-loaded assets, since area data assets keep everything they reference in memory, including NPC sprites.
 - Check in play: the idle frame on a follower that waits a tick at the start of a chain, and the one-tick delay before a ledge hop.
 - The camera sets only its height from the view size, so a wide Game view shows more tiles across than the activation margins assume. Touching areas are always loaded, so this matters only for areas that don't touch. A fix would letterbox or pillarbox the camera to the view size.
-- Handle a failed load during a door's fade, which would otherwise hang the cutscene.
 - Consider `AllAiInChunk(...)` as an optional helper if spawning sprites ends up building a per-area entity list.
 - Other stuck cutscene cases: watch for them and raise them when they come up. One known case: a cutscene waiting on an absent entity whose tile stays occupied.
 
@@ -32,11 +31,12 @@ Settled design is in [architecture.md](../.claude/rules/architecture.md).
 
 Settled in the rules, but not in the code after the first slice.
 
-- **Features:** the `absent` marker, `returnToRoute`, `Walk(id, tile)`, props, ledges, doors and interiors, pathfinding, saving, and game extension.
+- **Features:** the `absent` marker, `returnToRoute`, `Walk(id, tile)`, props, ledges, pathfinding, saving, and game extension.
 - **Authoring:** an Inspector button on `PatrolAIBehaviour` that changes where the NPC starts in its cycle, by rotating the points and moving the NPC onto the new first point.
 - **Hooks:** `failedMoves`.
 - **Rendering:** pixel snapping, a separate run clip (running plays the walk at double speed), the step visual style asset, and footstep sounds from the `step` frame tag. A turn mid-chain restarts the walk cycle; keeping the frame needs a start frame on LPE's `AnimationPlayer.Set`.
-- **World data:** world offsets for interiors (every area bakes at 0), the override tilemap, and the "Go to area" window.
+- **World data:** the override tilemap, and the "Go to area" window.
+- **Doors and triggers:** triggers that NPCs fire, and leaving an interior by walking into its edge, which needs `failedMoves`.
 - **Input:** pausing. Only the interact press is buffered so far.
 - **Camera:** the look-at controller, camera effects, and cutscene camera locks.
 

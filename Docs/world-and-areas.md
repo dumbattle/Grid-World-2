@@ -16,13 +16,14 @@ Owns all overworld state as public fields. Only the root holds it.
 | `random` | A `System.Random`, seeded at startup from the world settings | Startup, decision phase |
 | `player` | The player's `EntityID` | Startup |
 | `tiles`, `occupancy` | Tile data lookup and `tile2entity` | Startup, movement |
-| `areas` | Each area's ID, world bounds, and active flag | Startup, area activation |
+| `areas` | Each area's ID, world bounds, offset, and active flag | Startup, area activation |
 | `input` | Held directions and run, as Unity last reported them | Root, each frame |
 | `cameraController` | The current `ICameraController` | Root |
 | `playerControl` | The player's hold timer | Decision phase |
 | `id2moveRequest` | Move requests, Decision → Movement. Cutscenes write them too | Cutscene and decision phases |
 | `runningCutscenes` | Each running cutscene, in start order | Cutscene phase |
 | `dialogue` | The `DialogueRequest` showing, or null. See [Dialogue](dialogue.md) | Cutscene phase, and the text box between ticks |
+| `screenFade` | A `ScreenFadeState`: the fade's target, whether it's reached, and the cutscene holding it. See [Cutscenes](cutscenes.md#the-screen-fade) | Cutscene phase, and the fade UI between ticks |
 | `cutsceneRequests` | Queued `ICutscene`s to build and start, Anyone → Cutscene | Anything with RequestCutscenes |
 | `interactions` | A `WorldInteractions`: the entity interaction store and the `tile2interaction` map. See [Interaction](interaction.md) | Startup |
 | `interactAttempts` | The player's interact attempts, Decision → next tick's Cutscene | Decision phase |
@@ -36,18 +37,19 @@ A system gets a context from `world.GetContext<T>()`, which creates it once and 
 
 | Context | Permissions | Used by |
 |---|---|---|
-| `WorldSetupContext` | SetupWorld, ReadEntities, ReadTiles, SpawnEntities | World startup and feature types |
+| `WorldSetupContext` | SetupWorld, ReadEntities, ReadTiles, ReadAreas, SpawnEntities | World startup and feature types |
 | `DecisionPhaseContext` | ReadEntities, ReadTiles, RequestMove, PlayerControl, WriteInteractAttempts, ClearInteractAttempts | `PlayerInputSystem` |
 | `InteractionContext` | ReadInteractAttempts, ReadInteractions, RequestCutscenes | `InteractionSystem` |
 | `TriggerContext` | ReadStepsCompleted, ReadTriggers, ReadEntities, RequestCutscenes | `TriggerSystem` |
 | `SpawnContext` | ReadTiles, ReadEntities, ReadAreas, ReadCamera, SpawnEntities | `SpawnSystem` and every `SpawnZone` |
 | `AIContext` | ReadTiles, ReadEntities, ReadAreas, RequestMove | `AISystem` and every `EntityAI` |
 | `CutsceneSystemContext` | ReadEntities, RunCutscenes | `CutsceneSystem`. It hands out the other two cutscene contexts |
-| `CutsceneContext` | ReadEntities, ReadTiles, RequestMove, Teleport, PlayDialogue | `CutsceneBuilder` and every cutscene step |
-| `CutsceneBuildContext` | ReadDefinitions, ReadEntities, ReadTiles | `ICutscene.Build` and `Extend` functions |
+| `CutsceneContext` | ReadEntities, ReadTiles, RequestMove, Teleport, PlayDialogue, PlayFade | `CutsceneBuilder` and every cutscene step |
+| `CutsceneBuildContext` | ReadDefinitions, ReadEntities, ReadTiles, ReadAreas | `ICutscene.Build` and `Extend` functions |
 | `MovementPhaseContext` | ReadTiles, ReadEntities, ReadDefinitions, ResolveMovement | `MovementSystem` |
 | `AreaActivationContext` | ReadAreas, UpdateAreas | `AreaActivationSystem` |
 | `DialogueUIContext` | ShowDialogue | `DialogueBox`, and the root when it has no box |
+| `ScreenFadeUIContext` | ShowFade | `ScreenFadeBehaviour`, and the root when it has no fade |
 | `RenderContext` | ReadEntities, ReadDefinitions, ReadCamera, ReadAreas | `WorldView`, `CameraView`, camera controllers, `AreaSceneLoader` |
 
 Functions are extension methods in `Functions/` (and next to their system, such as `Areas/AreaFunctions.cs`), constrained on `IWorldFunctionContext` plus one marker (or none, for helpers with no gameplay effect such as `RandomRange`). `GetEntityAt` reads occupancy under ReadTiles, since it's a question about a tile, and `GetDefinition` has its own ReadDefinitions so the systems that depend on definition data are explicit:
@@ -81,10 +83,16 @@ Every store derives from `EntityComponentStore`, and the manager keeps a list of
 `WorldStartup.Load(ctx, worldData, catalogue)`, called by the root:
 
 1. `WorldValidation.FindError` checks for missing areas, empty or duplicate IDs, and overlapping bounds. Any error throws.
-2. Every area's tiles are added, with `AddArea(id, tiles)`, which also registers the area in `areas`.
+2. Every area's tiles are added, with `AddArea(id, tiles, offset)`, which also registers the area and its offset in `areas`.
 3. Every feature record is passed to the `WorldFeatureType` registered for its data type. A null record (its class is missing) or an unregistered type throws, naming the area.
 
-The root registers `PlayerSpawnFeatureType`, `NpcFeatureType`, and `SpawnZoneFeatureType<SpawnZoneData>` before loading. The player spawn throws on a second spawn. NPCs and spawn zones are described in [NPCs and AI](npcs.md).
+The root registers its feature types before loading: see [Root](root-view-camera.md#worldrootbehaviour). The player spawn throws on a second spawn. NPCs and spawn zones are described in [NPCs and AI](npcs.md).
+
+## Interiors and offsets
+
+An area's offset turns its local tiles into world tiles: world = local + offset. Outdoor areas use real world positions, so their offset is 0. Interiors are authored at (0,0), and the bake gives each one an offset that places it away from everything else. See [The bake](authoring-areas.md#interiors).
+
+`TryGetWorldTile(areaId, localTile, out worldTile)`, under ReadAreas, converts a tile given by area ID, as doors and saves store it. It returns false for an unknown area, or a tile outside the area's bounds. `WorldAreas.IndexOf(id)` and `GetOffset(index)` are the lookups behind it.
 
 ## Area activation
 
@@ -101,12 +109,13 @@ In a row of areas A, B, C, entering C deactivates A once it's beyond the margin,
 
 ## Scene streaming
 
-`AreaSceneLoader` runs once per frame, after the ticks, and only reads the active flags. Each area's scene is in one of four states: unloaded, loading, loaded, or unloading.
+`AreaSceneLoader` runs once per frame, after the ticks, and only reads the active flags. Each area's scene is in one of five states: unloaded, loading, loaded, unloading, or failed.
 
 - An active, unloaded area starts an additive `LoadSceneAsync`. An inactive, loaded area starts an `UnloadSceneAsync`.
 - A scene mid-load or mid-unload finishes first; the loader catches up on a later frame.
 - A scene already open when Play starts counts as loaded, so opening area scenes in the Editor doesn't duplicate them.
+- When a scene finishes loading, and for a scene already open at Play, every root object moves by the area's offset, so an interior's art lines up with its world tiles. Outdoor areas have an offset of 0 and don't move.
 - Each finished load and unload logs its time: `Grid World: loaded area 'TEST_b' in N ms.`
-- A scene missing from the build's scene list logs an error.
+- A scene that can't load, such as one missing from the build's scene list, logs an error once and is marked failed. It's never tried again.
 
-The bake adds each area scene to the build's scene list, so this normally can't happen.
+`IsAreaReady(index)` is true for a loaded or failed scene, and `AreActiveAreasReady(ctx)` for every active area. The screen fade waits on it before fading in, so a failed load shows the area without its art rather than hanging. The bake adds each area scene to the build's scene list, so a failed load normally can't happen.

@@ -7,5 +7,6 @@ namespace GridWorld {
                                    , IPerm_SetupWorld
                                    , IPerm_ReadEntities
                                    , IPerm_ReadTiles
+                                   , IPerm_ReadAreas
                                    , IPerm_SpawnEntities { }
 }

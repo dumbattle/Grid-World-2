@@ -11,8 +11,11 @@ namespace GridWorld {
         [SerializeField] AreaDataSO areaData;
         [SerializeField] WorldDataSO worldData;
         [SerializeField] RectInt tileBounds = new RectInt(0, 0, 16, 16);
+        [Tooltip("An interior, such as a house, cave, or upper floor. Author it at (0,0): the bake places it away from the outdoor areas.")]
+        [SerializeField] bool interior;
 
         public string areaId => id;
+        public bool isInterior => interior;
         public AreaDataSO data => areaData;
         public WorldDataSO world => worldData;
         public RectInt bounds => tileBounds;

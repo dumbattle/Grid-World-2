@@ -50,6 +50,8 @@ namespace GridWorld {
 
         // Cutscene phase <-> text box. The dialogue showing, or null. One at a time, since it locks the player.
         public DialogueRequest dialogue;
+        // Cutscene phase <-> fade UI. Held by one cutscene at a time.
+        public readonly ScreenFadeState screenFade = new ScreenFadeState();
 
         // Command queues
         // Decision -> Movement. One per entity, and the latest wins.

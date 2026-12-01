@@ -27,6 +27,15 @@ namespace GridWorld.Tests {
             return area;
         }
 
+        /// <summary>An interior authored at <paramref name="localBounds"/>, with no offset until a layout gives it one.</summary>
+        public AreaDataSO Interior(string id, RectInt localBounds, Vector2Int offset = default) {
+            var area = Create<AreaDataSO>();
+            area.name = id;
+            var tiles = new ushort[localBounds.width * localBounds.height];
+            area.SetBakedData(id, $"Assets/{id}.unity", localBounds, offset, tiles, new List<WorldFeatureData>(), isInterior: true);
+            return area;
+        }
+
         public void Dispose() {
             foreach (var asset in created) {
                 UnityEngine.Object.DestroyImmediate(asset);

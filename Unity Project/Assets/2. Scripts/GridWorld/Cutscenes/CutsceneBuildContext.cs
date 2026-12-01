@@ -3,5 +3,6 @@ namespace GridWorld {
     public class CutsceneBuildContext : WorldFunctionContext
                                       , IPerm_ReadDefinitions
                                       , IPerm_ReadEntities
-                                      , IPerm_ReadTiles { }
+                                      , IPerm_ReadTiles
+                                      , IPerm_ReadAreas { }
 }

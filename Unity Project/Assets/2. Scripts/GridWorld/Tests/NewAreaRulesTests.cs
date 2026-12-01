@@ -54,6 +54,20 @@ namespace GridWorld.Tests {
         }
 
         [Test]
+        public void FindError_InteriorOverlappingBounds_ReturnsNull() {
+            var areas = new[] { assets.Area("town", new RectInt(0, 0, 4, 4), Vector2Int.zero) };
+
+            Assert.IsNull(NewAreaRules.FindError("house", new RectInt(0, 0, 4, 4), areas, interior: true));
+        }
+
+        [Test]
+        public void FindError_InteriorTakenId_NamesId() {
+            var areas = new[] { assets.Area("town", new RectInt(0, 0, 4, 4), Vector2Int.zero) };
+
+            StringAssert.Contains("town", NewAreaRules.FindError("town", new RectInt(0, 0, 4, 4), areas, interior: true));
+        }
+
+        [Test]
         public void FindError_TouchingBounds_ReturnsNull() {
             var areas = new[] { assets.Area("town", new RectInt(0, 0, 4, 4), Vector2Int.zero) };
 

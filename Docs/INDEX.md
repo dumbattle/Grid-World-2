@@ -4,7 +4,7 @@ Orientation map for the project. Keep it short and current; add one line per sys
 
 ## Status
 
-The first slice is done: a player walks and runs across two touching areas, with baked tile data, walls, and area scenes streaming in and out. Placed NPCs spin, wander, or patrol, and spawn zones keep mobs alive while their area is active. **Grid World → Test → Create Test World** builds the test world; open `TEST_Main` and press Play. Entities have pooled sprites only while they're in an active area, and play idle and walk animations in four directions when their definition has an animation set. The NPC milestone's three slices are done: placed NPCs with AI, spawn zones with despawning, and sprites streaming with their areas. NPCs, spawn zones, and the player spawn have world-unique IDs, checked in the Inspector, the Scene view, the bake, and at startup, and fixed in **Grid World → Fix Feature IDs**. Cutscenes walk, turn, and teleport entities while locking them from input and AI; in `TEST_Main`, face an NPC and press Space to play the test one. Facing an NPC or a tile with an interaction and pressing interact starts its cutscene: in `TEST_a`, try the greeter above the spawn and the bottom of the wall block. Cutscenes show dialogue in a text box, page by page and letter by letter, with the speaker's name, icon, and text blip: talk to the NPC left of the spawn, or read the sign on the right of the wall block. A dialogue can end with choices, and the cutscene branches on the pick: face the left of the wall block. The box's look comes from a default style sheet that a game's own sheets override, and each dialogue shows at the top or bottom. Triggers start a cutscene when the player steps onto their tiles: walk three tiles down from the spawn. Remaining design questions and unbuilt work are in [open decisions](open-decisions.md).
+The first slice is done: a player walks and runs across two touching areas, with baked tile data, walls, and area scenes streaming in and out. Placed NPCs spin, wander, or patrol, and spawn zones keep mobs alive while their area is active. **Grid World → Test → Create Test World** builds the test world; open `TEST_Main` and press Play. Entities have pooled sprites only while they're in an active area, and play idle and walk animations in four directions when their definition has an animation set. The NPC milestone's three slices are done: placed NPCs with AI, spawn zones with despawning, and sprites streaming with their areas. NPCs, spawn zones, and the player spawn have world-unique IDs, checked in the Inspector, the Scene view, the bake, and at startup, and fixed in **Grid World → Fix Feature IDs**. Cutscenes walk, turn, and teleport entities while locking them from input and AI; in `TEST_Main`, face an NPC and press Space to play the test one. Facing an NPC or a tile with an interaction and pressing interact starts its cutscene: in `TEST_a`, try the greeter above the spawn and the bottom of the wall block. Cutscenes show dialogue in a text box, page by page and letter by letter, with the speaker's name, icon, and text blip: talk to the NPC left of the spawn, or read the sign on the right of the wall block. A dialogue can end with choices, and the cutscene branches on the pick: face the left of the wall block. The box's look comes from a default style sheet that a game's own sheets override, and each dialogue shows at the top or bottom. Triggers start a cutscene when the player steps onto their tiles: walk three tiles down from the spawn. Doors fade the screen out, move the player to another area, and fade back in once it has loaded: walk into the house east of the wall block, and out over its mat. Interiors are authored at (0,0), and the bake places them below the outdoor areas. Remaining design questions and unbuilt work are in [open decisions](open-decisions.md).
 
 ## Systems
 
@@ -17,6 +17,7 @@ Design rules are in [architecture.md](../.claude/rules/architecture.md). The doc
 | Spawning and despawning | [world-and-areas.md](world-and-areas.md#spawning-and-despawning) | `SpawnFunctions`, `EntityComponentStore` |
 | Startup | [world-and-areas.md](world-and-areas.md#startup) | `WorldStartup`, `WorldValidation` |
 | Areas and streaming | [world-and-areas.md](world-and-areas.md#area-activation) | `WorldAreas`, `AreaActivationSystem`, `AreaSceneLoader` |
+| Interiors | [authoring-areas.md](authoring-areas.md#interiors) | `InteriorLayout`, `AreaBaker.PlaceInteriors`, `TryGetWorldTile` |
 | Tile data | [tiles-and-movement.md](tiles-and-movement.md#tile-data) | `TileBits`, `AreaTiles`, `WorldTiles`, `TileOccupancy` |
 | Movement and phases | [tiles-and-movement.md](tiles-and-movement.md#a-tick) | `PhaseExecutionManager`, `MovementSystem`, `Step`, `MoveRequest` |
 | NPCs and AI | [npcs.md](npcs.md) | `NpcBehaviour`, `NpcAddonBehaviour`, `NpcFeatureType`, `EntityAI`, `AISystem`, `SpinAI`, `WanderAI`, `PatrolAI`, `TileSpace`, `TileSpaces`, `RegionSpaceInspector` |
@@ -24,6 +25,8 @@ Design rules are in [architecture.md](../.claude/rules/architecture.md). The doc
 | Cutscenes | [cutscenes.md](cutscenes.md) | `ICutscene`, `CutsceneBuilder`, `CutsceneSystem`, `CutsceneSystemContext`, `CutsceneContext`, `CutsceneBuildContext`, `WalkStepsSequence`, `TeleportFunctions` |
 | Interaction | [interaction.md](interaction.md) | `WorldInteractions`, `InteractionSystem`, `InteractAttempt`, `InteractTileBehaviour`, `NpcInteractBehaviour`, `CutscenePickerAttribute` |
 | Triggers | [triggers.md](triggers.md) | `StepCompleted`, `WorldTriggers`, `TriggerSystem`, `TriggerContext`, `TriggerBehaviour`, `TriggerFeatureType` |
+| Screen fade | [cutscenes.md](cutscenes.md#the-screen-fade) | `ScreenFadeState`, `ScreenFadeTarget`, `FadeSequence`, `ScreenFadeUIContext`, `ScreenFadeBehaviour` |
+| Doors | [doors.md](doors.md) | `DoorCutscene`, `DoorBehaviour`, `DoorData`, `DoorFeatureType` |
 | Dialogue | [dialogue.md](dialogue.md) | `DialogueSO`, `DialoguePage`, `SpeakerSO`, `DialogueRequest`, `DialogueBox`, `DialogueBoxBehaviour`, `DialogueBoxPosition`, `DialogueBoxSettingsSO`, `DialogueTextReveal`, `DialogueUIContext`, `TalkCutscene`, `ShowDialogueCutscene`, `NpcTalkBehaviour` |
 | Player input | [tiles-and-movement.md](tiles-and-movement.md#player-input) | `PlayerInputSystem`, `PlayerInput`, `PlayerControlState` |
 | Root and tick loop | [root-view-camera.md](root-view-camera.md#worldrootbehaviour) | `WorldRootBehaviour`, `TickClock`, `TestWorldRootBehaviour` (Game) |
@@ -41,7 +44,7 @@ Design rules are in [architecture.md](../.claude/rules/architecture.md). The doc
 
 ## Plans
 
-- [Doors and interiors milestone](plans/doors.md): slice 1, triggers, is built. Next: interiors, the fade, and doors.
+- [Doors and interiors milestone](plans/doors.md): done: triggers, interiors, the fade, and doors are built.
 - [NPC dialogue milestone](plans/npc-dialogue.md): done: the three slices, speakers, typewriter text, choices, and box styles are built.
 
 ## Related

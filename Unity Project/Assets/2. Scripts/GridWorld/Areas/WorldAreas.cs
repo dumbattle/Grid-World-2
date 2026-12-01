@@ -10,11 +10,12 @@ namespace GridWorld {
     public class WorldAreas {
         List<string> ids = new List<string>();
         List<RectInt> bounds = new List<RectInt>();
+        List<Vector2Int> offsets = new List<Vector2Int>();
         List<bool> active = new List<bool>();
 
         public int count => ids.Count;
 
-        public void Add(string id, RectInt worldBounds) {
+        public void Add(string id, RectInt worldBounds, Vector2Int offset = default) {
             if (string.IsNullOrEmpty(id)) {
                 throw new ArgumentException("An area needs an ID.", nameof(id));
             }
@@ -24,7 +25,18 @@ namespace GridWorld {
 
             ids.Add(id);
             bounds.Add(worldBounds);
+            offsets.Add(offset);
             active.Add(false);
+        }
+
+        /// <summary>What to add to the area's local tiles to get world tiles. Zero for outdoor areas.</summary>
+        public Vector2Int GetOffset(int index) {
+            return offsets[index];
+        }
+
+        /// <summary>The index of the area with this ID, or -1. IDs are compared exactly.</summary>
+        public int IndexOf(string id) {
+            return ids.IndexOf(id);
         }
 
         public string GetId(int index) {

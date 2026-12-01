@@ -73,8 +73,11 @@ namespace GridWorld {
             return "Assets";
         }
 
-        /// <summary>A message for an empty or taken ID, empty bounds, or an overlap, or null if valid.</summary>
-        public static string FindError(string id, RectInt bounds, IReadOnlyList<AreaDataSO> areas) {
+        /// <summary>
+        /// A message for an empty or taken ID, empty bounds, or an overlap, or null if valid. An
+        /// interior's bounds are authored at its own origin, so they aren't checked for overlaps.
+        /// </summary>
+        public static string FindError(string id, RectInt bounds, IReadOnlyList<AreaDataSO> areas, bool interior = false) {
             if (string.IsNullOrWhiteSpace(id)) {
                 return "Enter an area ID.";
             }
@@ -89,7 +92,7 @@ namespace GridWorld {
                 if (area.areaId == id) {
                     return $"Area ID '{id}' is already used by '{area.name}'.";
                 }
-                if (area.worldBounds.Overlaps(bounds)) {
+                if (!interior && area.worldBounds.Overlaps(bounds)) {
                     return $"Bounds overlap area '{area.areaId}' {area.worldBounds}.";
                 }
             }

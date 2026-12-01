@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using LPE;
+using UnityEngine;
 
 namespace GridWorld {
     public static class CutsceneFunctions {
@@ -52,6 +53,13 @@ namespace GridWorld {
                     throw new InvalidOperationException($"Cutscene '{cutscene.name}' can't lock {cutscene.entities[i]}: it's already locked.");
                 }
             }
+            var fade = ctx.data.screenFade;
+            if (cutscene.usesFade) {
+                if (fade.isHeld) {
+                    throw new InvalidOperationException($"Cutscene '{cutscene.name}' can't hold the screen fade: '{fade.owner.name}' already does.");
+                }
+                fade.owner = cutscene;
+            }
             for (int i = 0; i < cutscene.entities.Count; i++) {
                 components.Register(components.scripted, cutscene.entities[i], new Marker());
             }
@@ -73,7 +81,8 @@ namespace GridWorld {
 
         /// <summary>
         /// Removes a running cutscene and unlocks its entities. Despawned entities have already lost
-        /// their lock. A dialogue it posted and didn't clear, such as after an error, is cleared too.
+        /// their lock. A dialogue it posted and didn't clear, such as after an error, is cleared too,
+        /// and the screen fade is released, fading back in if it was left black.
         /// The caller completes the sequence.
         /// </summary>
         public static void EndCutsceneAt<T>(this T ctx, int index)
@@ -87,6 +96,17 @@ namespace GridWorld {
             }
             if (data.dialogue != null && data.dialogue.owner == cutscene) {
                 data.dialogue = null;
+            }
+
+            // A cutscene that ends with the screen black, such as after an error, mustn't leave it black.
+            var fade = data.screenFade;
+            if (fade.owner == cutscene) {
+                fade.owner = null;
+                if (fade.target == ScreenFadeTarget.Black) {
+                    Debug.LogWarning($"Grid World: cutscene '{cutscene.name}' ended with the screen faded out, so it's fading back in.");
+                    fade.target = ScreenFadeTarget.Clear;
+                    fade.reached = false;
+                }
             }
             data.runningCutscenes.RemoveAt(index);
         }

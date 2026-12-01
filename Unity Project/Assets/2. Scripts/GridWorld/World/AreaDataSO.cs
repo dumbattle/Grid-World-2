@@ -11,6 +11,7 @@ namespace GridWorld {
         [SerializeField] string sceneFilePath;
         [SerializeField] RectInt localTileBounds;
         [SerializeField] Vector2Int worldOffset;
+        [SerializeField] bool interior;
         [SerializeField] ushort[] tiles = new ushort[0];
         [SerializeReference] List<WorldFeatureData> features = new List<WorldFeatureData>();
 
@@ -18,6 +19,8 @@ namespace GridWorld {
         public string scenePath => sceneFilePath;
         public RectInt localBounds => localTileBounds;
         public Vector2Int offset => worldOffset;
+        /// <summary>Authored at its own origin. The bake places it away from the outdoor areas with <see cref="InteriorLayout"/>.</summary>
+        public bool isInterior => interior;
         public RectInt worldBounds => new RectInt(localTileBounds.position + worldOffset, localTileBounds.size);
         public IReadOnlyList<WorldFeatureData> featureRecords => features;
 
@@ -29,13 +32,19 @@ namespace GridWorld {
             return new AreaTiles(worldBounds, tiles);
         }
 
-        public void SetBakedData(string areaId, string scenePath, RectInt localBounds, Vector2Int offset, ushort[] tiles, List<WorldFeatureData> features) {
+        public void SetBakedData(string areaId, string scenePath, RectInt localBounds, Vector2Int offset, ushort[] tiles, List<WorldFeatureData> features, bool isInterior = false) {
             id = areaId;
             sceneFilePath = scenePath;
             localTileBounds = localBounds;
             worldOffset = offset;
+            interior = isInterior;
             this.tiles = tiles;
             this.features = features;
+        }
+
+        /// <summary>For the bake, when <see cref="InteriorLayout"/> moves an interior.</summary>
+        public void SetOffset(Vector2Int offset) {
+            worldOffset = offset;
         }
     }
 }

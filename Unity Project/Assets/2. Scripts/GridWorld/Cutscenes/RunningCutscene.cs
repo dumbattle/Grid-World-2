@@ -13,6 +13,8 @@ namespace GridWorld {
 
         internal ISequence root;
         internal bool started;
+        // Whether it holds the screen fade, recorded while it's built like its entities.
+        internal bool usesFade;
         internal readonly List<EntityID> entities = new List<EntityID>();
 
         public RunningCutscene(ICutscene cutscene) {
@@ -21,5 +23,6 @@ namespace GridWorld {
         }
 
         public IReadOnlyList<EntityID> lockedEntities => entities;
+        public bool holdsFade => usesFade;
     }
 }

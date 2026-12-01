@@ -31,3 +31,9 @@ MonoBehaviour:
     enterLeft: 0
     enterRight: 0
     gameBits: 0
+  - tile: {fileID: 11400000, guid: d2c5a5b1bd4a2b44c9c59686a5e268c2, type: 2}
+    enterUp: 1
+    enterDown: 1
+    enterLeft: 1
+    enterRight: 1
+    gameBits: 0

@@ -9,6 +9,12 @@ namespace GridWorld {
             DrawDefaultInspector();
 
             var area = (AreaBehaviour)target;
+
+            // Interiors don't touch anything, so neighbours mean nothing for them.
+            if (area.isInterior) {
+                return;
+            }
+
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("New Neighbour", EditorStyles.boldLabel);
 

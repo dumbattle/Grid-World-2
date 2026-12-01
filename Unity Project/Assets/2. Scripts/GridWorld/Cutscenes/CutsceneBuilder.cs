@@ -82,6 +82,35 @@ namespace GridWorld {
         }
 
         /// <summary>
+        /// Fades the screen to black, and waits until it's black. The cutscene holds the fade, so it
+        /// doesn't start while another cutscene does. The screen stays black until <see cref="FadeIn"/>,
+        /// or until the cutscene ends, which clears it with a warning.
+        /// </summary>
+        public void FadeOut() {
+            UseFade();
+            Add(new FadeSequence(ctx, ScreenFadeTarget.Black));
+        }
+
+        /// <summary>
+        /// Fades the screen back in, and waits until it's clear. The fade UI holds it black until
+        /// every active area's scene has loaded, so a door shows its destination.
+        /// </summary>
+        public void FadeIn() {
+            UseFade();
+            Add(new FadeSequence(ctx, ScreenFadeTarget.Clear));
+        }
+
+        void UseFade() {
+            if (cutscene.usesFade) {
+                return;
+            }
+            if (cutscene.started) {
+                throw new InvalidOperationException($"Cutscene '{cutscene.name}' uses the screen fade, but didn't when it was built. Fade before any Extend, or in the steps it's built with.");
+            }
+            cutscene.usesFade = true;
+        }
+
+        /// <summary>
         /// Shows a dialogue in the text box, and waits until the player closes it. Locks the player,
         /// so only one dialogue shows at a time. The returned request holds the picked choice once the
         /// step finishes, so a later <see cref="Extend"/> can branch on it.

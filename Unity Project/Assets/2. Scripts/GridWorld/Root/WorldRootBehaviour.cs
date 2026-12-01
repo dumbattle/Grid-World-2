@@ -21,6 +21,8 @@ namespace GridWorld {
         [SerializeField] InputActionReference cancelAction;
         [Tooltip("Shows cutscene dialogue. Without one, dialogue finishes at once.")]
         [SerializeField] DialogueBoxBehaviour dialogueBox;
+        [Tooltip("Shows cutscene fades, such as through doors. Without one, a fade finishes at once.")]
+        [SerializeField] ScreenFadeBehaviour screenFade;
 
         // Protected so a test or game root that extends this one stays the trusted holder.
         protected WorldInstance world;
@@ -29,6 +31,7 @@ namespace GridWorld {
         RenderContext render;
         AreaActivationContext activation;
         DialogueUIContext dialogueUI;
+        ScreenFadeUIContext fadeUI;
         AreaActivationSystem areaActivation;
         AreaSceneLoader sceneLoader;
         WorldView view;
@@ -57,6 +60,7 @@ namespace GridWorld {
             catalogue.Register(new SpawnZoneFeatureType<SpawnZoneData>());
             catalogue.Register(new InteractTileFeatureType());
             catalogue.Register(new TriggerFeatureType());
+            catalogue.Register(new DoorFeatureType());
 
             var setup = instance.GetContext<WorldSetupContext>();
             setup.SeedRandom(worldData.settings.seed);
@@ -71,6 +75,7 @@ namespace GridWorld {
             render = world.GetContext<RenderContext>();
             activation = world.GetContext<AreaActivationContext>();
             dialogueUI = world.GetContext<DialogueUIContext>();
+            fadeUI = world.GetContext<ScreenFadeUIContext>();
             areaActivation = new AreaActivationSystem(worldData.settings);
             sceneLoader = new AreaSceneLoader(render, worldData.areas);
             view = new WorldView(transform);
@@ -96,9 +101,22 @@ namespace GridWorld {
             }
 
             UpdateDialogue(ticks);
+            UpdateFade(ticks);
             sceneLoader.Update(render);
             view.Render(render, clock.alpha);
             cameraView.Render(render, clock.alpha);
+        }
+
+        // Before the scene loader's update, so an area activated this frame counts as not ready yet.
+        void UpdateFade(int ticks) {
+            if (screenFade != null) {
+                screenFade.Advance(fadeUI, ticks, sceneLoader.AreActiveAreasReady(render));
+                return;
+            }
+            if (fadeUI.IsFadePending()) {
+                Debug.LogWarning($"Grid World: '{name}' has no screen fade, so a fade to {fadeUI.GetFadeTarget()} finished at once.", this);
+                fadeUI.MarkFadeReached();
+            }
         }
 
         void OnDestroy() {

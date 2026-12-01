@@ -11,8 +11,8 @@ using UnityEngine.UIElements;
 
 namespace Game {
     /// <summary>
-    /// <b>Grid World → Test → Create Test World</b>: builds three placeholder areas in a row (C, A, B), a main
-    /// scene, and their data assets, then bakes them. Everything goes in Test folders, named with a
+    /// <b>Grid World → Test → Create Test World</b>: builds three placeholder areas in a row (C, A, B), a house
+    /// interior, a main scene, and their data assets, then bakes them. Everything goes in Test folders, named with a
     /// <c>TEST_</c> prefix, and is replaced on each run. Runs without dialogs in batch mode.
     /// </summary>
     public static class CreateTestWorld {
@@ -29,6 +29,15 @@ namespace Game {
         const int AreaHeight = 16;
         const int TilePixels = 16;
         static readonly Vector2Int spawnTile = new Vector2Int(5, 5);
+
+        // A walled house in TEST_a, with its door in the middle of its bottom wall, and the interior it leads to.
+        const string HouseId = "TEST_house";
+        const int HouseWidth = 10;
+        const int HouseHeight = 8;
+        static readonly RectInt HouseBlock = new RectInt(19, 8, 3, 3);
+        static readonly Vector2Int HouseDoorTile = new Vector2Int(20, 8);
+        static readonly Vector2Int HouseExitTile = new Vector2Int(5, 0);
+        static readonly Vector2Int HouseArrivalTile = new Vector2Int(5, 1);
 
         [MenuItem("Grid World/Test/Create Test World")]
         public static void Create() {
@@ -54,6 +63,7 @@ namespace Game {
             var groundA = CreateTile("TEST_GroundA", new Color32(92, 160, 72, 255), new Color32(80, 140, 62, 255));
             var groundB = CreateTile("TEST_GroundB", new Color32(164, 168, 80, 255), new Color32(146, 150, 68, 255));
             var wall = CreateTile("TEST_Wall", new Color32(70, 66, 80, 255), new Color32(110, 104, 122, 255));
+            var floor = CreateTile("TEST_Floor", new Color32(156, 112, 76, 255), new Color32(136, 96, 64, 255));
 
             // Each asset is configured before CreateAsset writes it. Edits made after creating an
             // asset at a path that held one before were sometimes lost when the next scene opened.
@@ -61,6 +71,7 @@ namespace Game {
                 asset.SetEntry(groundA, TileBits.EnterAll);
                 asset.SetEntry(groundB, TileBits.EnterAll);
                 asset.SetEntry(wall, 0);
+                asset.SetEntry(floor, TileBits.EnterAll);
             });
 
             var settings = CreateAsset<WorldSettingsSO>("TEST_WorldSettings");
@@ -127,6 +138,7 @@ namespace Game {
             CreateAsset<AreaDataSO>("TEST_AreaA");
             CreateAsset<AreaDataSO>("TEST_AreaB");
             CreateAsset<AreaDataSO>("TEST_AreaC");
+            CreateAsset<AreaDataSO>("TEST_AreaHouse");
             AssetDatabase.SaveAssets();
 
             // Area scenes are created additively, which needs a saved scene already open.
@@ -148,6 +160,8 @@ namespace Game {
             var dataA = Load<AreaDataSO>(DataFolder, "TEST_AreaA");
             var dataB = Load<AreaDataSO>(DataFolder, "TEST_AreaB");
             var dataC = Load<AreaDataSO>(DataFolder, "TEST_AreaC");
+            var dataHouse = Load<AreaDataSO>(DataFolder, "TEST_AreaHouse");
+            var floorTile = Load<TileBase>(TilesFolder, "TEST_Floor");
             var groundTileA = Load<TileBase>(TilesFolder, "TEST_GroundA");
             var groundTileB = Load<TileBase>(TilesFolder, "TEST_GroundB");
             var wallTile = Load<TileBase>(TilesFolder, "TEST_Wall");
@@ -173,11 +187,13 @@ namespace Game {
                     AddInteractTile(root, "TEST_a_question", new Vector2Int(8, 7), Vector2Int.one, questionCutscene);
                     // Three tiles below the spawn: walk down onto it.
                     AddTrigger(root, "TEST_a_dance_trigger", new Vector2Int(spawnTile.x, spawnTile.y - 3), Vector2Int.one, new TestDanceCutscene());
+                    // The gap in the house's bottom wall: walk up into it.
+                    AddDoor(root, "TEST_a_house_door", HouseDoorTile, HouseId, HouseArrivalTile, Direction4.Enum.up);
                     AddWanderer(root, "TEST_a_wanderer", villager, new Vector2Int(15, 4), new RectInt(12, 2, 7, 5));
                     AddPatroller(root, "TEST_a_patroller", guard, PatrolMode.PingPong,
                         new PatrolPointSettings(new Vector2Int(12, 12), Direction4.Enum.left, 60),
                         new PatrolPointSettings(new Vector2Int(20, 12), Direction4.Enum.right, 60));
-                });
+                }, house: HouseBlock, opening: HouseDoorTile);
             CreateAreaScene("TEST_b", "b", boundsB, dataB, world, groundTileB, wallTile, westWall: false, eastWall: true,
                 block: new RectInt(AreaWidth + 8, 9, 4, 2), player: null, addNpcs: root => {
                     AddPatroller(root, "TEST_b_patroller", guard, PatrolMode.Loop,
@@ -192,6 +208,12 @@ namespace Game {
                 block: new RectInt(-AreaWidth + 4, 10, 3, 2), player: null, addNpcs: root => {
                     AddWanderer(root, "TEST_c_wanderer", villager, new Vector2Int(-12, 7), new RectInt(-16, 4, 9, 6));
                 });
+            // An interior, authored at (0,0). The bake places it below the outdoor areas. Its exit is
+            // the gap in its bottom wall, one tile below where the door from TEST_a arrives.
+            CreateAreaScene(HouseId, "house", new RectInt(0, 0, HouseWidth, HouseHeight), dataHouse, world, floorTile, wallTile, westWall: true, eastWall: true,
+                block: default, player: null, addNpcs: root => {
+                    AddDoor(root, "TEST_house_exit", HouseExitTile, "TEST_a", HouseDoorTile + Vector2Int.down, Direction4.Enum.down);
+                }, opening: HouseExitTile, interior: true);
 
             AssetDatabase.SaveAssets();
 
@@ -422,8 +444,8 @@ namespace Game {
             if (world.tileProperties == null) {
                 return "TEST_WorldData has no tile property table";
             }
-            if (world.areas.Count != 3) {
-                return $"TEST_WorldData has {world.areas.Count} areas instead of 3";
+            if (world.areas.Count != 4) {
+                return $"TEST_WorldData has {world.areas.Count} areas instead of 4";
             }
             return null;
         }
@@ -484,7 +506,20 @@ namespace Game {
             properties.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        static void AddWanderer(Transform root,string id, EntityDefinitionSO definition, Vector2Int tile, RectInt region) {
+        static void AddDoor(Transform root, string id, Vector2Int tile, string destinationArea, Vector2Int destinationTile, Direction4.Enum facing) {
+            var doorObject = new GameObject("TEST_Door");
+            doorObject.transform.SetParent(root, false);
+            doorObject.transform.position = new Vector3(tile.x + 0.5f, tile.y + 0.5f);
+
+            var properties = new SerializedObject(doorObject.AddComponent<DoorBehaviour>());
+            properties.FindProperty("id").stringValue = id;
+            properties.FindProperty("destinationArea").stringValue = destinationArea;
+            properties.FindProperty("destinationTile").vector2IntValue = destinationTile;
+            properties.FindProperty("arrivalFacing").intValue = (int)facing;
+            properties.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void AddWanderer(Transform root, string id, EntityDefinitionSO definition, Vector2Int tile, RectInt region) {
             var wander = AddNpc(root, "TEST_Wanderer", id, definition, tile).AddComponent<WanderAIBehaviour>();
             var properties = new SerializedObject(wander);
             properties.FindProperty("regionSpace").enumValueIndex = (int)TileSpace.Area;
@@ -586,6 +621,13 @@ namespace Game {
             boxSheets.GetArrayElementAtIndex(0).objectReferenceValue = AssetDatabase.LoadAssetAtPath<StyleSheet>($"{DataFolder}/TEST_DialogueBox.uss");
             boxProperties.ApplyModifiedPropertiesWithoutUndo();
             rootProperties.FindProperty("dialogueBox").objectReferenceValue = boxBehaviour;
+
+            // Sorted above the dialogue box, so a fade covers it.
+            var fadeObject = new GameObject("TEST_Screen Fade");
+            var fadeDocument = fadeObject.AddComponent<UIDocument>();
+            fadeDocument.panelSettings = document.panelSettings;
+            fadeDocument.sortingOrder = document.sortingOrder + 10;
+            rootProperties.FindProperty("screenFade").objectReferenceValue = fadeObject.AddComponent<ScreenFadeBehaviour>();
             rootProperties.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.SaveScene(scene, path);
@@ -604,7 +646,8 @@ namespace Game {
 
         static void CreateAreaScene(string areaId, string suffix, RectInt bounds, AreaDataSO data, WorldDataSO world, TileBase ground, TileBase wall,
                                     bool westWall, bool eastWall, RectInt block, EntityDefinitionSO player,
-                                    System.Action<Transform> addNpcs) {
+                                    System.Action<Transform> addNpcs, RectInt house = default, Vector2Int? opening = null,
+                                    bool interior = false) {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
             SceneManager.SetActiveScene(scene);
 
@@ -617,6 +660,7 @@ namespace Game {
             areaProperties.FindProperty("areaData").objectReferenceValue = data;
             areaProperties.FindProperty("worldData").objectReferenceValue = world;
             areaProperties.FindProperty("tileBounds").rectIntValue = bounds;
+            areaProperties.FindProperty("interior").boolValue = interior;
             areaProperties.ApplyModifiedPropertiesWithoutUndo();
 
             var groundObject = new GameObject("TEST_Ground");
@@ -630,7 +674,8 @@ namespace Game {
                     bool edge = y == bounds.yMin || y == bounds.yMax - 1
                              || (westWall && x == bounds.xMin)
                              || (eastWall && x == bounds.xMax - 1);
-                    bool blocked = edge || block.Contains(new Vector2Int(x, y));
+                    var tile = new Vector2Int(x, y);
+                    bool blocked = (edge || block.Contains(tile) || house.Contains(tile)) && tile != opening;
                     tilemap.SetTile(new Vector3Int(x, y, 0), blocked ? wall : ground);
                 }
             }

@@ -62,6 +62,12 @@ namespace GridWorld {
                 }
             }
 
+            if (cutscene.usesFade && ctx.IsFadeHeld()) {
+                Debug.Log($"Grid World: cutscene '{cutscene.name}' didn't start, because another cutscene holds the screen fade.");
+                root.OnComplete();
+                return;
+            }
+
             ctx.BeginCutscene(cutscene, root);
         }
 

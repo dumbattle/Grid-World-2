@@ -17,7 +17,7 @@ namespace GridWorld {
                 return "Choose a world data asset.";
             }
 
-            var error = NewAreaRules.FindError(request.id, request.bounds, request.world.areas);
+            var error = NewAreaRules.FindError(request.id, request.bounds, request.world.areas, request.interior);
             if (error != null) {
                 return error;
             }
@@ -63,6 +63,7 @@ namespace GridWorld {
             SetProperty(properties, "areaData").objectReferenceValue = data;
             SetProperty(properties, "worldData").objectReferenceValue = world;
             SetProperty(properties, "tileBounds").rectIntValue = request.bounds;
+            SetProperty(properties, "interior").boolValue = request.interior;
             properties.ApplyModifiedPropertiesWithoutUndo();
 
             CreateTilemap(root, "Ground", SortingLayerNames.Ground);

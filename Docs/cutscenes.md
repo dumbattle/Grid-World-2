@@ -15,7 +15,7 @@ public interface ICutscene {
 ```
 
 - **Fields hold its settings,** such as the entities it acts on. There are no parameters: whoever creates the cutscene gives it what it needs. The same instance can be started many times, so it must not change while running. Anything that changes belongs in its sequences.
-- **`CutsceneBuildContext`** can only read (ReadDefinitions, ReadEntities, ReadTiles), so a build function describes what happens but can't act. Its steps do the writing.
+- **`CutsceneBuildContext`** can only read (ReadDefinitions, ReadEntities, ReadTiles, ReadAreas), so a build function describes what happens but can't act. Its steps do the writing.
 - **Requesting:** anything with RequestCutscenes calls `RequestCutscene(cutscene)`, which queues it on `cutsceneRequests`. A null cutscene throws.
 - **Building:** in the next cutscene phase, `CutsceneSystem` calls `Build` with a fresh `CutsceneBuilder`, so every start gets new sequences built from the state at that moment.
 
@@ -23,14 +23,15 @@ Logs name a cutscene by its type name.
 
 ## `CutsceneSystem`
 
-Runs between Spawn and Decision with a `CutsceneSystemContext` (ReadEntities, RunCutscenes). It doesn't act on the world itself. It hands the steps a `CutsceneContext` (ReadEntities, ReadTiles, RequestMove, Teleport, PlayDialogue) from `GetStepContext()`, and the build functions the `CutsceneBuildContext` from `GetBuildContext()`. Both are under RunCutscenes, so that permission grants everything the two contexts allow. Each tick:
+Runs between Spawn and Decision with a `CutsceneSystemContext` (ReadEntities, RunCutscenes). It doesn't act on the world itself. It hands the steps a `CutsceneContext` (ReadEntities, ReadTiles, RequestMove, Teleport, PlayDialogue, PlayFade) from `GetStepContext()`, and the build functions the `CutsceneBuildContext` from `GetBuildContext()`. Both are under RunCutscenes, so that permission grants everything the two contexts allow. Each tick:
 
 1. **Starts requests in order.** A request is dropped if:
    - `Build` throws (an error)
    - one of its entities doesn't exist or is already locked (a log)
+   - it uses the screen fade while another cutscene holds it (a log)
 
-   Otherwise `BeginCutscene` locks its entities and adds it to `runningCutscenes`.
-2. **Advances each running cutscene once,** including ones that started this tick. When one is done, it calls `OnComplete`, and `EndCutsceneAt` unlocks its entities, clears any dialogue it left showing, and removes it.
+   Otherwise `BeginCutscene` locks its entities, takes the fade if it uses it, and adds it to `runningCutscenes`.
+2. **Advances each running cutscene once,** including ones that started this tick. When one is done, it calls `OnComplete`, and `EndCutsceneAt` unlocks its entities, clears any dialogue it left showing, releases the fade, and removes it.
 
 A cutscene that throws while running is stopped with an error naming it, and its entities are unlocked, so one broken cutscene can't break every tick.
 
@@ -56,6 +57,8 @@ A list of steps over an LPE `SequenceQueue`. Every step is added with `playNextI
 | `Teleport(id, tile)` | Teleports at once (below). Logs an error if there's nowhere to land |
 | `PlayDialogue(dialogue)` | Locks the player, shows the dialogue, and waits until it's closed. Returns the request, whose `choice` a later `Extend` can branch on. See [Dialogue](dialogue.md#playing-dialogue) |
 | `PlayDialogue(dialogue, speakingEntity)` | The same, also locking the speaking entity and showing the speaker on its definition |
+| `FadeOut()` | Fades the screen to black, and waits until it's black. See [The screen fade](#the-screen-fade) |
+| `FadeIn()` | Fades the screen back in, and waits until it's clear |
 | `Wait(ticks)` | The next step starts exactly `ticks` ticks after this one does. It's a `PauseFramesSequence` of `ticks + 1`, because its first tick is the one the step before it finished on |
 | `Do(action)` | Runs an action once, with no gap |
 | `Parallel(a, b, ...)` | Each lambda is a branch with its own list of steps. The next step starts once every branch is done. LPE's parallel takes two or three sequences, so more branches nest in pairs |
@@ -82,6 +85,25 @@ A walk that goes `TimeoutTicks` (120) ticks without starting a step teleports to
 ### Steps on a despawned entity
 
 Walk, Face and Teleport check that their entity still exists. If it doesn't, the step ends at once with a warning, and the cutscene carries on.
+
+## The screen fade
+
+A full-screen fade to black, used by doors. Code: `GridWorld/Fade/`, `Functions/ScreenFadeFunctions.cs`.
+
+`world.screenFade` is a `ScreenFadeState`: a `target` (`Clear` or `Black`), whether it's `reached`, and the cutscene that holds it. It starts clear and reached.
+
+- **Steps:** `FadeOut()` and `FadeIn()` add a `FadeSequence`, which sets the target on its first tick (PlayFade), then waits until the UI marks it reached. The cutscene carries on in the tick after that.
+- **The fade lock:** a cutscene that calls either step holds the fade, like an entity lock. A second cutscene that uses the fade is dropped with a log while it's held. Cutscenes that don't use it still start. An `Extend` can't add a fade step to a cutscene that wasn't built with one: it throws, and the cutscene is stopped with an error.
+- **Ending black:** if a cutscene ends with the screen faded out, the fade is set back to clear and a warning names the cutscene.
+- **Reading:** `IsFadeHeld` (RunCutscenes) for starting; `GetFadeTarget`, `IsFadePending`, and `MarkFadeReached` (ShowFade) for the UI.
+
+**`ScreenFadeBehaviour`** needs a `UIDocument`. It builds one full-screen element with the class `gw-fade`, which ignores the mouse. Its Inspector fields are `fadeTicks` (16) and `color` (black). The root calls `Advance(ctx, ticks, scenesReady)` each frame, after the dialogue box and before the scene loader:
+
+- The cover moves toward the target by `ticks / fadeTicks`, and the fade is marked reached when it gets there.
+- Fading in doesn't start until every active area's scene has loaded or failed, so the player never sees an area without its art.
+- Give its `UIDocument` a higher sort order than the dialogue box's, so the fade covers the text box too.
+
+With no fade behaviour on the root, a fade finishes at once with a warning.
 
 ## Teleporting
 

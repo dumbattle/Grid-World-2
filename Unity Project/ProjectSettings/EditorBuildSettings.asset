@@ -38,5 +38,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/1. Scenes/Test/TEST_Area_c.unity
     guid: 1a933270147e3e64a8e6bef7ab314b4f
+  - enabled: 1
+    path: Assets/1. Scenes/Test/TEST_Area_house.unity
+    guid: 20a445834af986743a82c3ffacd4dcf3
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

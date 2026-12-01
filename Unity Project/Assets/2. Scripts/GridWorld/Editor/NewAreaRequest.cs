@@ -10,6 +10,7 @@ namespace GridWorld {
         public string sceneName = "";
         public string dataName = "";
         public RectInt bounds;
+        public bool interior;
         public bool openAdditively;
 
         public string scenePath => $"{sceneFolder}/{sceneName}.unity";

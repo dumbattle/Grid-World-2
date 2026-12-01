@@ -67,12 +67,15 @@ namespace GridWorld {
                 }
             }
 
-            // Areas are authored at their real world positions for now. Interiors get offsets with doors.
-            area.data.SetBakedData(area.areaId, scene.path, area.bounds, Vector2Int.zero, tiles, records);
+            // Outdoor areas are authored at their real world positions. An interior keeps its offset
+            // until the layout below places it.
+            var offset = area.isInterior ? area.data.offset : Vector2Int.zero;
+            area.data.SetBakedData(area.areaId, scene.path, area.bounds, offset, tiles, records, area.isInterior);
             EditorUtility.SetDirty(area.data);
             if (area.world.AddArea(area.data)) {
                 EditorUtility.SetDirty(area.world);
             }
+            PlaceInteriors(area.world);
 
             var worldError = WorldValidation.FindError(area.world.areas);
             if (worldError != null) {
@@ -83,6 +86,22 @@ namespace GridWorld {
             BuildSceneList.Add(scene.path);
             Debug.Log($"Baked area '{area.areaId}': {area.bounds.width}x{area.bounds.height} tiles, {records.Count} feature records.", area.data);
             return !baker.hasErrors && worldError == null;
+        }
+
+        /// <summary>
+        /// Gives every interior in the world its offset. Runs on every bake, so resizing or adding an
+        /// area moves the interiors it affects, and before the world check, so it sees the new offsets.
+        /// </summary>
+        public static void PlaceInteriors(WorldDataSO world) {
+            var areas = world.areas;
+            var offsets = InteriorLayout.Compute(areas, InteriorLayout.GapFor(world.settings));
+            for (int i = 0; i < areas.Count; i++) {
+                var area = areas[i];
+                if (area != null && area.isInterior && area.offset != offsets[i]) {
+                    area.SetOffset(offsets[i]);
+                    EditorUtility.SetDirty(area);
+                }
+            }
         }
 
         /// <summary>Rebakes every area listed in every world data asset, opening scenes as needed.</summary>

@@ -29,6 +29,23 @@ namespace GridWorld {
             return index >= 0 && ctx.data.areas.IsActive(index);
         }
 
+        /// <summary>
+        /// The world tile for a tile local to the area with this ID. Returns false if there's no such
+        /// area, or the tile is outside it. Doors and saves store area tiles like this, because
+        /// interior offsets can change between bakes.
+        /// </summary>
+        public static bool TryGetWorldTile<T>(this T ctx, string areaId, Vector2Int localTile, out Vector2Int worldTile)
+                    where T : IWorldFunctionContext, IPerm_ReadAreas {
+            var areas = ctx.data.areas;
+            int index = areas.IndexOf(areaId);
+            if (index < 0) {
+                worldTile = localTile;
+                return false;
+            }
+            worldTile = localTile + areas.GetOffset(index);
+            return areas.GetBounds(index).Contains(worldTile);
+        }
+
         public static void SetAreaActive<T>(this T ctx, int index, bool active)
                     where T : IWorldFunctionContext, IPerm_UpdateAreas {
             ctx.data.areas.SetActive(index, active);

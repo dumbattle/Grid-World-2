@@ -65,6 +65,11 @@ namespace GridWorld {
                 request.id = id;
             }
 
+            var interior = EditorGUILayout.Toggle(new GUIContent("Interior", "A house, cave, or upper floor. It's authored at (0,0), and the bake places it away from the outdoor areas."), request.interior);
+            if (interior && !request.interior) {
+                request.bounds = new RectInt(Vector2Int.zero, request.bounds.size);
+            }
+            request.interior = interior;
             request.bounds = EditorGUILayout.RectIntField("Bounds", request.bounds);
 
             EditorGUILayout.Space();
