@@ -46,6 +46,7 @@ Design rules are in [architecture.md](../.claude/rules/architecture.md). The doc
 
 - [Doors and interiors milestone](plans/doors.md): done: triggers, interiors, the fade, and doors are built.
 - [NPC dialogue milestone](plans/npc-dialogue.md): done: the three slices, speakers, typewriter text, choices, and box styles are built.
+- [Feature lifecycle milestone](plans/feature-lifecycle.md): planned: owners and removal requests, then the load/unload API, then loading that follows the areas.
 
 ## Related
 
