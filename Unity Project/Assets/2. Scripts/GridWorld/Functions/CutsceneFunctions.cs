@@ -19,19 +19,19 @@ namespace GridWorld {
 
         /// <summary>The context cutscene steps act through. Only for passing to the steps.</summary>
         public static CutsceneContext GetStepContext<T>(this T ctx)
-                    where T : IWorldFunctionContext, IPerm_RunCutscenes {
+                    where T : IWorldFunctionContext, IPerm_ManageCutscenes {
             return ctx.data.GetContext<CutsceneContext>();
         }
 
         /// <summary>The read-only context cutscenes are built with. Only for passing to build functions.</summary>
         public static CutsceneBuildContext GetBuildContext<T>(this T ctx)
-                    where T : IWorldFunctionContext, IPerm_RunCutscenes {
+                    where T : IWorldFunctionContext, IPerm_ManageCutscenes {
             return ctx.data.GetContext<CutsceneBuildContext>();
         }
 
         /// <summary>Moves every queued request into <paramref name="into"/>, in order, and clears the queue.</summary>
         public static void TakeCutsceneRequests<T>(this T ctx, List<ICutscene> into)
-                    where T : IWorldFunctionContext, IPerm_RunCutscenes {
+                    where T : IWorldFunctionContext, IPerm_ManageCutscenes {
             var requests = ctx.data.cutsceneRequests;
             into.AddRange(requests);
             requests.Clear();
@@ -39,7 +39,7 @@ namespace GridWorld {
 
         /// <summary>Locks the cutscene's entities and adds it to the running list. None may be locked already.</summary>
         public static void BeginCutscene<T>(this T ctx, RunningCutscene cutscene, ISequence root)
-                    where T : IWorldFunctionContext, IPerm_RunCutscenes {
+                    where T : IWorldFunctionContext, IPerm_ManageCutscenes {
             if (cutscene.started) {
                 throw new InvalidOperationException($"Cutscene '{cutscene.name}' has already started.");
             }
@@ -70,12 +70,12 @@ namespace GridWorld {
         }
 
         public static int GetRunningCutsceneCount<T>(this T ctx)
-                    where T : IWorldFunctionContext, IPerm_RunCutscenes {
+                    where T : IWorldFunctionContext, IPerm_ManageCutscenes {
             return ctx.data.runningCutscenes.Count;
         }
 
         public static RunningCutscene GetRunningCutscene<T>(this T ctx, int index)
-                    where T : IWorldFunctionContext, IPerm_RunCutscenes {
+                    where T : IWorldFunctionContext, IPerm_ManageCutscenes {
             return ctx.data.runningCutscenes[index];
         }
 
@@ -86,7 +86,7 @@ namespace GridWorld {
         /// The caller completes the sequence.
         /// </summary>
         public static void EndCutsceneAt<T>(this T ctx, int index)
-                    where T : IWorldFunctionContext, IPerm_RunCutscenes {
+                    where T : IWorldFunctionContext, IPerm_ManageCutscenes {
             var data = ctx.data;
             var cutscene = data.runningCutscenes[index];
             var components = data.components;

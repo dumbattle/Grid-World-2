@@ -14,25 +14,25 @@ namespace GridWorld {
         }
 
         public static ScreenFadeTarget GetFadeTarget<T>(this T ctx)
-                    where T : IWorldFunctionContext, IPerm_ShowFade {
+                    where T : IWorldFunctionContext, IPerm_FadeUI {
             return ctx.data.screenFade.target;
         }
 
         /// <summary>True until the UI marks the current target reached.</summary>
         public static bool IsFadePending<T>(this T ctx)
-                    where T : IWorldFunctionContext, IPerm_ShowFade {
+                    where T : IWorldFunctionContext, IPerm_FadeUI {
             return !ctx.data.screenFade.reached;
         }
 
         /// <summary>The screen now shows the target. The cutscene waiting on it carries on in the next tick.</summary>
         public static void MarkFadeReached<T>(this T ctx)
-                    where T : IWorldFunctionContext, IPerm_ShowFade {
+                    where T : IWorldFunctionContext, IPerm_FadeUI {
             ctx.data.screenFade.reached = true;
         }
 
         /// <summary>True while a cutscene holds the fade, so another that uses it can't start.</summary>
         public static bool IsFadeHeld<T>(this T ctx)
-                    where T : IWorldFunctionContext, IPerm_RunCutscenes {
+                    where T : IWorldFunctionContext, IPerm_ManageCutscenes {
             return ctx.data.screenFade.isHeld;
         }
     }

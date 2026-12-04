@@ -41,7 +41,7 @@ So a page can show a name only, an icon only, both, or neither, with or without 
 
 `b.PlayDialogue(dialogue)` is a builder step with no speaking entity, as a sign uses. It locks the player, so only one dialogue can show at a time. It throws while building if the dialogue is null, has no pages, or has a cancel choice out of range, or the world has no player, and the cutscene is then dropped with an error. It returns the step's `DialogueRequest`, whose `choice` holds the pick once the step is done.
 
-`b.PlayDialogue(dialogue, speakingEntity)` also locks the speaking entity, and reads the speaker on its definition while building, which needs ReadDefinitions on the build context. It throws if the entity doesn't exist.
+`b.PlayDialogue(dialogue, speakingEntity)` also locks the speaking entity, and reads the speaker on its definition while building, which needs ReadEntityDefinitions on the build context. It throws if the entity doesn't exist.
 
 The step runs a `PlayDialogueSequence`:
 
@@ -55,12 +55,12 @@ When a cutscene ends, `EndCutsceneAt` also clears any dialogue it posted and did
 |---|---|---|
 | `PostDialogue(request)` | PlayDialogue | Posts a request. Throws if one is already posted |
 | `ClearDialogue(request)` | PlayDialogue | Clears it, if it's still the one posted |
-| `TryGetDialogue(out request)` | ShowDialogue | The posted request, including one that's finished but not yet cleared |
-| `FinishDialogue(choice = -1)` | ShowDialogue | Marks the posted request finished, with the picked choice. Throws on a choice the dialogue doesn't have |
+| `TryGetDialogue(out request)` | DialogueUI | The posted request, including one that's finished but not yet cleared |
+| `FinishDialogue(choice = -1)` | DialogueUI | Marks the posted request finished, with the picked choice. Throws on a choice the dialogue doesn't have |
 | `AddDialogue(id, dialogue)` | SpawnEntities | Gives an entity its `dialogue` component. Throws on a null dialogue, a missing entity, or a second one |
 | `TryGetEntityDialogue(id, out dialogue)` | ReadEntities | Reads the `dialogue` component |
 
-`CutsceneContext` holds PlayDialogue. `DialogueUIContext`, the text box's context outside the phases, holds only ShowDialogue.
+`CutsceneContext` holds PlayDialogue. `DialogueUIContext`, the text box's context outside the phases, holds only DialogueUI.
 
 ### Choices
 

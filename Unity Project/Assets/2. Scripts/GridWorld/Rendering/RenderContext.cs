@@ -4,7 +4,9 @@ namespace GridWorld {
     /// </summary>
     public class RenderContext : WorldFunctionContext
                                , IPerm_ReadEntities
-                               , IPerm_ReadDefinitions
-                               , IPerm_ReadCamera
-                               , IPerm_ReadAreas { }
+                               , IPerm_QueryEntities
+                               , IPerm_ReadEntityDefinitions
+                               , IPerm_ReadAreas
+                               , IPerm_QueryAreas
+                               , IPerm_Rendering { }
 }

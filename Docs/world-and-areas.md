@@ -37,22 +37,22 @@ A system gets a context from `world.GetContext<T>()`, which creates it once and 
 
 | Context | Permissions | Used by |
 |---|---|---|
-| `WorldSetupContext` | SetupWorld, ReadEntities, ReadTiles, ReadAreas, SpawnEntities | World startup and feature types |
-| `DecisionPhaseContext` | ReadEntities, ReadTiles, RequestMove, PlayerControl, WriteInteractAttempts, ClearInteractAttempts | `PlayerInputSystem` |
+| `WorldSetupContext` | InitializeWorld, QueryEntities, ReadTileAccess, ReadAreas, SpawnEntities | World startup and feature types |
+| `DecisionPhaseContext` | ReadEntities, QueryEntities, RequestMove, ManagePlayerInput, WriteInteractAttempts, ClearInteractAttempts | `PlayerInputSystem` |
 | `InteractionContext` | ReadInteractAttempts, ReadInteractions, RequestCutscenes | `InteractionSystem` |
-| `TriggerContext` | ReadStepsCompleted, ReadTriggers, ReadEntities, RequestCutscenes | `TriggerSystem` |
-| `SpawnContext` | ReadTiles, ReadEntities, ReadAreas, ReadCamera, SpawnEntities | `SpawnSystem` and every `SpawnZone` |
-| `AIContext` | ReadTiles, ReadEntities, ReadAreas, RequestMove | `AISystem` and every `EntityAI` |
-| `CutsceneSystemContext` | ReadEntities, RunCutscenes | `CutsceneSystem`. It hands out the other two cutscene contexts |
-| `CutsceneContext` | ReadEntities, ReadTiles, RequestMove, Teleport, PlayDialogue, PlayFade | `CutsceneBuilder` and every cutscene step |
-| `CutsceneBuildContext` | ReadDefinitions, ReadEntities, ReadTiles, ReadAreas | `ICutscene.Build` and `Extend` functions |
-| `MovementPhaseContext` | ReadTiles, ReadEntities, ReadDefinitions, ResolveMovement | `MovementSystem` |
-| `AreaActivationContext` | ReadAreas, UpdateAreas | `AreaActivationSystem` |
-| `DialogueUIContext` | ShowDialogue | `DialogueBox`, and the root when it has no box |
-| `ScreenFadeUIContext` | ShowFade | `ScreenFadeBehaviour`, and the root when it has no fade |
-| `RenderContext` | ReadEntities, ReadDefinitions, ReadCamera, ReadAreas | `WorldView`, `CameraView`, camera controllers, `AreaSceneLoader` |
+| `TriggerContext` | ReadStepsCompleted, ReadTriggers, ReadEntities, QueryEntities, RequestCutscenes | `TriggerSystem` |
+| `SpawnContext` | ReadTileAccess, ReadEntities, QueryEntities, ReadAreas, ReadCamera, SpawnEntities, QuerySpawnZones | `SpawnSystem` and every `SpawnZone` |
+| `AIContext` | ReadTileAccess, ReadEntities, QueryEntities, ReadAreas, RequestMove | `AISystem` and every `EntityAI` |
+| `CutsceneSystemContext` | ReadEntities, ManageCutscenes | `CutsceneSystem`. It hands out the other two cutscene contexts |
+| `CutsceneContext` | ReadEntities, RequestMove, Teleport, PlayDialogue, PlayFade | `CutsceneBuilder` and every cutscene step |
+| `CutsceneBuildContext` | ReadEntityDefinitions, ReadEntities, QueryEntities, ReadAreas | `ICutscene.Build` and `Extend` functions |
+| `MovementPhaseContext` | ReadTileAccess, ReadEntities, QueryEntities, ReadEntityDefinitions, ResolveMovement | `MovementSystem` |
+| `AreaActivationContext` | ReadAreas, QueryAreas, UpdateAreas | `AreaActivationSystem` |
+| `DialogueUIContext` | DialogueUI | `DialogueBox`, and the root when it has no box |
+| `ScreenFadeUIContext` | FadeUI | `ScreenFadeBehaviour`, and the root when it has no fade |
+| `RenderContext` | ReadEntities, QueryEntities, ReadEntityDefinitions, ReadAreas, QueryAreas, Rendering | `WorldView`, `CameraView`, camera controllers, `AreaSceneLoader` |
 
-Functions are extension methods in `Functions/` (and next to their system, such as `Areas/AreaFunctions.cs`), constrained on `IWorldFunctionContext` plus one marker (or none, for helpers with no gameplay effect such as `RandomRange`). `GetEntityAt` reads occupancy under ReadTiles, since it's a question about a tile, and `GetDefinition` has its own ReadDefinitions so the systems that depend on definition data are explicit:
+Functions are extension methods in `Functions/` (and next to their system, such as `Areas/AreaFunctions.cs`), constrained on `IWorldFunctionContext` plus one marker (or none, for helpers with no gameplay effect such as `RandomRange`). Read permissions return data about something the caller passes in, and Query permissions return entities or areas the caller didn't have: `GetTile(id)` is under ReadEntities, while `GetPlayer`, `TryGetEntity`, `CollectEntities` and `GetEntityAt` are under QueryEntities. Rendering, ManageCutscenes and the two UI permissions are broad, each held by one context only. The naming rules are in [naming-rules.md](../.claude/skills/capability-review/naming-rules.md), and `/capability-review` checks names against them:
 
 ```csharp
 public static Vector2Int GetTile<T>(this T ctx, EntityID id)

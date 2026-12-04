@@ -6,5 +6,5 @@ namespace GridWorld {
     /// </summary>
     public class CutsceneSystemContext : WorldFunctionContext
                                        , IPerm_ReadEntities
-                                       , IPerm_RunCutscenes { }
+                                       , IPerm_ManageCutscenes { }
 }

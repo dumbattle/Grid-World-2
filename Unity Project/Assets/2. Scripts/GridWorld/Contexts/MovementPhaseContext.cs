@@ -1,7 +1,8 @@
 namespace GridWorld {
     public class MovementPhaseContext : WorldFunctionContext
-                                      , IPerm_ReadTiles
+                                      , IPerm_ReadTileAccess
                                       , IPerm_ReadEntities
-                                      , IPerm_ReadDefinitions
+                                      , IPerm_QueryEntities
+                                      , IPerm_ReadEntityDefinitions
                                       , IPerm_ResolveMovement { }
 }

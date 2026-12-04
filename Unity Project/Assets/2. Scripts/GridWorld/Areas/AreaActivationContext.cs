@@ -4,5 +4,6 @@ namespace GridWorld {
     /// </summary>
     public class AreaActivationContext : WorldFunctionContext
                                        , IPerm_ReadAreas
+                                       , IPerm_QueryAreas
                                        , IPerm_UpdateAreas { }
 }

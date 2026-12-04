@@ -15,7 +15,7 @@ public interface ICutscene {
 ```
 
 - **Fields hold its settings,** such as the entities it acts on. There are no parameters: whoever creates the cutscene gives it what it needs. The same instance can be started many times, so it must not change while running. Anything that changes belongs in its sequences.
-- **`CutsceneBuildContext`** can only read (ReadDefinitions, ReadEntities, ReadTiles, ReadAreas), so a build function describes what happens but can't act. Its steps do the writing.
+- **`CutsceneBuildContext`** can only read (ReadEntityDefinitions, ReadEntities, QueryEntities, ReadAreas), so a build function describes what happens but can't act. Its steps do the writing.
 - **Requesting:** anything with RequestCutscenes calls `RequestCutscene(cutscene)`, which queues it on `cutsceneRequests`. A null cutscene throws.
 - **Building:** in the next cutscene phase, `CutsceneSystem` calls `Build` with a fresh `CutsceneBuilder`, so every start gets new sequences built from the state at that moment.
 
@@ -23,7 +23,7 @@ Logs name a cutscene by its type name.
 
 ## `CutsceneSystem`
 
-Runs between Spawn and Decision with a `CutsceneSystemContext` (ReadEntities, RunCutscenes). It doesn't act on the world itself. It hands the steps a `CutsceneContext` (ReadEntities, ReadTiles, RequestMove, Teleport, PlayDialogue, PlayFade) from `GetStepContext()`, and the build functions the `CutsceneBuildContext` from `GetBuildContext()`. Both are under RunCutscenes, so that permission grants everything the two contexts allow. Each tick:
+Runs between Spawn and Decision with a `CutsceneSystemContext` (ReadEntities, ManageCutscenes). It doesn't act on the world itself. It hands the steps a `CutsceneContext` (ReadEntities, RequestMove, Teleport, PlayDialogue, PlayFade) from `GetStepContext()`, and the build functions the `CutsceneBuildContext` from `GetBuildContext()`. Both are under ManageCutscenes, so that permission grants everything the two contexts allow. Each tick:
 
 1. **Starts requests in order.** A request is dropped if:
    - `Build` throws (an error)
@@ -95,7 +95,7 @@ A full-screen fade to black, used by doors. Code: `GridWorld/Fade/`, `Functions/
 - **Steps:** `FadeOut()` and `FadeIn()` add a `FadeSequence`, which sets the target on its first tick (PlayFade), then waits until the UI marks it reached. The cutscene carries on in the tick after that.
 - **The fade lock:** a cutscene that calls either step holds the fade, like an entity lock. A second cutscene that uses the fade is dropped with a log while it's held. Cutscenes that don't use it still start. An `Extend` can't add a fade step to a cutscene that wasn't built with one: it throws, and the cutscene is stopped with an error.
 - **Ending black:** if a cutscene ends with the screen faded out, the fade is set back to clear and a warning names the cutscene.
-- **Reading:** `IsFadeHeld` (RunCutscenes) for starting; `GetFadeTarget`, `IsFadePending`, and `MarkFadeReached` (ShowFade) for the UI.
+- **Reading:** `IsFadeHeld` (ManageCutscenes) for starting; `GetFadeTarget`, `IsFadePending`, and `MarkFadeReached` (FadeUI) for the UI.
 
 **`ScreenFadeBehaviour`** needs a `UIDocument`. It builds one full-screen element with the class `gw-fade`, which ignores the mouse. Its Inspector fields are `fadeTicks` (16) and `color` (black). The root calls `Advance(ctx, ticks, scenesReady)` each frame, after the dialogue box and before the scene loader:
 

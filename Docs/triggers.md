@@ -20,14 +20,14 @@ Reading takes ReadStepsCompleted (`GetStepsCompleted`). Recording and clearing (
 
 | Function | Permission | What it does |
 |---|---|---|
-| `TryAddTriggers(worldTiles, cutscene, out clash)` | SetupWorld | Adds the cutscene to every tile in the rectangle. If any tile already has one, it adds nothing and returns false with that tile in `clash`. A null cutscene or an empty rectangle throws |
+| `TryAddTriggers(worldTiles, cutscene, out clash)` | InitializeWorld | Adds the cutscene to every tile in the rectangle. If any tile already has one, it adds nothing and returns false with that tile in `clash`. A null cutscene or an empty rectangle throws |
 | `TryGetTriggerAt(tile, out cutscene)` | ReadTriggers | The trigger on a tile, if any |
 
 There are no remove functions yet.
 
 ## `TriggerSystem`
 
-Runs in the cutscene phase with a `TriggerContext` (ReadStepsCompleted, ReadTriggers, ReadEntities, RequestCutscenes), after `InteractionSystem` and before `CutsceneSystem`, so a trigger's cutscene starts on the tick after the step finished. That's before the decision phase, so its locks stop the player on the trigger tile even with a direction held.
+Runs in the cutscene phase with a `TriggerContext` (ReadStepsCompleted, ReadTriggers, ReadEntities, QueryEntities, RequestCutscenes), after `InteractionSystem` and before `CutsceneSystem`, so a trigger's cutscene starts on the tick after the step finished. That's before the decision phase, so its locks stop the player on the trigger tile even with a direction held.
 
 For each step the player finished last tick, it requests the trigger on the tile it landed on.
 

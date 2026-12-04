@@ -13,7 +13,7 @@ namespace GridWorld {
         /// already has an interaction, returns false with it in <paramref name="clash"/>.
         /// </summary>
         public static bool TryAddTileInteractions<T>(this T ctx, RectInt worldTiles, ICutscene cutscene, out Vector2Int clash)
-                    where T : IWorldFunctionContext, IPerm_SetupWorld {
+                    where T : IWorldFunctionContext, IPerm_InitializeWorld {
             if (cutscene == null) {
                 throw new ArgumentNullException(nameof(cutscene));
             }

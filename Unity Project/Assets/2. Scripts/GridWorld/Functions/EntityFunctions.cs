@@ -4,7 +4,7 @@ using UnityEngine;
 namespace GridWorld {
     public static class EntityFunctions {
         public static EntityID GetPlayer<T>(this T ctx)
-                    where T : IWorldFunctionContext, IPerm_ReadEntities {
+                    where T : IWorldFunctionContext, IPerm_QueryEntities {
             return ctx.data.player;
         }
 
@@ -42,7 +42,7 @@ namespace GridWorld {
 
         /// <summary>The entity baked with this feature ID, compared ignoring case. False once it's despawned.</summary>
         public static bool TryGetEntity<T>(this T ctx, string featureId, out EntityID id)
-                    where T : IWorldFunctionContext, IPerm_ReadEntities {
+                    where T : IWorldFunctionContext, IPerm_QueryEntities {
             if (string.IsNullOrEmpty(featureId)) {
                 id = EntityID.INVALID;
                 return false;

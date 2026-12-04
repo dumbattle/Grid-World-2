@@ -99,6 +99,7 @@ Triggered by any reasonable phrasing, or directly as a slash command.
 | [`/bugfix`](.claude/skills/bugfix/SKILL.md) | Something is broken |
 | [`/review-document`](.claude/skills/review-document/SKILL.md) | "Review these", "look at X", "document X" |
 | [`/unity-verify`](.claude/skills/unity-verify/SKILL.md) | Checking that code compiles and tests pass |
+| [`/capability-review`](.claude/skills/capability-review/SKILL.md) | Checking that context and permission names say exactly what they grant |
 
 ## Code review sessions
 

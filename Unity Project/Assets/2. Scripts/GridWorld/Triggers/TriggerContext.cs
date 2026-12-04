@@ -3,5 +3,6 @@ namespace GridWorld {
                                 , IPerm_ReadStepsCompleted
                                 , IPerm_ReadTriggers
                                 , IPerm_ReadEntities
+                                , IPerm_QueryEntities
                                 , IPerm_RequestCutscenes { }
 }

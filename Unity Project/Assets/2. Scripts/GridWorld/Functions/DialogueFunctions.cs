@@ -47,7 +47,7 @@ namespace GridWorld {
 
         /// <summary>The posted dialogue, including one that's finished but not yet cleared.</summary>
         public static bool TryGetDialogue<T>(this T ctx, out DialogueRequest request)
-                    where T : IWorldFunctionContext, IPerm_ShowDialogue {
+                    where T : IWorldFunctionContext, IPerm_DialogueUI {
             request = ctx.data.dialogue;
             return request != null;
         }
@@ -57,7 +57,7 @@ namespace GridWorld {
         /// cutscene carries on in the next tick. Throws if the choice isn't one of the dialogue's.
         /// </summary>
         public static void FinishDialogue<T>(this T ctx, int choice = -1)
-                    where T : IWorldFunctionContext, IPerm_ShowDialogue {
+                    where T : IWorldFunctionContext, IPerm_DialogueUI {
             var request = ctx.data.dialogue;
             if (request == null) {
                 return;

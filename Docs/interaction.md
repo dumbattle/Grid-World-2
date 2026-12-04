@@ -33,7 +33,7 @@ Permissions: WriteInteractAttempts records attempts, ClearInteractAttempts clear
 
 | Function | Permission | What it does |
 |---|---|---|
-| `TryAddTileInteractions(worldTiles, cutscene, out clash)` | SetupWorld | Adds the cutscene to every tile in the rectangle. If any tile already has one, it adds nothing and returns false with that tile in `clash`. A null cutscene or an empty rectangle throws |
+| `TryAddTileInteractions(worldTiles, cutscene, out clash)` | InitializeWorld | Adds the cutscene to every tile in the rectangle. If any tile already has one, it adds nothing and returns false with that tile in `clash`. A null cutscene or an empty rectangle throws |
 | `TryAddEntityInteraction(id, cutscene)` | SpawnEntities | Returns false if the entity already has one. A null cutscene or a missing entity throws |
 | `TryGetInteractionAt(tile, out cutscene)` | ReadInteractions | Checks the entity on the tile first, through occupancy, then the tile's own interaction. Only the first match is returned |
 
@@ -52,7 +52,7 @@ Both features hold their cutscene with `[SerializeReference, CutscenePicker] ICu
 - **NPC Interact add-on** (`NpcInteractBehaviour`): one per NPC. A missing cutscene is a bake error. At startup, `NpcInteractData` adds it with `TryAddEntityInteraction`, and a second interaction on the same NPC is a startup error.
 - **Interact Tile** (`InteractTileBehaviour`): a world feature with an optional ID, a `size` in tiles from its own tile upward and rightward, and a cutscene. It draws as a magenta rectangle. A size below 1 or a missing cutscene is a bake error. At startup, `InteractTileFeatureType` checks the cutscene, the size, and the area bounds, then adds every tile at once. A clash is an error naming the area and the area-local tile.
 
-A cutscene that needs a specific NPC holds its feature ID and finds it in `Build` with `TryGetEntity(featureId, out id)`, under ReadEntities. See [Feature IDs](npcs.md#feature-ids-at-runtime).
+A cutscene that needs a specific NPC holds its feature ID and finds it in `Build` with `TryGetEntity(featureId, out id)`, under QueryEntities. See [Feature IDs](npcs.md#feature-ids-at-runtime).
 
 ## Test content
 

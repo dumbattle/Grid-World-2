@@ -39,6 +39,7 @@ Settled in the rules, but not in the code after the first slice.
 - **Doors and triggers:** triggers that NPCs fire, and leaving an interior by walking into its edge, which needs `failedMoves`.
 - **Input:** pausing. Only the interact press is buffered so far.
 - **Camera:** the look-at controller, camera effects, and cutscene camera locks.
+- **Tooling:** a capability leak review, alongside `/capability-review`'s naming review. It would look for state reached without a permission: `Read` functions that return mutable state, `internal` or public members on state, casts of contexts, and helpers constrained only on `IWorldFunctionContext` that touch state.
 
 ## Unchecked
 

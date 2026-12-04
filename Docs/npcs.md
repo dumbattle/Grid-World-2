@@ -85,7 +85,7 @@ Randomness comes from `WorldInstance.random`, a `System.Random` seeded at startu
 
 ### Feature IDs at runtime
 
-An NPC with an ID gets it through `SetFeatureId` at startup, so a cutscene can find it with `TryGetEntity(featureId, out id)`, under ReadEntities, ignoring case. A despawn removes the ID, and an NPC without one can't be found this way.
+An NPC with an ID gets it through `SetFeatureId` at startup, so a cutscene can find it with `TryGetEntity(featureId, out id)`, under QueryEntities, ignoring case. A despawn removes the ID, and an NPC without one can't be found this way.
 
 ## Adding an AI profile
 

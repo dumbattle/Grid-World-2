@@ -4,9 +4,9 @@ namespace GridWorld {
     /// during the phases.
     /// </summary>
     public class WorldSetupContext : WorldFunctionContext
-                                   , IPerm_SetupWorld
-                                   , IPerm_ReadEntities
-                                   , IPerm_ReadTiles
+                                   , IPerm_InitializeWorld
+                                   , IPerm_QueryEntities
+                                   , IPerm_ReadTileAccess
                                    , IPerm_ReadAreas
                                    , IPerm_SpawnEntities { }
 }

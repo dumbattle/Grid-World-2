@@ -66,7 +66,7 @@ namespace GridWorld {
         }
 
         public static IReadOnlyList<SpawnZone> GetSpawnZones<T>(this T ctx)
-                    where T : IWorldFunctionContext, IPerm_SpawnEntities {
+                    where T : IWorldFunctionContext, IPerm_QuerySpawnZones {
             return ctx.data.spawnZones;
         }
 
