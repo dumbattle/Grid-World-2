@@ -31,12 +31,14 @@ The goal is a base that other games can be built on, so these rules favor a clea
 - Interiors, caves, and upper floors are areas too. Each is authored at (0,0), and the bake step gives it a world offset. A door is a cutscene: fade, teleport, fade.
 - Doors and saves store an area ID plus a local tile, never raw world coordinates, because offsets can change.
 
-### Data is always loaded, visuals stream
+### Tile data is always loaded, features load with their areas
 
 - A bake step converts each area's tilemaps into plain tile data. It runs on scene save and before builds.
-- All tile data and all entity state stay in `WorldInstance`. Logic never depends on an area's scene being loaded.
+- All tile data stays in `WorldInstance` for the whole world, so walkability, pathfinding, and teleports work everywhere.
+- Features, and the entities they create, exist only while their area is loaded. See [Feature lifecycle](#feature-lifecycle).
+- All state stays on `WorldInstance`, loaded features included. Logic loads from area data assets, never from scenes, so it never depends on an area's scene being loaded.
 - Tile changes during play are stored separately from the baked data and saved.
-- All tile lookups go through one query interface. Don't build region paging unless measurements show a need.
+- All tile lookups go through one query interface. Don't build region paging for tile data unless measurements show a need.
 
 ### Loading
 
@@ -44,13 +46,13 @@ The goal is a base that other games can be built on, so these rules favor a clea
 - As a backup, an area also becomes active within the target's view plus a margin. It goes inactive only once it doesn't touch the target's area and is beyond a larger margin, so stepping across a border doesn't cause reloads. Both margins live in the world settings, defaulting to 4 and 8 tiles.
 - Area scenes load additively and asynchronously to follow those flags. A persistent main scene holds the root, camera, and UI. A scene already open when Play starts counts as loaded.
 - Each load and unload is logged with its time, so hitches show up.
-- Actual loading runs outside the phases and doesn't change world state. A late load only makes visuals appear late.
+- Scene loading runs outside the phases and doesn't change world state. A late scene load only makes visuals appear late. Features load in the phases, from the same flags. See [Feature lifecycle](#feature-lifecycle).
 - Entity sprites exist only in active areas.
 - A door's fade holds until the destination area is loaded.
 
 ### Simulation
 
-- There's no global rule for pausing distant entities. An NPC's AI can read whether its area is active and choose to pause. Logic reads the active flag, never the actual load state.
+- Entities in unloaded areas don't exist, so they don't simulate. Loaded and active differ only while an unload is held, and an NPC's AI can read the active flag and choose to pause then. Logic reads the active and loaded flags, never the scene load state.
 
 ### Editor
 
@@ -75,7 +77,7 @@ The goal is a base that other games can be built on, so these rules favor a clea
 ## Entities
 
 - An entity is just an `EntityID`. Its data lives in `EntityComponent<T>` stores keyed by ID, owned by `EntityComponentManager`. This follows the RTS project's pattern, but the code is rewritten to our style rather than copied.
-- A few common components cover most cases: `tile`, `facing`, `definition`, `stableId`, `step`, `scripted`, `absent`, `ai`, and `dialogue`. Specialized behaviour gets its own component.
+- A few common components cover most cases: `tile`, `facing`, `definition`, `stableId`, `step`, `scripted`, `ai`, and `dialogue`. Specialized behaviour gets its own component.
 - Marker components signal by presence alone and hold no data.
 - A read exposes a whole struct only when its fields are always read together.
 - Components are added only through `EntityComponentManager.Register`. A store's `Add` is `internal`.
@@ -87,17 +89,16 @@ The goal is a base that other games can be built on, so these rules favor a clea
 ### Placement and IDs
 
 - Entities are placed as marker objects in area scenes. The bake step exports each one to the area's data: definition, local tile, facing, and stable ID.
-- All baked entities are created in `WorldInstance` when the game starts. Marker objects don't take part at runtime.
-- When an area loads, pooled sprites are created for the entities currently in it, wherever they've walked to.
-- `EntityID` is a runtime handle. It's never reused and never saved. Saves and cutscenes refer to baked entities by stable ID.
+- A baked entity is created when its area loads and removed when it unloads, reset to its baked tile and facing each time. Marker objects don't take part at runtime.
+- When an area's scene loads, pooled sprites are created for the entities currently in it, wherever they've walked to.
+- `EntityID` is a runtime handle. It's never reused and never saved, and an entity gets a new one each time its area loads. Saves and cutscenes refer to baked entities by stable ID.
+- Anything kept past one tick refers to an entity by ID and looks it up with `TryGet` each time, never assuming it still exists. Because IDs are never reused, a stale ID resolves to nothing, never to another entity.
 - Feature IDs belong to features, such as NPCs, spawn zones, the player spawn, and later props and triggers, not only entities. They're unique across the world, compared ignoring case, use only letters, digits, `_` and `-`, and are typed by hand, never generated.
 
-### Absent entities
+### Removing entities
 
-- An entity that only appears under certain conditions is still created at startup, with the `absent` marker.
-- It keeps its components and stable ID, releases its tile, has no sprite, and is skipped by AI.
-- If its tile is occupied when it returns, it stays absent and retries each tick.
-- Absent is for baked entities that come and go. Runtime-spawned entities, such as mobs, are removed with `Despawn` instead, which clears them from every component store through the manager's cleanup registry. A game adds its own stores to that registry.
+- `Despawn` clears an entity from every component store through the manager's cleanup registry. A game adds its own stores to that registry.
+- Only an entity's owner despawns it. See [Owners](#owners).
 
 ## Timing is in ticks
 
@@ -130,9 +131,10 @@ The goal is a base that other games can be built on, so these rules favor a clea
 
 ## Phases
 
-Each tick: Spawn → Cutscene → Decision → Movement, then UI and render outside the phases.
+Each tick: Despawn → Spawn → Cutscene → Decision → Movement, then UI and render outside the phases.
 
-- Spawn zones run in the spawn phase, so a new mob decides on the tick it appears, and a removed one is forgotten before anything else runs.
+- The despawn phase unloads areas and resolves removal requests, and the spawn phase loads areas and ticks spawn zones. See [Feature lifecycle](#feature-lifecycle).
+- Despawning runs first, so tiles are free before anything loads or spawns onto them. A new mob decides on the tick it appears, and a removed one is gone before anything else runs.
 
 - `PhaseExecutionManager` is deliberately simple and hard-coded. A game that needs different phases writes its own manager.
 - Add a phase only for a new permission or a new queue between systems.
@@ -179,9 +181,62 @@ Each tick: Spawn → Cutscene → Decision → Movement, then UI and render outs
 
 - Authored features derive from `WorldFeatureBehaviour`, one instance per feature or one manager for several. The bake step scans each area scene for them and stores their data classes in a `[SerializeReference]` list on the area's data asset, so records can hold asset references. They stay in the scene as inert authoring objects.
 - The root registers each `WorldFeatureType` in a catalogue keyed by its data type, before the world loads, passing any dependencies to its constructor. A game adds its own the same way.
-- At world startup, each record's type registers its data through an initialization context. Local tiles convert to world tiles using the area's offset.
-- Startup adds every area's tiles before registering any feature. Overlapping areas, duplicate area IDs, an unknown data type, and a record whose class is missing are errors naming the area. A duplicate type registration in the catalogue is an error naming both types.
+- When an area loads, each record's type loads its data. Local tiles convert to world tiles using the area's offset. See [Feature lifecycle](#feature-lifecycle).
+- Startup adds every area's tiles and builds `featureId2area` from every area's records before any feature loads. Overlapping areas, duplicate area IDs, an unknown data type, and a record whose class is missing are errors naming the area. A duplicate type registration in the catalogue is an error naming both types.
 - Entity placement uses this same path.
+
+### Validation
+
+- Each record checks its own data in `Validate`, run by the bake and by an EditMode test over every area data asset, so broken data fails before play rather than when its area first loads.
+- Loading keeps one runtime error, for a record whose class is missing, since a rename after baking can't be caught at bake time.
+
+## Feature lifecycle
+
+### Loading and unloading
+
+- Each area has a loaded flag on `WorldInstance`, separate from its active flag. They differ only while an unload is held.
+- Loading a record makes a `LoadedFeature`, which remembers what it created, such as its entity or its tiles. Its `Unload` removes exactly that, and nothing else.
+- `Load` reads the feature's save data in the same pass, so there's no load-then-restore step. Until saving is built, the save data is always empty.
+- Each function that adds a feature's state has a matching remove function, used only by `Unload`.
+- A global owner holds what never unloads. For now that's only the player, which startup creates.
+- Loaded features, the loaded flags, `entity2owner`, the removal request queues, and `spawnZones` all live on `WorldInstance`. `FeatureLifecycleSystem` holds no state.
+
+### The two phases
+
+| Phase | Runs, in order | Context |
+|---|---|---|
+| Despawn | Unload areas whose active flag is off, unless unloads are held. Resolve removal requests. | `FeatureUnloadContext` |
+| Spawn | Load areas whose active flag is on and aren't loaded. Tick spawn zones. | `FeatureLoadContext` |
+
+- Loading and unloading are separate permissions, `IPerm_LoadFeatures` and `IPerm_UnloadFeatures`, so the spawn phase can't remove anything and the despawn phase can't create anything.
+
+### Owners
+
+- Ownership is a tree: an area owns its loaded features, and a loaded feature owns the entities it created, such as a spawn zone's mobs. Unloading anything unloads everything under it.
+- **Only the owner removes.** Nothing else despawns an entity or unloads a feature, so it can't be removed twice. An area tracks each feature slot as loaded or unloaded, and skips slots already unloaded.
+- An owner of entities implements `IEntityOwner.TryRemoveEntity`, which returns `Removed`, `NotOwned`, or `AlreadyRemoved`. The owner decides what removing an entity means: a spawn zone despawns the mob and learns of it directly, and a baked NPC unloads its whole feature.
+- `entity2owner` maps each entity to its owner. It's set when the entity spawns and cleared when it despawns.
+
+### Requests
+
+- Anything that wants something gone posts a request and never removes it directly. The despawn phase resolves requests and logs any that didn't remove anything.
+- `RequestUnloadFeature(featureId)` is for authored features, such as a baked NPC, trigger, or prop. It goes through `featureId2area` to the owning area.
+- `RequestRemoveEntity(entityId)` is for entities without a feature ID, such as mobs. It goes through `entity2owner` to the owner.
+- A removed baked feature comes back the next time its area loads, until saving or progress conditions say otherwise.
+
+### Unload holds
+
+- Cutscenes don't hold unloads by default, so a background cutscene that runs forever doesn't keep areas loaded.
+- A cutscene that needs its areas kept, such as a door, asks with `b.HoldUnloads()`. The cutscene system releases the hold when the cutscene ends. Holds are a count on `WorldInstance`, and automatic unloads wait while it's above zero. Removal requests still resolve during a hold.
+- Removing an entity, by unload or by request, cancels every cutscene that locks it and releases their locks, so no cutscene runs on an actor that's gone.
+
+## Saving
+
+Not designed yet, beyond the shape features take:
+
+- `LoadedFeature.Save(writer, detailed)` writes the feature's state. An area unload saves with `detailed` off, keeping only what must survive. A save game saves loaded features with `detailed` on, adding transient state such as position, facing, and AI state.
+- Saved records are keyed by stable ID. Every feature whose `Save` writes something needs one.
+- The format, versioning, and when the player can save are open decisions.
 
 ## Ledges
 
@@ -193,18 +248,18 @@ Each tick: Spawn → Cutscene → Decision → Movement, then UI and render outs
 - The movement phase also writes finished steps to `stepsCompleted`: entity, from tile, and to tile. A game can read this queue directly for its own mechanics.
 - `TriggerBehaviour` is a world feature with a set of tiles and a cutscene. It fires when the player finishes a step on one of its tiles, or an NPC if the trigger allows it. Entities with the `scripted` lock never fire triggers. If its cutscene can't start, the trigger does nothing and can fire again later.
 - Items aren't a framework concept. `PropBehaviour` is a world feature with a stable ID, a tile, an optional sprite, a blocking option, and an interact cutscene. Ground items, signs, and hidden items are all props, and inventory belongs to the game.
-- Prop state stays in `WorldInstance`, in a `tile2prop` lookup. A blocking prop marks its tile blocked through the tile changes data. Cutscenes can remove props, and removal is saved by stable ID.
+- Prop state stays in `WorldInstance`, in a `tile2prop` lookup, while its area is loaded. A blocking prop marks its tile blocked through the tile changes data, and unloading removes that change. Cutscenes can remove props with `RequestUnloadFeature`, and removal will be saved by stable ID.
 - `WorldView` draws props from state with pooled sprites in active areas, on the `Entity On Ground` layer.
 - Framework systems read `interactAttempts` and start the interact cutscene for the entity or prop on the target tile. An entity takes priority over a non-blocking prop. The player can interact only when idle.
 
 ## NPC AI
 
-- `EntityAI` has `Decide(ctx, self)`, and is stored in the `ai` component with its own state. A stateless `AISystem` runs it in the decision phase, skipping entities that are mid-step, absent, or locked.
+- `EntityAI` has `Decide(ctx, self)`, and is stored in the `ai` component with its own state. A stateless `AISystem` runs it in the decision phase, skipping entities that are mid-step or locked.
 - AI submits move requests directly. There's no action layer.
 - NPC behaviour is hand-authored and predictable. An NPC with no `ai` component stands still. The framework ships `SpinAI` (random turning), `WanderAI` (random steps within a set of tiles), and `PatrolAI` (loop or ping-pong).
 - A patrol is a list of points: a tile, an optional facing, and an optional wait. Two points on the same tile turn in place. Consecutive points must share a row or column, and anything else is a bake error.
 - A blocked patrol waits and retries. If an NPC is out of line with its next point, it stands still and logs a warning, unless the opt-in `returnToRoute` option is on. A cutscene that moves an NPC is responsible for putting it back.
-- Shipped AIs pause when their area is inactive, with an option to turn that off.
+- Shipped AIs pause when their area is inactive, with an option to turn that off. Since loaded and active differ only during an unload hold, this option may no longer be needed. Keep it until that's confirmed.
 - Randomness comes from a seeded generator on `WorldInstance`.
 - An AI that needs game state uses the game's own component and system.
 
@@ -243,7 +298,7 @@ Each tick: Spawn → Cutscene → Decision → Movement, then UI and render outs
 - Cutscenes are LPE sequences, advanced once per tick in the cutscene phase, and they use the cutscene context to modify the world.
 - Cutscenes are hard-coded, because most are one-offs. Each is a class implementing `ICutscene`, whose `Build(ctx, b)` adds its steps. It takes no parameters: its fields hold whatever it needs, such as entity or feature IDs, and they're fixed settings, never run state. There's no visual editor or data format for cutscenes.
 - `RequestCutscene(cutscene)` is the only way to start one. Requesters never hold a builder: the cutscene system builds it in the cutscene phase with a read-only build context, so building can describe actions but not take them.
-- There's no cutscene catalogue or string IDs. Baked content, such as NPC add-ons, triggers, and props, holds its `ICutscene` with `[SerializeReference]`, so the class can live in the game's assembly. A record whose class is missing is a startup error naming the area.
+- There's no cutscene catalogue or string IDs. Baked content, such as NPC add-ons, triggers, and props, holds its `ICutscene` with `[SerializeReference]`, so the class can live in the game's assembly. A record whose class is missing is an error naming the area, caught by the validation test and again when the area loads.
 - Common cutscenes, such as door transitions and ledge hops, belong to their own systems, which create their `ICutscene` directly. Simple NPC talk and signs belong to a talk system, which plays the text in an NPC's `dialogue` component or on a prop.
 - `CutsceneBuilder` is a thin layer over LPE sequences, with linear and parallel blocks. Instant steps run with no gap between them. A game adds steps as extension methods, or passes any `ISequence`.
 - `b.Extend(...)` runs a function when the steps before it finish, and that function adds more steps using up-to-date state. Decisions are plain `if`s, not `BranchSequence`.

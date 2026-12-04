@@ -12,7 +12,9 @@ we when naming or changing one. Design reasons stay out of it.
    about something the caller passed in, whether an entity, a tile or an area, is a
    `Read<Thing>`.
 4. **Cleanup comes with the action:** undoing or cleaning up what a permission does is implied by
-   it, and needn't show in its name.
+   it, and needn't show in its name. The exception is a phase boundary: when adding and removing
+   run in different phases, they get separate permissions, such as `IPerm_LoadFeatures` and
+   `IPerm_UnloadFeatures`, so neither phase can do the other's work.
 
 ## Permission names
 
@@ -31,6 +33,7 @@ the subject says which state it covers.
 | Play | Starting the subject and waiting on it, from inside the world. |
 | Initialize | Building the subject once, before play starts. |
 | Spawn / Despawn | Creating or removing the subject while playing. |
+| Load / Unload | Adding or removing a feature's state as its area loads and unloads. |
 | Update | Changing the subject's state as play goes on. |
 
 Two kinds of permission are named for a system instead of a verb, and each is held by that
