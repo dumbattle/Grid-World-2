@@ -32,7 +32,7 @@ Features still load once at startup, through the new API.
 - Each feature type's `Register` becomes `Load(FeatureLoadContext, parent, data)`, returning a `LoadedFeature`. `LoadedArea` gains feature slots, tracked as loaded or unloaded.
 - Triggers, doors, and interact tiles remember their rectangle and remove it with new `RemoveTriggers` and `RemoveTileInteractions`. A spawn zone unloads its mobs, then removes itself from `spawnZones`.
 - `TryAddTriggers`, `TryAddTileInteractions`, and `AddSpawnZone` move to `IPerm_LoadFeatures`. `FeatureLoadContext` replaces `SpawnContext`.
-- Validation (open question 1).
+- Validation: a load-everything check over the baked area data (decision 1).
 - Play test: a test cutscene unloads a trigger by feature ID, and stepping on its tiles does nothing. A symmetry test passes for every built-in feature type.
 
 ## Slice 3: loading follows the areas
@@ -42,11 +42,15 @@ Features still load once at startup, through the new API.
 - `TestWorld.LoadAllAreas`, and the startup-based tests move to it.
 - Play test: walk out of the start area and back. Its NPCs and mobs are gone while away, then reset to their baked tiles.
 
-## Open questions, for slice 2
+## Decisions for slice 2
 
-1. **Validation:** instead of `Validate` methods in the bake, a load-everything check that loads every area into a scratch world, unloads it, and checks nothing is left but the player. It reuses the checks Load already throws, and catches missed cleanup too. It would run in an EditMode test and at startup in the Editor and development builds. Lean: yes, and update the architecture rule to match.
-2. **Unload holds:** nothing needs `b.HoldUnloads()` yet, since a door locks only the player, who is global. Lean: build it when something uses it.
-3. **Save stubs:** leave `Save` and the save data out of the code until saving is designed. Lean: leave them out.
+1. **Validation:** a load-and-unload check replaces `Validate` methods in the bake. It loads baked area data into a scratch world, unloads it, and checks nothing is left but the player, so it also catches missed cleanup. Each feature type's `Load` keeps its own basic checks and throws on bad data, and the check reports those, naming the area. It runs:
+   - **On bake,** for the area just baked, so an error shows when the scene is saved.
+   - **Manually,** over the whole world, from a menu command, mainly before builds and while testing. A test or a build step can call the same entry point.
+
+   Neither has the root, so the bake and the menu command need another way to get the feature type catalogue, including the game's own types. How the game supplies it in the Editor is the first thing to settle when slice 2 is planned.
+2. **Unload holds:** deferred. Nothing needs `b.HoldUnloads()` yet, since a door locks only the player, who is global. Build it when a cutscene first needs its areas kept, such as one that locks an NPC across a door; it's listed under Later.
+3. **Save stubs:** left out of the code. No `Save` method and no save data parameter on `Load` until saving is designed.
 
 ## Later, not in this milestone
 

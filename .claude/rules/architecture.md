@@ -194,8 +194,10 @@ Each tick: Despawn → Spawn → Cutscene → Decision → Movement, then UI and
 
 ### Validation
 
-- Each record checks its own data in `Validate`, run by the bake and by an EditMode test over every area data asset, so broken data fails before play rather than when its area first loads.
-- Loading keeps one runtime error, for a record whose class is missing, since a rename after baking can't be caught at bake time.
+- Each feature type's `Load` does its own basic checks and throws on bad data, naming the area. There are no separate `Validate` methods.
+- A load-and-unload check validates the baked data: it loads area data into a scratch world, unloads it, and checks nothing is left but the player. It reports every error Load throws, and catches missed cleanup too. It runs on bake for the area just baked, and manually over the whole world from a menu command, mainly before builds and while testing. So broken data fails before play rather than when its area first loads.
+- The check needs the feature type catalogue without a root, so the game supplies it in the Editor too.
+- A record whose class is missing, such as after a rename, is one of the errors it reports.
 
 ## Feature lifecycle
 
