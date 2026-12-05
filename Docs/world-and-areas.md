@@ -29,7 +29,10 @@ Owns all overworld state as public fields. Only the root holds it.
 | `interactAttempts` | The player's interact attempts, Decision → next tick's Cutscene | Decision phase |
 | `stepsCompleted` | Steps that finished, Movement → next tick's Cutscene. See [Triggers](triggers.md#the-stepscompleted-hook) | Movement phase |
 | `triggers` | A `WorldTriggers`: the `tile2trigger` map. See [Triggers](triggers.md) | Startup |
-| `featureId2entity` | Baked entities by feature ID, ignoring case | Startup, despawn |
+| `featureId2feature` | Every loaded feature by feature ID, ignoring case. See [Features and unloading](#features-and-unloading) | Startup, spawn phase, despawn phase |
+| `areaId2loadedArea`, `globalParent` | Each area's `LoadedArea`, and the `GlobalFeatureParent` | Startup |
+| `nextGeneratedFeatureId` | The counter behind generated feature IDs | Startup, spawn phase |
+| `unloadRequests` | Feature IDs to unload, Anyone → next tick's Despawn | Anything with RequestUnloads |
 
 ## Contexts and permissions
 
@@ -37,14 +40,15 @@ A system gets a context from `world.GetContext<T>()`, which creates it once and 
 
 | Context | Permissions | Used by |
 |---|---|---|
-| `WorldSetupContext` | InitializeWorld, QueryEntities, ReadTileAccess, ReadAreas, SpawnEntities | World startup and feature types |
+| `WorldSetupContext` | InitializeWorld, QueryEntities, ReadTileAccess, ReadAreas, SpawnEntities, LoadFeatures | World startup and feature types |
+| `FeatureUnloadContext` | ReadEntities, QueryFeatures, UnloadFeatures, DespawnEntities | `FeatureLifecycleSystem`, and every feature's `Unload` |
 | `DecisionPhaseContext` | ReadEntities, QueryEntities, RequestMove, ManagePlayerInput, WriteInteractAttempts, ClearInteractAttempts | `PlayerInputSystem` |
 | `InteractionContext` | ReadInteractAttempts, ReadInteractions, RequestCutscenes | `InteractionSystem` |
 | `TriggerContext` | ReadStepsCompleted, ReadTriggers, ReadEntities, QueryEntities, RequestCutscenes | `TriggerSystem` |
 | `SpawnContext` | ReadTileAccess, ReadEntities, QueryEntities, ReadAreas, ReadCamera, SpawnEntities, QuerySpawnZones | `SpawnSystem` and every `SpawnZone` |
 | `AIContext` | ReadTileAccess, ReadEntities, QueryEntities, ReadAreas, RequestMove | `AISystem` and every `EntityAI` |
 | `CutsceneSystemContext` | ReadEntities, ManageCutscenes | `CutsceneSystem`. It hands out the other two cutscene contexts |
-| `CutsceneContext` | ReadEntities, RequestMove, Teleport, PlayDialogue, PlayFade | `CutsceneBuilder` and every cutscene step |
+| `CutsceneContext` | ReadEntities, RequestMove, Teleport, PlayDialogue, PlayFade, RequestUnloads | `CutsceneBuilder` and every cutscene step |
 | `CutsceneBuildContext` | ReadEntityDefinitions, ReadEntities, QueryEntities, ReadAreas | `ICutscene.Build` and `Extend` functions |
 | `MovementPhaseContext` | ReadTileAccess, ReadEntities, QueryEntities, ReadEntityDefinitions, ResolveMovement | `MovementSystem` |
 | `AreaActivationContext` | ReadAreas, QueryAreas, UpdateAreas | `AreaActivationSystem` |
@@ -52,12 +56,12 @@ A system gets a context from `world.GetContext<T>()`, which creates it once and 
 | `ScreenFadeUIContext` | FadeUI | `ScreenFadeBehaviour`, and the root when it has no fade |
 | `RenderContext` | ReadEntities, QueryEntities, ReadEntityDefinitions, ReadAreas, QueryAreas, Rendering | `WorldView`, `CameraView`, camera controllers, `AreaSceneLoader` |
 
-Functions are extension methods in `Functions/` (and next to their system, such as `Areas/AreaFunctions.cs`), constrained on `IWorldFunctionContext` plus one marker (or none, for helpers with no gameplay effect such as `RandomRange`). Read permissions return data about something the caller passes in, and Query permissions return entities or areas the caller didn't have: `GetTile(id)` is under ReadEntities, while `GetPlayer`, `TryGetEntity`, `CollectEntities` and `GetEntityAt` are under QueryEntities. Rendering, ManageCutscenes and the two UI permissions are broad, each held by one context only. The naming rules are in [naming-rules.md](../.claude/skills/capability-review/naming-rules.md), and `/capability-review` checks names against them:
+Functions are extension methods in `Functions/` (and next to their system, such as `Areas/AreaFunctions.cs`), constrained on `IWorldFunctionContext` plus one marker (or none, for helpers with no gameplay effect such as `RandomRange`). Read permissions return data about something the caller passes in, and Query permissions return entities or areas the caller didn't have: `TryGetTile(id, out tile)` is under ReadEntities, while `GetPlayer`, `TryGetEntity`, `CollectEntities` and `GetEntityAt` are under QueryEntities. A read keyed by an entity ID is a `TryGet` that returns false once the entity is gone, so callers handle a removed entity rather than throwing. Rendering, ManageCutscenes and the two UI permissions are broad, each held by one context only. The naming rules are in [naming-rules.md](../.claude/skills/capability-review/naming-rules.md), and `/capability-review` checks names against them:
 
 ```csharp
-public static Vector2Int GetTile<T>(this T ctx, EntityID id)
+public static bool TryGetTile<T>(this T ctx, EntityID id, out Vector2Int tile)
             where T : IWorldFunctionContext, IPerm_ReadEntities {
-    return ctx.data.components.tile.Get(id);
+    return ctx.data.components.tile.TryGet(id, out tile);
 }
 ```
 
@@ -65,26 +69,52 @@ To add an operation, write a function like this. To give a system new access, ad
 
 ## Spawning and despawning
 
-Entities are created with `SpawnEntity` and `AddAI` in `SpawnFunctions`, under SpawnEntities. `WorldSetupContext` holds that permission too, so startup and runtime spawn the same way. `AddAI` throws if the entity already has one. `SetFeatureId(id, featureId)` records a baked entity's feature ID for `TryGetEntity`, and throws on an empty ID or one already taken, ignoring case.
+Entities are created with `SpawnEntity` and `AddAI` in `SpawnFunctions`, under SpawnEntities. `WorldSetupContext` holds that permission too, so startup and runtime spawn the same way.
 
-`Despawn(id)`, under DespawnEntities, removes an entity completely. No framework context holds that permission; a game grants it to its own context, as the test world's `TestDebugContext` does.
+- `SpawnEntity(parent, featureId, definition, tile, facing)` creates the entity and the `LoadedEntity` feature it belongs to, under `parent`, and returns the feature. A null `featureId` generates one; an overload without it always does. It gives the entity `tile`, `facing`, `definition`, `step`, and `featureId` components. It checks the definition, facing, and that the tile is free before adding anything, and throws on a feature ID already taken.
+- `AddAI` throws if the entity already has one.
+
+Nothing removes an entity directly. Anything with RequestUnloads posts a request, and the entity's feature despawns it as it unloads. See [Features and unloading](#features-and-unloading).
+
+`Despawn(id)`, under DespawnEntities, is what a `LoadedEntity` calls when it unloads. Only `FeatureUnloadContext` holds that permission.
 
 - It releases the entity's tile. Mid-step, that's the target tile, since the old one was released when the step began.
-- It removes the entity from every component store and from `featureId2entity`, and drops any pending move request.
-- Its `EntityID` is never reused. `EntityExists(id)`, under ReadEntities, returns false from then on.
+- It removes the entity from every component store and drops any pending move request.
+- Its `EntityID` is never reused. `EntityExists(id)`, under ReadEntities, returns false from then on, and every `TryGet` read returns false.
 - It throws if the entity doesn't exist, or is the player.
 
 Every store derives from `EntityComponentStore`, and the manager keeps a list of them for this. The framework's stores are added in its constructor. A game adds its own with `components.AddStore(store)` when it creates them, so despawning cleans them up too. Adding a store twice throws.
 
 `EntityIDManager.count` is the number of IDs ever created, and `liveCount` the number that still exist.
 
+## Features and unloading
+
+A feature is anything in the world that loads and unloads, such as an NPC or a spawn zone. Code: `GridWorld/Lifecycle/`, `Functions/FeatureFunctions.cs`. Features still load once at startup; loading and unloading with the areas comes in later slices of the [feature lifecycle plan](plans/feature-lifecycle.md).
+
+- **`LoadedFeature`** has a `featureId`, a `parent`, and `isLoaded`. `Unload(ctx)` runs the feature's own `OnUnload`, removes it from `featureId2feature`, and marks it unloaded. `TryGetEntity` returns the entity of a feature that has one.
+- **`LoadedEntity`** is the feature for one entity, such as an NPC or a mob. Unloading it despawns the entity.
+- **Parents** implement `IFeatureParent`: a `generatedIdPrefix`, and `TryUnloadChild(ctx, child)`, which decides what unloading a child means and says whether it did. Only a feature's parent unloads it.
+  - `LoadedArea`, one per area, is the parent of its records' features. Its prefix is the area ID. Startup creates them with `AddLoadedArea`.
+  - `GlobalFeatureParent` holds the player's feature, and refuses to unload it. Its prefix is `global`.
+  - `SpawnZone` is the parent of its mobs. See [Spawn zones](npcs.md#spawn-zones).
+- **Generated IDs** are `<prefix>#<n>`, such as `test#3`, from `nextGeneratedFeatureId`. Only `AddFeature` and `SpawnEntity` generate one, when they're given no ID.
+- **`AddFeature(feature, parent, featureId)`**, under LoadFeatures, adds a feature that isn't an entity, such as a spawn zone. It throws for an empty ID, one already taken, or a feature already added.
+- **`TryGetFeature(featureId, out feature)`**, under QueryFeatures, finds a loaded feature, ignoring case.
+
+### Requests and the despawn phase
+
+- `RequestUnloadFeature(featureId)`, under RequestUnloads, queues a request. An empty ID throws.
+- `RequestRemoveEntity(id)` posts the same request for the entity's feature, read from its `featureId` component. For an entity that's already gone, it logs and queues nothing.
+- `FeatureLifecycleSystem.RunDespawnPhase`, the first phase of each tick, takes the requests in order and asks each feature's parent to unload it. A request for a feature that isn't loaded logs, and one whose parent refuses warns, naming the parent.
+- A cutscene that locks a removed entity fast forwards to its end at the start of the cutscene phase. See [Cutscenes](cutscenes.md#removed-entities).
+
 ## Startup
 
 `WorldStartup.Load(ctx, worldData, catalogue)`, called by the root:
 
 1. `WorldValidation.FindError` checks for missing areas, empty or duplicate IDs, and overlapping bounds. Any error throws.
-2. Every area's tiles are added, with `AddArea(id, tiles, offset)`, which also registers the area and its offset in `areas`.
-3. Every feature record is passed to the `WorldFeatureType` registered for its data type. A null record (its class is missing) or an unregistered type throws, naming the area.
+2. Every area's tiles are added, with `AddArea(id, tiles, offset)`, which also registers the area and its offset in `areas`, and each area gets its `LoadedArea`.
+3. Every feature record is passed to the `WorldFeatureType` registered for its data type, with its area's `LoadedArea` as the parent. A null record (its class is missing) or an unregistered type throws, naming the area.
 
 The root registers its feature types before loading: see [Root](root-view-camera.md#worldrootbehaviour). The player spawn throws on a second spawn. NPCs and spawn zones are described in [NPCs and AI](npcs.md).
 

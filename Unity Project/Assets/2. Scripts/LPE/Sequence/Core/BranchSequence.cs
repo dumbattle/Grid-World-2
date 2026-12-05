@@ -21,6 +21,16 @@ public abstract class BranchSequence : ISequence {
         s.Next();
     }
 
+    public virtual void FastForward() {
+        if (!evaled) {
+            evaled = true;
+            branch = CheckBranch();
+        }
+
+        var s = branch ? trueSeq : falseSeq;
+        s.FastForward();
+    }
+
     public bool Done() {
         if (!evaled) {
             return false;

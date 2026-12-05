@@ -56,14 +56,16 @@ namespace GridWorld {
         }
 
         public override void Decide(AIContext ctx, EntityID self) {
-            var tile = ctx.GetTile(self);
+            if (!ctx.TryGetTile(self, out var tile) || !ctx.TryGetFacing(self, out var facing)) {
+                return;
+            }
             var point = points[index];
 
             if (tile == point.tile) {
                 if (!arrived) {
                     arrived = true;
                     waitLeft = point.waitTicks;
-                    if (point.facing != null && ctx.GetFacing(self) != point.facing) {
+                    if (point.facing != null && facing != point.facing) {
                         ctx.RequestMove(self, point.facing, turnOnly: true);
                         return;
                     }

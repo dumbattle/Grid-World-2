@@ -11,9 +11,10 @@ namespace GridWorld {
             }
         }
 
-        public static EntityAI GetAI<T>(this T ctx, EntityID id)
+        /// <summary>False once the entity has been despawned, or if it has no AI.</summary>
+        public static bool TryGetAI<T>(this T ctx, EntityID id, out EntityAI ai)
                     where T : IWorldFunctionContext, IPerm_ReadEntities {
-            return ctx.data.components.ai.Get(id);
+            return ctx.data.components.ai.TryGet(id, out ai);
         }
     }
 }

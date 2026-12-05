@@ -68,11 +68,11 @@ namespace Game {
 
         static EntityID GetFacedEntity(TestDebugContext ctx, out Vector2Int target) {
             var player = ctx.GetPlayer();
-            if (!player.IsValid()) {
+            if (!ctx.TryGetTile(player, out var tile) || !ctx.TryGetFacing(player, out var facing)) {
                 target = default;
                 return EntityID.INVALID;
             }
-            target = ctx.GetTile(player) + ctx.GetFacing(player).ToVector2Int();
+            target = tile + facing.ToVector2Int();
             return ctx.GetEntityAt(target);
         }
     }

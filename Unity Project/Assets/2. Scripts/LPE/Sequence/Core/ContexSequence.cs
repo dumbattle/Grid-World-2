@@ -27,6 +27,24 @@
         }
     }
 
+    public virtual void FastForward() {
+        if (done) {
+            return;
+        }
+
+        if (frame1) {
+            BeforeStart();
+            frame1 = false;
+        }
+
+        inner.FastForward();
+
+        if (inner.Done()) {
+            done = true;
+            AfterEnd();
+        }
+    }
+
     public virtual bool Done() {
         return inner.Done();
     }

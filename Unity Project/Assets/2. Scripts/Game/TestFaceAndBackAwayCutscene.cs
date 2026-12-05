@@ -16,7 +16,9 @@ namespace Game {
         }
 
         public void Build(CutsceneBuildContext ctx, CutsceneBuilder b) {
-            var toNpc = ctx.GetFacing(player);
+            if (!ctx.TryGetFacing(player, out var toNpc)) {
+                return;
+            }
             var away = toNpc.Reverse();
 
             b.Face(npc, away);
@@ -29,7 +31,11 @@ namespace Game {
                 p => p.Walk(player, toNpc, 2),
                 n => n.Walk(npc, toNpc, 2));
             b.Extend((now, e) => {
-                var toPlayer = Direction4.FromVector2Int(now.GetTile(player) - now.GetTile(npc));
+                // Either may have been removed, which fast forwards the cutscene to here.
+                if (!now.TryGetTile(player, out var playerTile) || !now.TryGetTile(npc, out var npcTile)) {
+                    return;
+                }
+                var toPlayer = Direction4.FromVector2Int(playerTile - npcTile);
                 // Null when a blocked walk teleported one of them out of line.
                 if (toPlayer != null) {
                     e.Face(npc, toPlayer);

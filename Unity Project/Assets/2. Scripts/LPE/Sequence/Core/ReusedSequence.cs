@@ -19,6 +19,10 @@ public class ReusedSequence : ISequence {
         inner.Next();
     }
 
+    void ISequence.FastForward() {
+        inner.FastForward();
+    }
+
     bool ISequence.Done() {
         return inner.Done();
     }

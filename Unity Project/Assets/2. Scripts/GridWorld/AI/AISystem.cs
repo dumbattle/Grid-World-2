@@ -15,12 +15,13 @@ namespace GridWorld {
 
             for (int i = 0; i < entities.Count; i++) {
                 var id = entities[i];
-                if (ctx.GetStepState(id) == StepState.Moving || ctx.IsLocked(id)) {
+                if (!ctx.TryGetStepState(id, out var state) || state == StepState.Moving || ctx.IsLocked(id)) {
                     continue;
                 }
-
-                var ai = ctx.GetAI(id);
-                if (ai.pausesWhenInactive && !ctx.IsInActiveArea(ctx.GetTile(id))) {
+                if (!ctx.TryGetAI(id, out var ai) || !ctx.TryGetTile(id, out var tile)) {
+                    continue;
+                }
+                if (ai.pausesWhenInactive && !ctx.IsInActiveArea(tile)) {
                     continue;
                 }
                 ai.Decide(ctx, id);

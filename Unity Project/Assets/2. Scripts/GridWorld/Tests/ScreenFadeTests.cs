@@ -144,5 +144,35 @@ namespace GridWorld.Tests {
             Assert.AreEqual(0, test.world.runningCutscenes.Count);
             Assert.IsFalse(fade.isHeld);
         }
+
+        [Test]
+        public void Run_LockedEntityRemovedWhileFadedOut_FastForwardsToClearAlreadyReached() {
+            var npc = test.Spawn(new Vector2Int(0, 2), Direction4.right);
+            test.RequestCutscene(new LambdaCutscene((ctx, b) => {
+                b.FadeOut();
+                b.Walk(npc, Direction4.right, 2);
+                b.FadeIn();
+            }));
+            test.Tick();
+            ui.MarkFadeReached();
+            test.Tick(3);
+
+            test.RequestRemove(npc);
+            test.Tick();
+
+            Assert.AreEqual(0, test.world.runningCutscenes.Count);
+            Assert.IsFalse(fade.isHeld);
+            Assert.AreEqual(ScreenFadeTarget.Clear, fade.target);
+            // Snapped by the fade in, not left black for the cutscene's end to fade back in.
+            Assert.IsFalse(ui.IsFadePending());
+        }
+
+        [Test]
+        public void SnapFadeTarget_Black_IsReachedAtOnce() {
+            test.world.GetContext<CutsceneContext>().SnapFadeTarget(ScreenFadeTarget.Black);
+
+            Assert.AreEqual(ScreenFadeTarget.Black, fade.target);
+            Assert.IsFalse(ui.IsFadePending());
+        }
     }
 }

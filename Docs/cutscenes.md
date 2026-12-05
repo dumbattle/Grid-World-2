@@ -23,15 +23,16 @@ Logs name a cutscene by its type name.
 
 ## `CutsceneSystem`
 
-Runs between Spawn and Decision with a `CutsceneSystemContext` (ReadEntities, ManageCutscenes). It doesn't act on the world itself. It hands the steps a `CutsceneContext` (ReadEntities, RequestMove, Teleport, PlayDialogue, PlayFade) from `GetStepContext()`, and the build functions the `CutsceneBuildContext` from `GetBuildContext()`. Both are under ManageCutscenes, so that permission grants everything the two contexts allow. Each tick:
+Runs between Spawn and Decision with a `CutsceneSystemContext` (ReadEntities, ManageCutscenes). It doesn't act on the world itself. It hands the steps a `CutsceneContext` (ReadEntities, RequestMove, Teleport, PlayDialogue, PlayFade, RequestUnloads) from `GetStepContext()`, and the build functions the `CutsceneBuildContext` from `GetBuildContext()`. Both are under ManageCutscenes, so that permission grants everything the two contexts allow. Each tick:
 
-1. **Starts requests in order.** A request is dropped if:
+1. **Fast forwards cutscenes whose entities were removed,** and ends them. See [Removed entities](#removed-entities).
+2. **Starts requests in order.** A request is dropped if:
    - `Build` throws (an error)
    - one of its entities doesn't exist or is already locked (a log)
    - it uses the screen fade while another cutscene holds it (a log)
 
    Otherwise `BeginCutscene` locks its entities, takes the fade if it uses it, and adds it to `runningCutscenes`.
-2. **Advances each running cutscene once,** including ones that started this tick. When one is done, it calls `OnComplete`, and `EndCutsceneAt` unlocks its entities, clears any dialogue it left showing, releases the fade, and removes it.
+3. **Advances each running cutscene once,** including ones that started this tick. When one is done, it calls `OnComplete`, and `EndCutsceneAt` unlocks its entities, clears any dialogue it left showing, releases the fade, and removes it.
 
 A cutscene that throws while running is stopped with an error naming it, and its entities are unlocked, so one broken cutscene can't break every tick.
 
@@ -62,7 +63,9 @@ A list of steps over an LPE `SequenceQueue`. Every step is added with `playNextI
 | `Wait(ticks)` | The next step starts exactly `ticks` ticks after this one does. It's a `PauseFramesSequence` of `ticks + 1`, because its first tick is the one the step before it finished on |
 | `Do(action)` | Runs an action once, with no gap |
 | `Parallel(a, b, ...)` | Each lambda is a branch with its own list of steps. The next step starts once every branch is done. LPE's parallel takes two or three sequences, so more branches nest in pairs |
-| `Extend((ctx, b) => ...)` | Runs the function with the build context and a new builder when it's reached, so its steps read up-to-date state, then runs them |
+| `Extend((ctx, b) => ...)` | Runs the function with the build context and a new builder when it's reached, so its steps read up-to-date state, then runs them. Its reads are `TryGet`s, which return false for an entity that's been removed |
+| `RequestRemoveEntity(id)` | Asks for the entity to be removed at the start of the next tick, with no gap. It doesn't lock the entity. If this cutscene locks it anyway, the removal doesn't fast forward this cutscene |
+| `RequestUnloadFeature(featureId)` | The same for any feature. If the feature is an entity this cutscene locks, its removal doesn't fast forward this cutscene either |
 | `Lock(id)` | Adds an entity to the lock without a step |
 | `Add(sequence)` | Adds any `ISequence`. Call `Lock` for the entities it acts on |
 
@@ -86,6 +89,30 @@ A walk that goes `TimeoutTicks` (120) ticks without starting a step teleports to
 
 Walk, Face and Teleport check that their entity still exists. If it doesn't, the step ends at once with a warning, and the cutscene carries on.
 
+## Removed entities
+
+At the start of its run, `CutsceneSystem` checks each running cutscene's locked entities. A cutscene that locks an entity that's gone, whatever removed it, is fast forwarded to its end, completed, and ended, with a log naming it and the entity. A feature's parent controls an entity's lifetime and a lock only its behaviour, so a removal never waits for a cutscene.
+
+Entities a cutscene asked to remove itself, with `RequestRemoveEntity` or `RequestUnloadFeature`, don't count. That cutscene carries on playing normally, so an NPC can walk off and vanish mid-cutscene. They're recorded in `RunningCutscene.removing`.
+
+An error while fast forwarding stops it with an error naming the cutscene, and the cutscene still ends. Ending releases its locks, clears its dialogue, and fades the screen back in if it was left black.
+
+## Fast forwarding
+
+Fast forwarding finishes a cutscene within one call, using LPE's `ISequence.FastForward()`: see [sequence-system.md](../Unity%20Project/Assets/2.%20Scripts/LPE/Docs/sequence-system.md#fast-forwarding). The builder's queue and parallel blocks pass it to their steps, and each step jumps to its end state:
+
+| Step | Fast forwarded |
+|---|---|
+| Walk | Teleports to its destination, facing the way it walked. Skips if the entity is gone |
+| Face | Turns the entity at once. An entity partway through a step lands on that step's tile, since a turn request would be dropped until the step ends |
+| Teleport, `Do`, removal requests | Run as normal |
+| `Wait` | Ends at once |
+| `FadeOut`, `FadeIn` | `SnapFadeTarget` sets the target as already reached. The fade UI jumps there instead of fading |
+| `PlayDialogue` | `SkipDialogue` finishes it with the dialogue's cancel choice, or -1 if it has none, and clears it if it's showing. A choice the player already made stays |
+| `Extend` | Builds its steps if it hasn't, then fast forwards them |
+
+An `Extend` that adds another `Extend` each time, such as an endless loop, stops after `ExtendSequence.MaxFastForwardDepth` (100) levels with an error, and the rest is skipped. A game's own step that waits on something outside the tick overrides `FastForward` to skip the wait; one that doesn't is called with `Next()` until it's done, and logs an error if it never is.
+
 ## The screen fade
 
 A full-screen fade to black, used by doors. Code: `GridWorld/Fade/`, `Functions/ScreenFadeFunctions.cs`.
@@ -95,11 +122,13 @@ A full-screen fade to black, used by doors. Code: `GridWorld/Fade/`, `Functions/
 - **Steps:** `FadeOut()` and `FadeIn()` add a `FadeSequence`, which sets the target on its first tick (PlayFade), then waits until the UI marks it reached. The cutscene carries on in the tick after that.
 - **The fade lock:** a cutscene that calls either step holds the fade, like an entity lock. A second cutscene that uses the fade is dropped with a log while it's held. Cutscenes that don't use it still start. An `Extend` can't add a fade step to a cutscene that wasn't built with one: it throws, and the cutscene is stopped with an error.
 - **Ending black:** if a cutscene ends with the screen faded out, the fade is set back to clear and a warning names the cutscene.
+- **Snapping:** `SnapFadeTarget` (PlayFade) sets a target as already reached, for fast forwarding.
 - **Reading:** `IsFadeHeld` (ManageCutscenes) for starting; `GetFadeTarget`, `IsFadePending`, and `MarkFadeReached` (FadeUI) for the UI.
 
 **`ScreenFadeBehaviour`** needs a `UIDocument`. It builds one full-screen element with the class `gw-fade`, which ignores the mouse. Its Inspector fields are `fadeTicks` (16) and `color` (black). The root calls `Advance(ctx, ticks, scenesReady)` each frame, after the dialogue box and before the scene loader:
 
 - The cover moves toward the target by `ticks / fadeTicks`, and the fade is marked reached when it gets there.
+- A target already marked reached that the cover doesn't show yet was snapped, so the cover jumps straight to it.
 - Fading in doesn't start until every active area's scene has loaded or failed, so the player never sees an area without its art.
 - Give its `UIDocument` a higher sort order than the dialogue box's, so the fade covers the text box too.
 
@@ -107,7 +136,7 @@ With no fade behaviour on the root, a fade finishes at once with a warning.
 
 ## Teleporting
 
-`Teleport(id, tile, out landed)`, under Teleport, moves the entity's tile and occupancy at once, leaves it idle, and drops any move request it made this tick.
+`Teleport(id, tile, out landed, facing)`, under Teleport, moves the entity's tile and occupancy at once, leaves it idle, and drops any move request it made this tick. An optional `facing` turns it too.
 
 If the tile holds another entity, or can't be entered from any direction, it lands on the nearest free tile instead. The search goes outward by steps, up to `SearchRange` (8), in a fixed order, so the result is always the same. If there's no free tile in range, it returns false and leaves the entity where it is.
 
@@ -118,4 +147,8 @@ If the tile holds another entity, or can't be entered from any direction, it lan
 1. The target turns to face the player.
 2. Half a second later, both back away 2 tiles together.
 3. After a pause, both walk back. The player is behind, so it can trail by a tick.
-4. An `Extend` turns the target to face the player from wherever it ended up.
+4. An `Extend` turns the target to face the player from wherever it ended up, if both still exist.
+
+Pressing `Player/Attack` (Enter) mid-cutscene removes the target, which fast forwards the cutscene.
+
+`Game/TestFadeCutscene` is the interaction of the fader NPC in `TEST_a`, two tiles right of and below the spawn. It fades out, turns the NPC away and back while the screen is black, and fades in. Removing the NPC with `Player/Attack` while the screen is black snaps the screen back to clear.

@@ -18,7 +18,9 @@ namespace GridWorld {
 
         void Decide(DecisionPhaseContext ctx) {
             var player = ctx.GetPlayer();
-            if (!player.IsValid() || !ctx.HasStep(player)) {
+            if (!ctx.TryGetStepState(player, out var state)
+                    || !ctx.TryGetTile(player, out var playerTile)
+                    || !ctx.TryGetFacing(player, out var playerFacing)) {
                 return;
             }
 
@@ -32,13 +34,11 @@ namespace GridWorld {
                 return;
             }
 
-            var state = ctx.GetStepState(player);
-
             // Before directions, so it works with one held. A walking player never interacts: a
             // press near the end of a step is still buffered once they stop.
             if (state == StepState.Idle && ctx.IsInteractBuffered()) {
                 ctx.ClearInteractPress();
-                var tile = ctx.GetTile(player) + ctx.GetFacing(player).ToVector2Int();
+                var tile = playerTile + playerFacing.ToVector2Int();
                 ctx.RecordInteractAttempt(new InteractAttempt(player, tile, ctx.GetEntityAt(tile)));
                 return;
             }
@@ -66,7 +66,7 @@ namespace GridWorld {
             }
 
             if (control.direction != direction) {
-                bool facing = ctx.GetFacing(player) == direction;
+                bool facing = playerFacing == direction;
 
                 control.direction = direction;
                 control.heldTicks = 0;

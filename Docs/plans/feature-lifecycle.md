@@ -2,25 +2,28 @@
 
 Features and the entities they create load and unload with their areas, following [Feature lifecycle](../../.claude/rules/architecture.md#feature-lifecycle) in the architecture rules. Every loaded feature has a feature ID and a parent. Only the parent unloads a feature, and everything else asks through `RequestUnloadFeature`. Today every feature registers once at startup and stays.
 
-Status: slice 1 was first built with entity owners (`IEntityOwner`, `entity2owner`, `RequestRemoveEntity`), not committed. The design then moved to feature parents and generated IDs, so slice 1 is being reworked to the shape below. Its despawn phase, cutscene ending, and `b.RequestRemoveEntity` step carry over.
+Status: slice 1 is done, along with cutscene fast forwarding and `TryGet` entity reads, which came out of it. Slice 2 is next.
 
-## Slice 1: loaded features, parents, and one unload request
+## Slice 1: loaded features, parents, and one unload request (done)
 
-Features still load at startup. Only removal changes.
+Features still load at startup. Only removal changed. The [system docs](../world-and-areas.md#features-and-unloading) describe it as built.
 
 - `LoadedFeature`, with its feature ID, its parent, and `Unload(FeatureUnloadContext)`. A parent's `TryUnloadChild(ctx, feature)` decides what unloading a child means, and says whether it did.
-- Parents: a minimal `LoadedArea` for each area's records, and a global parent that holds the player's feature and refuses to unload it. Startup puts each record's feature under its area.
-- `featureId2feature` on `WorldInstance` replaces `entity2owner` and `featureId2entity`. A feature is added when it loads and removed when it unloads. `TryGetEntity(featureId)` goes through the feature.
-- Every entity has a `featureId` component: `SpawnEntity(feature, …)` sets it. A baked NPC's is its own ID, and a mob's is the mob's own generated ID.
-- Generated IDs: one counter on `WorldInstance`, shaped `<parent id>#<n>`, or `<area id>#<n>` when the parent has no ID. Authored NPCs and spawn zones left without a typed ID get one.
-- NPCs: a `LoadedNpc` holds its entity. Unloading it despawns the entity.
-- Spawn zones: `SpawnZone` becomes a `LoadedFeature` under its area, and is the parent of its mobs. Each mob is a small `LoadedMob` feature with a generated ID. Unloading a mob despawns it, drops it from the zone's list, and calls `OnRemoved`, replacing the `ForgetRemovedMobs` polling. The zone unloading itself comes in slice 2.
-- The despawn phase, before the spawn phase, resolves `RequestUnloadFeature(featureId)` through `featureId2feature` and the feature's parent, and logs requests that unloaded nothing. `RequestRemoveEntity(id)` reads the entity's `featureId` and posts the same request.
-- At the start of its run, the cutscene system checks each running cutscene's locked entities with `EntityExists`, and ends every cutscene that locks one that's gone, through `OnComplete` and `EndCutsceneAt`. The parent controls an entity's lifetime and the lock only its behaviour, so a removal never waits for a cutscene. Checking existence catches removals made between ticks too, and IDs are never reused, so it can't be wrong.
-- New permission `IPerm_RequestUnloads`. `IPerm_DespawnEntities` is held only by `FeatureUnloadContext`.
-- Cutscene steps `b.RequestUnloadFeature(featureId)` and `b.RequestRemoveEntity(id)`, which don't lock the entity. If the cutscene locks it anyway, its removal doesn't end that cutscene, so an NPC can walk off and vanish mid-cutscene. Other cutscenes that lock it still end. The Game debug despawn key posts a request.
-- Removed from the first build: `IEntityOwner`, `RemoveResult`, `NpcOwner`, `GlobalEntityOwner`, `entity2owner`, and `IPerm_RequestRemovals`.
-- Play test: removing a mob with the debug key, its zone respawns one after the delay. Removing an NPC during a cutscene stops the cutscene cleanly. Logs show generated IDs such as `meadow_zone#3`.
+- Parents: a `LoadedArea` for each area's records, and a `GlobalFeatureParent` that holds the player's feature and refuses to unload it. Each feature type's `Register` gets its area's `LoadedArea` as the parent.
+- `featureId2feature` on `WorldInstance` holds every loaded feature. `TryGetEntity(featureId)` goes through the feature.
+- Every entity belongs to a `LoadedEntity` feature, and has a `featureId` component. `SpawnEntity(parent, …)` creates both, generating the ID if none is given.
+- Generated IDs are `<prefix>#<n>`, from one counter on `WorldInstance`. The parent gives the prefix: an area its ID, a spawn zone its feature ID, and the global parent `global`.
+- Spawn zones are features under their area, and the parents of their mobs. Unloading a mob despawns it and calls `OnRemoved`.
+- The despawn phase, before the spawn phase, resolves `RequestUnloadFeature(featureId)` through the feature's parent, and logs requests that unloaded nothing. `RequestRemoveEntity(id)` posts the same request for the entity's feature.
+- At the start of its run, the cutscene system fast forwards and ends every cutscene that locks a removed entity, unless the cutscene asked for that removal itself.
+- Permissions: `IPerm_LoadFeatures` for adding features in general, `IPerm_UnloadFeatures`, `IPerm_RequestUnloads`, and the read-only `IPerm_QueryFeatures`. `IPerm_DespawnEntities` is held only by `FeatureUnloadContext`.
+- Cutscene steps `b.RequestUnloadFeature(featureId)` and `b.RequestRemoveEntity(id)`, which don't lock the entity. The Game debug despawn key posts a request.
+
+### Follow-ups built with it
+
+- **Fast forwarding:** LPE's `ISequence.FastForward()` finishes a sequence within one call. A removal fast forwards the cutscenes that lock the entity instead of ending them on the spot, so a fade out is always followed by its fade in. See [Cutscenes](../cutscenes.md#fast-forwarding).
+- **`TryGet` reads:** every query keyed by an entity ID is a `TryGet`, so an `Extend` that runs after a removal handles the missing entity. See the Entities rules in [architecture.md](../../.claude/rules/architecture.md#entities).
+- **Test cutscene:** the fader NPC in `TEST_a` fades out and back in, for checking fast forwarding by hand.
 
 ## Slice 2: every feature type loads and unloads
 
@@ -28,7 +31,7 @@ Features still load once at startup, through the new API.
 
 - Each feature type's `Register` becomes `Load(FeatureLoadContext, parent, data)`, returning a `LoadedFeature`. `LoadedArea` gains feature slots, tracked as loaded or unloaded.
 - Triggers, doors, and interact tiles remember their rectangle and remove it with new `RemoveTriggers` and `RemoveTileInteractions`. A spawn zone unloads its mobs, then removes itself from `spawnZones`.
-- `IPerm_LoadFeatures` and `IPerm_UnloadFeatures`. `TryAddTriggers`, `TryAddTileInteractions`, and `AddSpawnZone` move to `LoadFeatures`. `FeatureLoadContext` replaces `SpawnContext`.
+- `TryAddTriggers`, `TryAddTileInteractions`, and `AddSpawnZone` move to `IPerm_LoadFeatures`. `FeatureLoadContext` replaces `SpawnContext`.
 - Validation (open question 1).
 - Play test: a test cutscene unloads a trigger by feature ID, and stepping on its tiles does nothing. A symmetry test passes for every built-in feature type.
 
@@ -50,4 +53,5 @@ Features still load once at startup, through the new API.
 - `b.HoldUnloads()`, when a cutscene needs its areas kept.
 - `Save(writer, detailed)` and reading save data in Load.
 - Revisit the AI's pause-when-inactive option once loaded and active can differ only during a hold.
+- Skippable cutscenes, using the same fast forward, probably opted into per cutscene.
 - Cutscene locks by feature ID. `RunningCutscene.removing` holds the entities a cutscene asked to remove, so their removal doesn't end it. Locks hold only entities today. If a cutscene needs to lock other features, such as a prop or trigger, locks and `removing` could store feature IDs instead.

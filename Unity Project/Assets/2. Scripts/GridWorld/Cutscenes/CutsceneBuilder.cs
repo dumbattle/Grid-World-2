@@ -163,11 +163,10 @@ namespace GridWorld {
             if (dialogue == null) {
                 throw new ArgumentNullException(nameof(dialogue));
             }
-            if (!buildCtx.EntityExists(speakingEntity)) {
+            if (!buildCtx.TryGetDefinition(speakingEntity, out var definition)) {
                 throw new ArgumentException($"Cutscene '{cutscene.name}' plays dialogue '{dialogue.name}' spoken by {speakingEntity}, which doesn't exist.", nameof(speakingEntity));
             }
             Lock(speakingEntity);
-            var definition = buildCtx.GetDefinition(speakingEntity);
             return AddDialogue(dialogue, definition != null ? definition.dialogueSpeaker : null);
         }
 

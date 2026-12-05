@@ -24,8 +24,13 @@ namespace Game {
                 throw new InvalidOperationException($"No entity has the feature ID '{npcId}'.");
             }
             var player = ctx.GetPlayer();
+            if (!ctx.TryGetTile(npc, out var npcTile)
+                    || !ctx.TryGetTile(player, out var playerTile)
+                    || !ctx.TryGetFacing(player, out var playerFacing)) {
+                throw new InvalidOperationException("The world has no player.");
+            }
             // Null if they aren't side by side, such as when the NPC was reached across a counter.
-            var toPlayer = Direction4.FromVector2Int(ctx.GetTile(player) - ctx.GetTile(npc)) ?? ctx.GetFacing(player).Reverse();
+            var toPlayer = Direction4.FromVector2Int(playerTile - npcTile) ?? playerFacing.Reverse();
 
             b.Lock(player);
             b.Face(npc, toPlayer);

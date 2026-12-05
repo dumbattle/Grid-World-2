@@ -28,6 +28,15 @@ namespace GridWorld {
             }
         }
 
+        public void FastForward() {
+            if (done) {
+                return;
+            }
+            ctx.SnapFadeTarget(target);
+            started = true;
+            done = true;
+        }
+
         public bool Done() {
             return done;
         }

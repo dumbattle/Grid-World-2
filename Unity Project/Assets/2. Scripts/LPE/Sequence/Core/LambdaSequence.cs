@@ -18,6 +18,10 @@ public class LambdaSequence : ISequence {
         lambda();
         didAction = true;
     }
+    public void FastForward() {
+        Next();
+    }
+
     public bool Done() {
         return didAction;
     }

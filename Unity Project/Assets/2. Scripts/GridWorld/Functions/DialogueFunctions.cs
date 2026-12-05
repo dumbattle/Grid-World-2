@@ -45,6 +45,26 @@ namespace GridWorld {
             }
         }
 
+        /// <summary>
+        /// Finishes the request without the player, for fast forwarding: unless the player already
+        /// closed it, it picks the dialogue's cancel choice, which is -1 when it has none. Clears the
+        /// request if it's posted.
+        /// </summary>
+        public static void SkipDialogue<T>(this T ctx, DialogueRequest request)
+                    where T : IWorldFunctionContext, IPerm_PlayDialogue {
+            if (request == null) {
+                throw new ArgumentNullException(nameof(request));
+            }
+            // The player may have closed it already, and their choice stands.
+            if (!request.finished) {
+                request.choice = request.dialogue.cancelChoiceIndex;
+                request.finished = true;
+            }
+            if (ctx.data.dialogue == request) {
+                ctx.data.dialogue = null;
+            }
+        }
+
         /// <summary>The posted dialogue, including one that's finished but not yet cleared.</summary>
         public static bool TryGetDialogue<T>(this T ctx, out DialogueRequest request)
                     where T : IWorldFunctionContext, IPerm_DialogueUI {

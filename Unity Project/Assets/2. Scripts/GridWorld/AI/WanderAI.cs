@@ -35,7 +35,9 @@ namespace GridWorld {
                 return;
             }
 
-            var tile = ctx.GetTile(self);
+            if (!ctx.TryGetTile(self, out var tile)) {
+                return;
+            }
             int count = 0;
             foreach (var direction in AIDirections.all) {
                 var target = tile + direction.ToVector2Int();

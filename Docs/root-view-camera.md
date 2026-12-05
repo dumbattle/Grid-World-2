@@ -30,7 +30,7 @@ The framework's default root, and the only holder of `WorldInstance`. A game tha
 5. Update the scene loader.
 6. Render sprites, then the camera, using the clock's `alpha`.
 
-A game can subclass the root instead of writing its own. `world` is protected, and `OnEnable`, `StoreInput`, and `TickWorld` are virtual. `Game/TestWorldRootBehaviour` is the example: it adds debug keys that despawn the entity the player faces (`despawnAction`) or play the test cutscene with it (`cutsceneAction`).
+A game can subclass the root instead of writing its own. `world` is protected, and `OnEnable`, `StoreInput`, and `TickWorld` are virtual. `Game/TestWorldRootBehaviour` is the example: it adds debug keys that ask for the entity the player faces to be removed (`despawnAction`) or play the test cutscene with it (`cutsceneAction`).
 
 ## `TickClock`
 
@@ -40,7 +40,7 @@ Turns frame time into ticks: 60 per second, at most 4 per frame. Time beyond 4 t
 
 `Step.BlendedPosition(alpha)` returns a position in tiles, between the last tick's state (at 0) and this tick's (at 1). It needs no stored copy of the last tick: a step starts at `elapsed` 1, so the previous tick is always `elapsed - 1`, even on a step's first tick. An idle step returns its tile.
 
-`GetBlendedPosition(id, alpha)`, under Rendering, exposes this through `RenderContext`. Sprites and the follow camera both use it, so the camera can't drift from the sprite.
+`TryGetBlendedPosition(id, alpha, out position)`, under Rendering, exposes this through `RenderContext`, and returns false once the entity is gone. Sprites and the follow camera both use it, so the camera can't drift from the sprite. If the followed entity is removed, the follow camera stays where it last was.
 
 ## `WorldView`
 

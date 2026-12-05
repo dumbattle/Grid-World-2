@@ -7,7 +7,10 @@ namespace Game {
     public class TestDanceCutscene : ICutscene {
         public void Build(CutsceneBuildContext ctx, CutsceneBuilder b) {
             var player = ctx.GetPlayer();
-            TestSpin.Add(b, player, ctx.GetFacing(player), 8, 6);
+            if (!ctx.TryGetFacing(player, out var facing)) {
+                throw new InvalidOperationException("The world has no player to dance.");
+            }
+            TestSpin.Add(b, player, facing, 8, 6);
         }
     }
 }

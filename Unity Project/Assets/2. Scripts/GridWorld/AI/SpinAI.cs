@@ -28,7 +28,9 @@ namespace GridWorld {
                 return;
             }
 
-            var facing = ctx.GetFacing(self);
+            if (!ctx.TryGetFacing(self, out var facing)) {
+                return;
+            }
             int count = 0;
             foreach (var direction in AIDirections.all) {
                 if (direction != facing) {

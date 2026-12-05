@@ -2,9 +2,10 @@ using LPE;
 
 namespace GridWorld {
     public static class DefinitionFunctions {
-        public static EntityDefinitionSO GetDefinition<T>(this T ctx, EntityID id)
+        /// <summary>False once the entity has been despawned.</summary>
+        public static bool TryGetDefinition<T>(this T ctx, EntityID id, out EntityDefinitionSO definition)
                     where T : IWorldFunctionContext, IPerm_ReadEntityDefinitions {
-            return ctx.data.components.definition.Get(id);
+            return ctx.data.components.definition.TryGet(id, out definition);
         }
     }
 }

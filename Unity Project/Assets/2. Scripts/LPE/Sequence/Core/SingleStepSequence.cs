@@ -3,6 +3,10 @@
         Call();
     }
 
+    public void FastForward() {
+        Call();
+    }
+
     public bool Done() {
         return true;
     }

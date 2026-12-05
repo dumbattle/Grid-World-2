@@ -1128,6 +1128,43 @@ namespace GridWorld.Tests {
             Assert.AreEqual(DialogueBoxPosition.Bottom, box.position);
         }
 
+        // --- Fast forwarding ---
+
+        [Test]
+        public void Run_SpeakerRemovedDuringDialogue_SkipsItWithTheCancelChoice() {
+            test.SpawnPlayer(Vector2Int.zero, Direction4.right);
+            var npc = test.Spawn(new Vector2Int(1, 0), Direction4.left);
+            var dialogue = Choices(Dialogue("one"), 1, "Yes", "No");
+            int picked = -2;
+            test.RequestCutscene(new LambdaCutscene((ctx, b) => {
+                var request = b.PlayDialogue(dialogue, npc);
+                b.Extend((extendCtx, extended) => picked = request.choice);
+            }));
+            test.Tick(2);
+            Assert.IsTrue(ui.TryGetDialogue(out _));
+
+            test.RequestRemove(npc);
+            test.Tick();
+
+            Assert.AreEqual(1, picked);
+            Assert.IsFalse(ui.TryGetDialogue(out _));
+            Assert.AreEqual(0, test.world.runningCutscenes.Count);
+        }
+
+        [Test]
+        public void SkipDialogue_AlreadyFinishedByThePlayer_KeepsTheirChoice() {
+            var dialogue = Choices(Dialogue("one"), 1, "Yes", "No");
+            var request = new DialogueRequest(dialogue, null);
+            var ctx = test.world.GetContext<CutsceneContext>();
+            ctx.PostDialogue(request);
+            ui.FinishDialogue(0);
+
+            ctx.SkipDialogue(request);
+
+            Assert.AreEqual(0, request.choice);
+            Assert.IsFalse(ui.TryGetDialogue(out _));
+        }
+
         [Test]
         public void DefaultStyleSheet_Load_IsFound() {
             var sheet = Resources.Load<UnityEngine.UIElements.StyleSheet>(DialogueBoxBehaviour.DefaultStyleSheetPath);

@@ -14,14 +14,16 @@ namespace GridWorld {
             return ctx.data.entityIds.Exists(id);
         }
 
-        public static Vector2Int GetTile<T>(this T ctx, EntityID id)
+        /// <summary>False once the entity has been despawned.</summary>
+        public static bool TryGetTile<T>(this T ctx, EntityID id, out Vector2Int tile)
                     where T : IWorldFunctionContext, IPerm_ReadEntities {
-            return ctx.data.components.tile.Get(id);
+            return ctx.data.components.tile.TryGet(id, out tile);
         }
 
-        public static Direction4 GetFacing<T>(this T ctx, EntityID id)
+        /// <summary>False once the entity has been despawned.</summary>
+        public static bool TryGetFacing<T>(this T ctx, EntityID id, out Direction4 facing)
                     where T : IWorldFunctionContext, IPerm_ReadEntities {
-            return ctx.data.components.facing.Get(id);
+            return ctx.data.components.facing.TryGet(id, out facing);
         }
 
         public static bool HasStep<T>(this T ctx, EntityID id)
@@ -29,9 +31,15 @@ namespace GridWorld {
             return ctx.data.components.step.Has(id);
         }
 
-        public static StepState GetStepState<T>(this T ctx, EntityID id)
+        /// <summary>False once the entity has been despawned, or if it has no step component.</summary>
+        public static bool TryGetStepState<T>(this T ctx, EntityID id, out StepState state)
                     where T : IWorldFunctionContext, IPerm_ReadEntities {
-            return ctx.data.components.step.Get(id).state;
+            if (ctx.data.components.step.TryGet(id, out var step)) {
+                state = step.state;
+                return true;
+            }
+            state = StepState.Idle;
+            return false;
         }
 
         /// <summary>True while a cutscene holds the entity. Decision systems leave it alone.</summary>

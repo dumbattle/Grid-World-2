@@ -35,7 +35,7 @@ namespace GridWorld {
             if (done) {
                 return;
             }
-            if (!ctx.EntityExists(id)) {
+            if (!ctx.TryGetTile(id, out var tile) || !ctx.TryGetStepState(id, out var state)) {
                 Debug.LogWarning($"Grid World: cutscene '{cutsceneName}' skipped the rest of a walk, because {id} was despawned.");
                 done = true;
                 return;
@@ -44,20 +44,20 @@ namespace GridWorld {
             // A moving entity's tile is already its step's target, so this counts from there.
             if (!started) {
                 started = true;
-                destination = ctx.GetTile(id) + direction.ToVector2Int() * count;
+                destination = tile + direction.ToVector2Int() * count;
             }
 
-            if (ctx.GetStepState(id) == StepState.Moving) {
+            if (state == StepState.Moving) {
                 blockedTicks = 0;
                 return;
             }
-            if (ctx.GetTile(id) == destination) {
+            if (tile == destination) {
                 done = true;
                 return;
             }
 
             if (blockedTicks >= TimeoutTicks) {
-                TimeOut();
+                TimeOut(tile);
                 done = true;
                 return;
             }
@@ -67,14 +67,30 @@ namespace GridWorld {
             blockedTicks++;
         }
 
+        /// <summary>Teleports the entity to the walk's destination, facing the way it walked.</summary>
+        public void FastForward() {
+            if (done) {
+                return;
+            }
+            done = true;
+            if (!ctx.TryGetTile(id, out var tile)) {
+                return;
+            }
+            if (!started) {
+                destination = tile + direction.ToVector2Int() * count;
+            }
+            if (!ctx.Teleport(id, destination, out _, direction)) {
+                Debug.LogError($"Grid World: cutscene '{cutsceneName}' couldn't fast forward a walk for {id}: there's no free tile near {destination}.");
+            }
+        }
+
         public bool Done() {
             return done;
         }
 
         public void OnComplete() { }
 
-        void TimeOut() {
-            var from = ctx.GetTile(id);
+        void TimeOut(Vector2Int from) {
             if (ctx.Teleport(id, destination, out var landed)) {
                 Debug.LogWarning($"Grid World: cutscene '{cutsceneName}' walk for {id} was blocked at {from} for {TimeoutTicks} ticks, so it teleported to {landed}.");
             }

@@ -177,6 +177,9 @@ namespace Game {
                     AddSpinner(root, "TEST_a_spinner", villager, new Vector2Int(3, 10));
                     // Three tiles above the spawn: walk up two and press interact.
                     AddGreeter(root, "TEST_a_greeter", villager, new Vector2Int(spawnTile.x, spawnTile.y + 3));
+                    // Two tiles right of and below the spawn: stand left of it and press interact. Press
+                    // the despawn key while the screen is black to see the cutscene fast forward.
+                    AddFader(root, "TEST_a_fader", villager, new Vector2Int(spawnTile.x + 2, spawnTile.y - 2));
                     // The bottom row of the wall block: face it from below and press interact.
                     AddInteractTile(root, "TEST_a_dance_wall", new Vector2Int(8, 6), new Vector2Int(3, 1), new TestDanceCutscene());
                     // Three tiles left of the spawn: walk left two and press interact.
@@ -472,6 +475,13 @@ namespace Game {
             var interact = AddNpc(root, "TEST_Greeter", id, definition, tile).AddComponent<NpcInteractBehaviour>();
             var properties = new SerializedObject(interact);
             properties.FindProperty("cutscene").managedReferenceValue = new TestGreetCutscene(id);
+            properties.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void AddFader(Transform root, string id, EntityDefinitionSO definition, Vector2Int tile) {
+            var interact = AddNpc(root, "TEST_Fader", id, definition, tile).AddComponent<NpcInteractBehaviour>();
+            var properties = new SerializedObject(interact);
+            properties.FindProperty("cutscene").managedReferenceValue = new TestFadeCutscene(id);
             properties.ApplyModifiedPropertiesWithoutUndo();
         }
 

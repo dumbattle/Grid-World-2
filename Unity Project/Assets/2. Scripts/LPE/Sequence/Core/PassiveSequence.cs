@@ -18,6 +18,15 @@ public abstract class PassiveSequence : ISequence {
         PostPassive();
     }
 
+    /// <summary>
+    /// Runs PrePassive() and PostPassive() once, around fast forwarding the inner sequence
+    /// </summary>
+    public virtual void FastForward() {
+        PrePassive();
+        inner.FastForward();
+        PostPassive();
+    }
+
     public virtual bool Done() {
         return inner.Done();
     }

@@ -31,7 +31,8 @@ Settled design is in [architecture.md](../.claude/rules/architecture.md).
 
 Settled in the rules, but not in the code after the first slice.
 
-- **Feature lifecycle:** features load and unload with their areas, parents, generated feature IDs, unload requests, unload holds, cancelling cutscenes whose entity is removed, the despawn phase, and moving validation to the bake. Today every feature registers once at startup. Cancelling a running cutscene can stay in `GridWorld`: stop advancing its sequence, call `OnComplete`, and release its locks, fade, and any posted dialogue.
+- **Feature lifecycle:** features load and unload with their areas, unload holds, and moving validation to the bake. Parents, generated feature IDs, unload requests, the despawn phase, and fast forwarding cutscenes whose entity is removed are built. Today every feature still registers once at startup. See the [plan](plans/feature-lifecycle.md).
+- **Cutscenes:** skippable cutscenes, using the same fast forward as removals.
 - **Features:** `returnToRoute`, `Walk(id, tile)`, props, ledges, pathfinding, saving, and game extension.
 - **Authoring:** an Inspector button on `PatrolAIBehaviour` that changes where the NPC starts in its cycle, by rotating the points and moving the NPC onto the new first point.
 - **Hooks:** `failedMoves`.

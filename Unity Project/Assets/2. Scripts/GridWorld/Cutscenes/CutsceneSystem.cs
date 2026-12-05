@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace GridWorld {
     /// <summary>
-    /// Runs in the cutscene phase. Ends running cutscenes that lock a removed entity, builds and
+    /// Runs in the cutscene phase. Fast forwards and ends running cutscenes that lock a removed entity, builds and
     /// starts queued cutscenes in order, dropping any whose entities are already locked, then
     /// advances every running cutscene once and releases the ones that finish. A cutscene that
     /// throws is stopped and released, so it can't break every tick after it.
@@ -17,14 +17,16 @@ namespace GridWorld {
             var stepCtx = ctx.GetStepContext();
             var buildCtx = ctx.GetBuildContext();
 
-            // An entity's owner controls its lifetime, and a lock only its behaviour, so a removal
-            // ends the cutscenes that lock it rather than waiting for them. Checking existence
-            // catches every way an entity is removed, and IDs are never reused.
+            // A feature's parent controls an entity's lifetime, and a lock only its behaviour, so a
+            // removal ends the cutscenes that lock it rather than waiting for them. They fast forward
+            // to their end, so the world is left as they'd leave it, such as the screen faded back in.
+            // Checking existence catches every way an entity is removed, and IDs are never reused.
             int running = 0;
             while (running < ctx.GetRunningCutsceneCount()) {
                 var cutscene = ctx.GetRunningCutscene(running);
                 if (TryFindRemovedEntity(ctx, cutscene, out var removed)) {
-                    Debug.Log($"Grid World: cutscene '{cutscene.name}' ended, because {removed} was removed.");
+                    Debug.Log($"Grid World: cutscene '{cutscene.name}' fast forwarded to its end, because {removed} was removed.");
+                    FastForward(cutscene);
                     Complete(cutscene);
                     ctx.EndCutsceneAt(running);
                 }
@@ -105,6 +107,16 @@ namespace GridWorld {
                 Complete(cutscene);
             }
             return over;
+        }
+
+        // Every running cutscene has advanced at least once and isn't done, so it can fast forward.
+        static void FastForward(RunningCutscene cutscene) {
+            try {
+                cutscene.root.FastForward();
+            }
+            catch (Exception e) {
+                Debug.LogError($"Grid World: cutscene '{cutscene.name}' stopped fast forwarding after an error. {e}");
+            }
         }
 
         static void Complete(RunningCutscene cutscene) {

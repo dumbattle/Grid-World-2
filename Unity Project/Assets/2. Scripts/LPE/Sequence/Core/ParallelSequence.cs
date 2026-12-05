@@ -40,6 +40,17 @@ public class ParallelSequence : ISequence {
 
     }
 
+    public void FastForward() {
+        for (int i = 0; i < entries.Count; i++) {
+            Entry e = entries[i];
+            if (!e.done) {
+                e.seq.FastForward();
+            }
+            e.done = e.seq.Done();
+            entries[i] = e;
+        }
+    }
+
     public bool Done() {
         foreach (var e in entries) {
             if (!e.done) {

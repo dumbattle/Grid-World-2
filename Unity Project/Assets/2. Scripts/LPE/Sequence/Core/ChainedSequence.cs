@@ -74,6 +74,14 @@ public class SequenceQueue : ISequence {
         return currentSeq >= _entries.Count;
     }
 
+    public void FastForward() {
+        // the current entry is never done, it would have been moved past
+        while (!Done()) {
+            _entries[currentSeq].seq.FastForward();
+            currentSeq++;
+        }
+    }
+
     public void OnComplete() {
         foreach (var e in _entries) {
             e.seq.OnComplete();

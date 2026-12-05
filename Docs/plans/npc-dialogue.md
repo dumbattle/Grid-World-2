@@ -19,7 +19,7 @@ The milestone's planned work is done. Pick the next milestone from the list belo
 - pauses at punctuation, and a reveal speed per page or dialogue, once a game needs them
 - choices that wrap from the last to the first, a starting choice other than the first, and holding up or down to repeat, once a game needs them
 - removing interactions, once something needs it, such as a picked-up hidden item
-- `AddAI` and `SetFeatureId` still throw on a duplicate. Consider try-adds, as the interaction adds now do
+- `AddAI` still throws on a duplicate. Consider a try-add, as the interaction adds now do
 
 ## Noted in LPE, not changed
 

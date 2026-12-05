@@ -33,13 +33,14 @@ namespace GridWorld.Tests {
         }
 
         [Test]
-        public void GetBlendedPosition_Walking_FollowsTheStep() {
+        public void TryGetBlendedPosition_Walking_FollowsTheStep() {
             var id = test.Spawn(Vector2Int.zero, Direction4.right);
             test.Request(id, Direction4.right);
             test.Tick(8);
 
             // 8 of 16 ticks done, so the last two ticks were at 7/16 and 8/16.
-            Assert.AreEqual(7.5f / 16f, render.GetBlendedPosition(id, 0.5f).x, 1e-4f);
+            Assert.IsTrue(render.TryGetBlendedPosition(id, 0.5f, out var position));
+            Assert.AreEqual(7.5f / 16f, position.x, 1e-4f);
         }
 
         [Test]

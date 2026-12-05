@@ -82,13 +82,14 @@ namespace GridWorld {
                 var id = pair.Key;
 
                 // Only idle entities and those that just finished a step can move.
-                if (!ctx.HasStep(id) || ctx.GetStepState(id) == StepState.Moving) {
+                if (!ctx.TryGetStepState(id, out var state) || state == StepState.Moving
+                        || !ctx.TryGetTile(id, out var tile)) {
                     continue;
                 }
 
                 staged.Add(new StagedMove {
                     id = id,
-                    tile = ctx.GetTile(id),
+                    tile = tile,
                     isPlayer = id == player,
                     request = pair.Value,
                 });
@@ -109,7 +110,9 @@ namespace GridWorld {
                 return;
             }
 
-            var definition = ctx.GetDefinition(move.id);
+            if (!ctx.TryGetDefinition(move.id, out var definition)) {
+                return;
+            }
             int duration = move.request.run ? definition.runTicks : definition.walkTicks;
 
             ctx.BeginStep(move.id, target, duration);

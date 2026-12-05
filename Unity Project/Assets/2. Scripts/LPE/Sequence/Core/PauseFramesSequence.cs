@@ -15,6 +15,10 @@ public class PauseFramesSequence : ISequence {
         remaining--;
     }
 
+    public void FastForward() {
+        remaining = 0;
+    }
+
     public bool Done() {
         return remaining <= 0;
     }

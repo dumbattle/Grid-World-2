@@ -93,6 +93,7 @@ The goal is a base that other games can be built on, so these rules favor a clea
 - When an area's scene loads, pooled sprites are created for the entities currently in it, wherever they've walked to.
 - `EntityID` is a runtime handle. It's never reused and never saved, and an entity gets a new one each time its area loads. Saves and cutscenes refer to baked entities by their typed feature ID.
 - Anything kept past one tick refers to an entity by ID and looks it up with `TryGet` each time, never assuming it still exists. Because IDs are never reused, a stale ID resolves to nothing, never to another entity.
+- So a query keyed by an entity or feature ID is a `TryGet` that returns false once it's gone, such as `TryGetTile`. Queries that can't fail stay plain: global state, tile data by coordinate, and yes/no checks that already answer false for a gone entity, such as `IsLocked`. A game's own queries follow the same rule.
 
 ### Feature IDs
 
@@ -233,8 +234,8 @@ Each tick: Despawn → Spawn → Cutscene → Decision → Movement, then UI and
 
 - Cutscenes don't hold unloads by default, so a background cutscene that runs forever doesn't keep areas loaded.
 - A cutscene that needs its areas kept, such as a door, asks with `b.HoldUnloads()`. The cutscene system releases the hold when the cutscene ends. Holds are a count on `WorldInstance`, and automatic unloads wait while it's above zero. Removal requests still resolve during a hold.
-- Removing an entity, by unload or by request, ends every cutscene that locks it and releases their locks, so no cutscene runs on an actor that's gone. A feature's parent controls its lifetime, and a lock controls only behaviour, so a removal never waits for a cutscene. The cutscene system checks each running cutscene's locked entities at the start of its run.
-- A cutscene can remove an entity it locks, such as an NPC that walks off and vanishes, and carry on. Only the other cutscenes that lock it end.
+- Removing an entity, by unload or by request, fast forwards every cutscene that locks it to its end, then ends it and releases its locks. A feature's parent controls its lifetime, and a lock controls only behaviour, so a removal never waits for a cutscene. Fast forwarding leaves the world as the cutscene would, such as the screen faded back in. The cutscene system checks each running cutscene's locked entities at the start of its run.
+- A cutscene can remove an entity it locks, such as an NPC that walks off and vanishes, and carry on playing normally. Only the other cutscenes that lock it fast forward.
 
 ## Saving
 
@@ -309,7 +310,8 @@ Not designed yet, beyond the shape features take:
 - There's no cutscene catalogue or string IDs. Baked content, such as NPC add-ons, triggers, and props, holds its `ICutscene` with `[SerializeReference]`, so the class can live in the game's assembly. A record whose class is missing is an error naming the area, caught by the validation test and again when the area loads.
 - Common cutscenes, such as door transitions and ledge hops, belong to their own systems, which create their `ICutscene` directly. Simple NPC talk and signs belong to a talk system, which plays the text in an NPC's `dialogue` component or on a prop.
 - `CutsceneBuilder` is a thin layer over LPE sequences, with linear and parallel blocks. Instant steps run with no gap between them. A game adds steps as extension methods, or passes any `ISequence`.
-- `b.Extend(...)` runs a function when the steps before it finish, and that function adds more steps using up-to-date state. Decisions are plain `if`s, not `BranchSequence`.
+- `b.Extend(...)` runs a function when the steps before it finish, and that function adds more steps using up-to-date state. Decisions are plain `if`s, not `BranchSequence`. Its reads are `TryGet`s, so it handles an entity that's been removed.
+- A cutscene can be fast forwarded to its end within one tick, through LPE's `ISequence.FastForward()`. Every step reaches its end state at once: a walk teleports to its destination, a fade jumps to its target, and a dialogue is skipped with its cancel choice. A step that waits on something outside the tick overrides `FastForward` to skip the wait. An `Extend` that keeps adding another `Extend` stops at a fixed depth with an error, so an endless cutscene can't hang. Removals use it today, and skippable cutscenes can use it later.
 - The builder records the entities its steps act on, and the camera if used, and `b.Lock(id)` adds others up front. If any is already locked, the cutscene is dropped. Otherwise the cutscene system locks them, advances the cutscene once per tick from `WorldInstance`'s active list, and releases them when it finishes. An extender acting on an unlocked entity is an error naming the cutscene.
 - `PlayDialogue` posts a request to state on `WorldInstance`. The text box reads it outside the phases and reports back when it's done.
 - Player-facing text lives in `DialogueSO` assets, and speaker names in `SpeakerSO` assets, never in code. Only the text box reads lines and names from them, so a game can add localization in one place. The framework has no localization system.

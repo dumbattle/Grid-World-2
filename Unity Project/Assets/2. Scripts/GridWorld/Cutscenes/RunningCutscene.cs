@@ -18,6 +18,8 @@ namespace GridWorld {
         internal readonly List<EntityID> entities = new List<EntityID>();
         // Entities it asked to remove. Their removal doesn't end it, though they stay locked until then.
         internal readonly List<EntityID> removing = new List<EntityID>();
+        // How many Extends are fast forwarding inside each other, so one that keeps extending stops.
+        internal int fastForwardDepth;
 
         public RunningCutscene(ICutscene cutscene) {
             this.cutscene = cutscene;

@@ -54,7 +54,7 @@ The NPC and its profile draw gizmos: a cyan square with a facing line, the wande
 
 ## Startup
 
-The root registers `NpcFeatureType`. For each record it checks the NPC's own placement, calls `Validate(ctx, area, npc)` on each add-on, spawns the entity at the world tile, then calls `Register(ctx, area, id)` on each add-on, in order. The checks run before the spawn, so a failed one leaves nothing half registered. Messages name the area, the NPC's ID if it has one, and its area-local tile.
+The root registers `NpcFeatureType`. For each record it checks the NPC's own placement, calls `Validate(ctx, area, npc)` on each add-on, spawns the entity at the world tile as a feature under the area's `LoadedArea`, then calls `Register(ctx, area, id)` on each add-on, in order. The checks run before the spawn, so a failed one leaves nothing half registered. Messages name the area, the NPC's ID if it has one, and its area-local tile.
 
 | Problem | Result |
 |---|---|
@@ -85,7 +85,9 @@ Randomness comes from `WorldInstance.random`, a `System.Random` seeded at startu
 
 ### Feature IDs at runtime
 
-An NPC with an ID gets it through `SetFeatureId` at startup, so a cutscene can find it with `TryGetEntity(featureId, out id)`, under QueryEntities, ignoring case. A despawn removes the ID, and an NPC without one can't be found this way.
+Each NPC is a `LoadedEntity` feature under its area's `LoadedArea`, spawned with its typed ID, or a generated one such as `TEST_a#4` if it has none. A cutscene finds an NPC by its typed ID with `TryGetEntity(featureId, out id)`, under QueryEntities, ignoring case. Once the NPC is removed, `TryGetEntity` returns false.
+
+`RequestUnloadFeature(featureId)` or `RequestRemoveEntity(id)` removes an NPC in the next tick's despawn phase. See [Features and unloading](world-and-areas.md#features-and-unloading).
 
 ## Adding an AI profile
 
@@ -97,7 +99,7 @@ Other add-ons, such as the Interact add-on (`NpcInteractBehaviour`, described in
 
 ## Spawn zones
 
-A spawn zone keeps up to a set number of mobs alive inside a rectangle while its area is active. Mobs are spawned at runtime, not baked, and anything holding DespawnEntities can remove them with `Despawn`. A zone never despawns its own mobs: when its area goes inactive it stops spawning, and its mobs stay where they are, without sprites.
+A spawn zone keeps up to a set number of mobs alive inside a rectangle while its area is active. Mobs are spawned at runtime, not baked. A zone is a feature under its area, and the parent of its mobs, so removing a mob with `RequestRemoveEntity` goes through the zone. When its area goes inactive, a zone stops spawning, and its mobs stay where they are, without sprites.
 
 ### Placing a zone
 
@@ -117,13 +119,14 @@ A spawn zone keeps up to a set number of mobs alive inside a rectangle while its
 
 ### Runtime
 
-The bake writes a `SpawnZoneData` record. At startup, `SpawnZoneFeatureType<SpawnZoneData>` checks it and calls its `CreateZone(area)`, which builds a `SpawnZone` with its region in world tiles. Zones live in `WorldInstance.spawnZones`.
+The bake writes a `SpawnZoneData` record. At startup, `SpawnZoneFeatureType<SpawnZoneData>` checks it and calls its `CreateZone(area)`, which builds a `SpawnZone` with its region in world tiles. It adds the zone as a feature under its area, with its typed ID or a generated one, then to `WorldInstance.spawnZones`.
 
-`SpawnSystem` runs first in each tick, in its own spawn phase, and calls `Tick` on each zone in order with a `SpawnContext`. A zone's tick:
+Each mob is a `LoadedEntity` feature under its zone, with a generated ID that starts with the zone's ID, such as `TEST_b_slime_zone#7`. When a mob is unloaded, the zone despawns it, drops it from its list, and calls `OnRemoved`, which restarts the delay. Unloading the zone unloads its mobs first, then removes it from `spawnZones`.
 
-1. Forgets mobs that no longer exist, whatever removed them, and restarts the delay for each.
-2. Stops if the zone is inactive. By default that's when the area holding the region's corner is inactive, so the delay doesn't count down while you're away.
-3. Counts the delay down, and once it reaches 0 with fewer than **Max Count** mobs, spawns one and restarts the delay.
+`SpawnSystem` runs in the spawn phase, after the despawn phase, and calls `Tick` on each zone in order with a `SpawnContext`. A zone's tick:
+
+1. Stops if the zone is inactive. By default that's when the area holding the region's corner is inactive, so the delay doesn't count down while you're away.
+2. Counts the delay down, and once it reaches 0 with fewer than **Max Count** mobs, spawns one and restarts the delay.
 
 Zones start empty, so a zone with a 180-tick delay fills one mob every 3 seconds. A spawn picks a random tile in the region with no entity on it that can be entered from some direction, preferring tiles outside the view so mobs don't appear on screen. If every free tile is in view, it uses one anyway, and if none is free it tries again next tick. Each mob gets a random facing and its own new AI. Randomness comes from `WorldInstance.random`, so the same seed gives the same spawns.
 

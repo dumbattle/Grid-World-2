@@ -15,19 +15,19 @@ namespace GridWorld {
         }
 
         public void Build(CutsceneBuildContext ctx, CutsceneBuilder b) {
-            if (!ctx.EntityExists(npc)) {
+            if (!ctx.TryGetTile(npc, out var npcTile)) {
                 throw new InvalidOperationException($"{npc} doesn't exist.");
             }
             if (!ctx.TryGetEntityDialogue(npc, out var dialogue)) {
                 throw new InvalidOperationException($"{npc} has no dialogue.");
             }
             var player = ctx.GetPlayer();
-            if (!player.IsValid()) {
+            if (!ctx.TryGetTile(player, out var playerTile) || !ctx.TryGetFacing(player, out var playerFacing)) {
                 throw new InvalidOperationException("The world has no player to talk to.");
             }
 
             // Null if they aren't side by side, such as when the NPC was reached across a counter.
-            var toPlayer = Direction4.FromVector2Int(ctx.GetTile(player) - ctx.GetTile(npc)) ?? ctx.GetFacing(player).Reverse();
+            var toPlayer = Direction4.FromVector2Int(playerTile - npcTile) ?? playerFacing.Reverse();
             b.Face(npc, toPlayer);
             b.PlayDialogue(dialogue, npc);
         }

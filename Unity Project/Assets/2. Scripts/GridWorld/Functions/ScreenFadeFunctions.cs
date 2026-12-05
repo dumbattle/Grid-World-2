@@ -8,6 +8,17 @@ namespace GridWorld {
             fade.reached = false;
         }
 
+        /// <summary>
+        /// Sets <paramref name="target"/> as already reached, for fast forwarding. The fade UI jumps
+        /// there instead of fading.
+        /// </summary>
+        public static void SnapFadeTarget<T>(this T ctx, ScreenFadeTarget target)
+                    where T : IWorldFunctionContext, IPerm_PlayFade {
+            var fade = ctx.data.screenFade;
+            fade.target = target;
+            fade.reached = true;
+        }
+
         public static bool IsFadeReached<T>(this T ctx)
                     where T : IWorldFunctionContext, IPerm_PlayFade {
             return ctx.data.screenFade.reached;

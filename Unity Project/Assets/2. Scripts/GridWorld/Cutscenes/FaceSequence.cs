@@ -24,16 +24,31 @@ namespace GridWorld {
             if (done) {
                 return;
             }
-            if (!ctx.EntityExists(id)) {
+            if (!ctx.TryGetStepState(id, out var state)) {
                 Debug.LogWarning($"Grid World: cutscene '{cutsceneName}' skipped a turn, because {id} was despawned.");
                 done = true;
                 return;
             }
-            if (ctx.GetStepState(id) == StepState.Moving) {
+            if (state == StepState.Moving) {
                 return;
             }
             ctx.RequestMove(id, direction, turnOnly: true);
             done = true;
+        }
+
+        /// <summary>
+        /// Turns the entity at once. An entity partway through a step finishes it at once too, since
+        /// a turn request would be dropped until the step ends.
+        /// </summary>
+        public void FastForward() {
+            if (done) {
+                return;
+            }
+            done = true;
+            // Its tile is already its step's target, so this lands where the step would have.
+            if (ctx.TryGetTile(id, out var tile)) {
+                ctx.Teleport(id, tile, out _, direction);
+            }
         }
 
         public bool Done() {

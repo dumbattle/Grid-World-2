@@ -29,6 +29,16 @@ namespace GridWorld {
             }
         }
 
+        // Never shown, or closed at once if it is.
+        public void FastForward() {
+            if (done) {
+                return;
+            }
+            ctx.SkipDialogue(request);
+            posted = true;
+            done = true;
+        }
+
         public bool Done() {
             return done;
         }

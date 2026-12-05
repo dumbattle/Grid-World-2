@@ -15,7 +15,7 @@ namespace GridWorld {
         /// <summary>
         /// Whether either end of the entity's current step is in an active area. For an idle entity,
         /// that's its own tile. Checking both ends keeps a sprite visible for the whole of a step
-        /// across the edge of an active area.
+        /// across the edge of an active area. False once the entity has been despawned.
         /// </summary>
         public static bool IsEntityInActiveArea<T>(this T ctx, EntityID id)
                     where T : IWorldFunctionContext, IPerm_Rendering {
@@ -24,7 +24,7 @@ namespace GridWorld {
             if (components.step.TryGet(id, out var step)) {
                 return IsActiveTile(areas, step.from) || IsActiveTile(areas, step.to);
             }
-            return IsActiveTile(areas, components.tile.Get(id));
+            return components.tile.TryGet(id, out var tile) && IsActiveTile(areas, tile);
         }
 
         static bool IsActiveTile(WorldAreas areas, Vector2Int tile) {
@@ -32,27 +32,41 @@ namespace GridWorld {
             return index >= 0 && areas.IsActive(index);
         }
 
-        /// <summary>The entity's current step, or an idle step on its tile if it has none.</summary>
-        public static Step GetStep<T>(this T ctx, EntityID id)
+        /// <summary>
+        /// The entity's current step, or an idle step on its tile if it has none. False once the
+        /// entity has been despawned.
+        /// </summary>
+        public static bool TryGetStep<T>(this T ctx, EntityID id, out Step step)
                     where T : IWorldFunctionContext, IPerm_ReadEntities {
             var components = ctx.data.components;
-            if (components.step.TryGet(id, out var step)) {
-                return step;
+            if (components.step.TryGet(id, out step)) {
+                return true;
             }
-            return Step.Idle(components.tile.Get(id));
+            if (components.tile.TryGet(id, out var tile)) {
+                step = Step.Idle(tile);
+                return true;
+            }
+            return false;
         }
 
         /// <summary>
         /// The entity's position in tiles, blended between the last two ticks. The tile's lower-left
-        /// corner is at its coordinate, so add half a tile for its centre.
+        /// corner is at its coordinate, so add half a tile for its centre. False once the entity has
+        /// been despawned.
         /// </summary>
-        public static Vector2 GetBlendedPosition<T>(this T ctx, EntityID id, float alpha)
+        public static bool TryGetBlendedPosition<T>(this T ctx, EntityID id, float alpha, out Vector2 position)
                     where T : IWorldFunctionContext, IPerm_Rendering {
             var components = ctx.data.components;
             if (components.step.TryGet(id, out var step)) {
-                return step.BlendedPosition(alpha);
+                position = step.BlendedPosition(alpha);
+                return true;
             }
-            return components.tile.Get(id);
+            if (components.tile.TryGet(id, out var tile)) {
+                position = tile;
+                return true;
+            }
+            position = default;
+            return false;
         }
     }
 }

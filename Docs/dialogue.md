@@ -51,10 +51,13 @@ The step runs a `PlayDialogueSequence`:
 
 When a cutscene ends, `EndCutsceneAt` also clears any dialogue it posted and didn't clear. A cutscene that throws while its dialogue shows can't leave the box open.
 
+A [fast forwarded](cutscenes.md#fast-forwarding) dialogue step never shows its dialogue, or closes it at once if it's showing. `SkipDialogue` finishes the request with the dialogue's cancel choice, or -1 if it has none, so a later `Extend` that branches on `choice` takes the cancel branch. A choice the player already made stays.
+
 | Function | Permission | What it does |
 |---|---|---|
 | `PostDialogue(request)` | PlayDialogue | Posts a request. Throws if one is already posted |
 | `ClearDialogue(request)` | PlayDialogue | Clears it, if it's still the one posted |
+| `SkipDialogue(request)` | PlayDialogue | Finishes it with the cancel choice, unless the player already finished it, and clears it if it's posted |
 | `TryGetDialogue(out request)` | DialogueUI | The posted request, including one that's finished but not yet cleared |
 | `FinishDialogue(choice = -1)` | DialogueUI | Marks the posted request finished, with the picked choice. Throws on a choice the dialogue doesn't have |
 | `AddDialogue(id, dialogue)` | SpawnEntities | Gives an entity its `dialogue` component. Throws on a null dialogue, a missing entity, or a second one |

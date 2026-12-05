@@ -88,7 +88,8 @@ namespace GridWorld.Tests {
             var a = test.Spawn(Vector2Int.zero, Direction4.right);
             var builtFrom = new System.Collections.Generic.List<Vector2Int>();
             var cutscene = Play((ctx, builder) => {
-                builtFrom.Add(ctx.GetTile(a));
+                ctx.TryGetTile(a, out var tile);
+                builtFrom.Add(tile);
                 builder.Walk(a, Direction4.right, 1);
             });
             test.Tick(17);
@@ -255,7 +256,7 @@ namespace GridWorld.Tests {
             Play((ctx, builder) => {
                 builder.Walk(a, Direction4.right, 2);
                 builder.Extend((now, e) => {
-                    seen = now.GetTile(a);
+                    now.TryGetTile(a, out seen);
                     e.Face(a, Direction4.down);
                 });
             });
@@ -322,7 +323,7 @@ namespace GridWorld.Tests {
         // --- Removing entities ---
 
         [Test]
-        public void Run_LockedEntityRemovedByRequest_EndsTheCutsceneAndUnlocksTheRest() {
+        public void Run_LockedEntityRemovedByRequest_FastForwardsTheCutsceneAndUnlocksTheRest() {
             var a = test.Spawn(Vector2Int.zero, Direction4.right);
             var other = test.Spawn(new Vector2Int(0, 2), Direction4.right);
             Play((ctx, builder) => {
@@ -332,17 +333,17 @@ namespace GridWorld.Tests {
             test.Tick(5);
 
             test.RequestRemove(a);
-            LogAssert.Expect(LogType.Log, new Regex($"'{Name}' ended, because .* was removed"));
+            LogAssert.Expect(LogType.Log, new Regex($"'{Name}' fast forwarded to its end, because .* was removed"));
             test.Tick();
 
             Assert.IsFalse(test.Exists(a));
-            Assert.AreEqual(Direction4.right, test.FacingOf(other));
+            Assert.AreEqual(Direction4.up, test.FacingOf(other));
             Assert.AreEqual(0, test.world.runningCutscenes.Count);
             Assert.IsFalse(test.IsLocked(other));
         }
 
         [Test]
-        public void Run_LockedEntityDespawnedBetweenTicks_EndsTheCutscene() {
+        public void Run_LockedEntityDespawnedBetweenTicks_FastForwardsTheCutscene() {
             var a = test.Spawn(Vector2Int.zero, Direction4.right);
             var other = test.Spawn(new Vector2Int(0, 2), Direction4.right);
             Play((ctx, builder) => {
@@ -354,9 +355,77 @@ namespace GridWorld.Tests {
             test.Despawn(a);
             test.Tick();
 
-            Assert.AreEqual(Direction4.right, test.FacingOf(other));
+            Assert.AreEqual(Direction4.up, test.FacingOf(other));
             Assert.AreEqual(0, test.world.runningCutscenes.Count);
             Assert.IsFalse(test.IsLocked(other));
+        }
+
+        [Test]
+        public void Run_LockedEntityRemoved_AnotherEntitysWalkEndsAtItsDestination() {
+            var a = test.Spawn(Vector2Int.zero, Direction4.right);
+            var other = test.Spawn(new Vector2Int(0, 2), Direction4.right);
+            Play((ctx, builder) => {
+                builder.Walk(a, Direction4.right, 3);
+                builder.Walk(other, Direction4.up, 2);
+            });
+            test.Tick(5);
+
+            test.RequestRemove(a);
+            test.Tick();
+
+            Assert.AreEqual(new Vector2Int(0, 4), test.TileOf(other));
+            Assert.AreEqual(Direction4.up, test.FacingOf(other));
+            Assert.AreEqual(StepState.Idle, test.StepOf(other).state);
+            Assert.AreEqual(0, test.world.runningCutscenes.Count);
+        }
+
+        [Test]
+        public void Run_LockedEntityRemoved_EndlessExtendStopsWithAnError() {
+            var a = test.Spawn(Vector2Int.zero, Direction4.right);
+            var other = test.Spawn(new Vector2Int(0, 2), Direction4.right);
+            int loops = 0;
+            void Loop(CutsceneBuilder builder) {
+                builder.Do(() => loops++);
+                builder.Wait(1);
+                builder.Extend((ctx, next) => Loop(next));
+            }
+            Play((ctx, builder) => {
+                builder.Lock(other);
+                builder.Walk(a, Direction4.right, 3);
+                Loop(builder);
+            });
+            test.Tick(5);
+
+            test.RequestRemove(a);
+            LogAssert.Expect(LogType.Error, new Regex($"'{Name}' kept extending past {ExtendSequence.MaxFastForwardDepth} levels"));
+            test.Tick();
+
+            Assert.AreEqual(ExtendSequence.MaxFastForwardDepth + 1, loops);
+            Assert.AreEqual(0, test.world.runningCutscenes.Count);
+            Assert.IsFalse(test.IsLocked(other));
+        }
+
+        [Test]
+        public void Run_LockedEntityRemoved_ExtendReadsItAsGoneAndCarriesOn() {
+            var a = test.Spawn(Vector2Int.zero, Direction4.right);
+            var other = test.Spawn(new Vector2Int(0, 2), Direction4.right);
+            bool sawA = true;
+            Play((ctx, builder) => {
+                builder.Lock(other);
+                builder.Walk(a, Direction4.right, 3);
+                builder.Extend((now, e) => {
+                    sawA = now.TryGetTile(a, out _);
+                    e.Face(other, Direction4.up);
+                });
+            });
+            test.Tick(5);
+
+            test.RequestRemove(a);
+            test.Tick();
+
+            Assert.IsFalse(sawA);
+            Assert.AreEqual(Direction4.up, test.FacingOf(other));
+            Assert.AreEqual(0, test.world.runningCutscenes.Count);
         }
 
         [Test]

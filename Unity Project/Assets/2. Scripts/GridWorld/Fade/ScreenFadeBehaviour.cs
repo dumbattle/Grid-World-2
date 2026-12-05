@@ -40,7 +40,9 @@ namespace GridWorld {
             float goal = toBlack ? 1f : 0f;
 
             if (toBlack || scenesReady) {
-                level = Mathf.MoveTowards(level, goal, ticks / (float)fadeTicks);
+                // A target already reached that the screen doesn't show was snapped by fast forwarding.
+                bool snapped = !ctx.IsFadePending() && level != goal;
+                level = snapped ? goal : Mathf.MoveTowards(level, goal, ticks / (float)fadeTicks);
             }
             if (ctx.IsFadePending() && level == goal) {
                 ctx.MarkFadeReached();

@@ -54,8 +54,11 @@ namespace GridWorld {
 
         public void Render(RenderContext ctx, float alpha) {
             foreach (var pair in id2sprite) {
-                var position = ctx.GetBlendedPosition(pair.Key, alpha) + tileFoot;
-                pair.Value.renderer.transform.position = new Vector3(position.x, position.y, 0);
+                // An entity despawned since the last tick keeps its sprite until the next one hides it.
+                if (ctx.TryGetBlendedPosition(pair.Key, alpha, out var blended)) {
+                    var position = blended + tileFoot;
+                    pair.Value.renderer.transform.position = new Vector3(position.x, position.y, 0);
+                }
             }
         }
 
@@ -83,9 +86,11 @@ namespace GridWorld {
         }
 
         void Animate(RenderContext ctx, EntityID id, EntitySprite sprite) {
-            var definition = ctx.GetDefinition(id);
-            var facing = ctx.GetFacing(id);
-            var step = ctx.GetStep(id);
+            if (!ctx.TryGetDefinition(id, out var definition)
+                    || !ctx.TryGetFacing(id, out var facing)
+                    || !ctx.TryGetStep(id, out var step)) {
+                return;
+            }
             var state = EntityAnimationRules.ChooseState(step);
             var clip = EntityAnimationRules.ChooseClip(definition.animation, state, facing);
 
