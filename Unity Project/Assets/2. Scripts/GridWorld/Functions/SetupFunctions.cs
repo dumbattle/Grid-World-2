@@ -19,12 +19,22 @@ namespace GridWorld {
             ctx.data.player = id;
         }
 
+        /// <summary>Starts ticking the zone. Add it as a feature first, since its mobs' IDs start with its own.</summary>
         public static void AddSpawnZone<T>(this T ctx, SpawnZone zone)
                     where T : IWorldFunctionContext, IPerm_InitializeWorld {
             if (zone == null) {
                 throw new ArgumentNullException(nameof(zone));
             }
+            if (!zone.isLoaded) {
+                throw new InvalidOperationException("Add a spawn zone as a feature before adding it to the world.");
+            }
             ctx.data.spawnZones.Add(zone);
+        }
+
+        /// <summary>Stops ticking the zone. Only the zone calls this, as it unloads.</summary>
+        public static void RemoveSpawnZone<T>(this T ctx, SpawnZone zone)
+                    where T : IWorldFunctionContext, IPerm_UnloadFeatures {
+            ctx.data.spawnZones.Remove(zone);
         }
 
         public static void SeedRandom<T>(this T ctx, int seed)

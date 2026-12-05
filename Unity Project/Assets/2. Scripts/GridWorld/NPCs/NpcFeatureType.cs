@@ -9,7 +9,7 @@ namespace GridWorld {
     /// stepped onto are warnings.
     /// </summary>
     public class NpcFeatureType : WorldFeatureType<NpcData> {
-        protected override void Register(WorldSetupContext ctx, AreaDataSO area, NpcData data) {
+        protected override void Register(WorldSetupContext ctx, LoadedArea parent, AreaDataSO area, NpcData data) {
             var npc = Describe(area, data);
             if (data.definition == null) {
                 throw new InvalidOperationException($"{npc} has no entity definition.");
@@ -22,10 +22,8 @@ namespace GridWorld {
 
             CheckPlacement(ctx, area, data, npc);
 
-            var id = ctx.SpawnEntity(data.definition, area.ToWorldTile(data.tile), facing);
-            if (data.id.Length > 0) {
-                ctx.SetFeatureId(id, data.id);
-            }
+            var feature = ctx.SpawnEntity(parent, data.typedId, data.definition, area.ToWorldTile(data.tile), facing);
+            var id = feature.entity;
 
             for (int i = 0; i < data.addons.Count; i++) {
                 data.addons[i].Register(ctx, area, id);

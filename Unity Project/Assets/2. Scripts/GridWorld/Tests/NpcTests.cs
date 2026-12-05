@@ -94,6 +94,38 @@ namespace GridWorld.Tests {
             properties.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        class RequestUnloadContext : WorldFunctionContext
+                                   , IPerm_RequestUnloads { }
+
+        [Test]
+        public void Load_NpcWithoutId_GetsAGeneratedIdUnderItsArea() {
+            var record = new NpcData(definition, new Vector2Int(1, 2), Direction4.Enum.left, null);
+            var area = assets.Area("meadow", new RectInt(0, 0, 4, 4), Vector2Int.zero, TileBits.EnterAll, record);
+
+            var world = Load(area);
+
+            var id = world.occupancy.Get(new Vector2Int(1, 2));
+            var featureId = world.components.featureId.Get(id);
+            StringAssert.StartsWith("meadow#", featureId);
+            var feature = world.featureId2feature[featureId];
+            Assert.AreSame(world.areaId2loadedArea["meadow"], feature.parent);
+        }
+
+        [Test]
+        public void RequestRemoveEntity_BakedNpc_ItsAreaUnloadsIt() {
+            var record = new NpcData(definition, new Vector2Int(1, 2), Direction4.Enum.left, null);
+            var area = assets.Area("meadow", new RectInt(0, 0, 4, 4), Vector2Int.zero, TileBits.EnterAll, record);
+            var world = Load(area);
+            var id = world.occupancy.Get(new Vector2Int(1, 2));
+            var featureId = world.components.featureId.Get(id);
+
+            world.GetContext<RequestUnloadContext>().RequestRemoveEntity(id);
+            Run(world, 1);
+
+            Assert.IsFalse(world.entityIds.Exists(id));
+            Assert.IsFalse(world.featureId2feature.ContainsKey(featureId));
+        }
+
         [Test]
         public void Load_NpcRecord_SpawnsAtWorldTileWithItsAI() {
             var record = new NpcData(definition, new Vector2Int(1, 2), Direction4.Enum.left,
@@ -260,7 +292,7 @@ namespace GridWorld.Tests {
 
             var world = Load(area);
 
-            Assert.IsTrue(world.featureId2entity.TryGetValue("TEST_Greeter", out var id));
+            Assert.IsTrue(world.GetContext<CutsceneBuildContext>().TryGetEntity("TEST_Greeter", out var id));
             Assert.AreEqual(new Vector2Int(2, 1), world.components.tile.Get(id));
         }
 

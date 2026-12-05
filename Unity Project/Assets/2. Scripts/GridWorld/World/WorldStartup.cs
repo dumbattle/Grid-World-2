@@ -20,12 +20,15 @@ namespace GridWorld {
                 throw new InvalidOperationException(error);
             }
 
+            var parents = new LoadedArea[areas.Count];
             for (int i = 0; i < areas.Count; i++) {
                 ctx.AddArea(areas[i].areaId, areas[i].CreateTiles(), areas[i].offset);
+                parents[i] = ctx.AddLoadedArea(areas[i].areaId);
             }
 
             for (int i = 0; i < areas.Count; i++) {
                 var area = areas[i];
+                var parent = parents[i];
                 var records = area.featureRecords;
 
                 for (int r = 0; r < records.Count; r++) {
@@ -34,7 +37,7 @@ namespace GridWorld {
                         // A record's class was renamed, moved, or deleted after it was baked.
                         throw new InvalidOperationException($"Area '{area.areaId}' has a feature record whose class is missing. Rebake the area.");
                     }
-                    catalogue.Get(record.GetType(), area.areaId).RegisterRecord(ctx, area, record);
+                    catalogue.Get(record.GetType(), area.areaId).RegisterRecord(ctx, parent, area, record);
                 }
             }
         }

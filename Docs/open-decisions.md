@@ -31,7 +31,7 @@ Settled design is in [architecture.md](../.claude/rules/architecture.md).
 
 Settled in the rules, but not in the code after the first slice.
 
-- **Feature lifecycle:** features load and unload with their areas, owners, removal requests, unload holds, cancelling cutscenes whose entity is removed, the despawn phase, and moving validation to the bake. Today every feature registers once at startup. Cancelling a running cutscene can stay in `GridWorld`: stop advancing its sequence, call `OnComplete`, and release its locks, fade, and any posted dialogue.
+- **Feature lifecycle:** features load and unload with their areas, parents, generated feature IDs, unload requests, unload holds, cancelling cutscenes whose entity is removed, the despawn phase, and moving validation to the bake. Today every feature registers once at startup. Cancelling a running cutscene can stay in `GridWorld`: stop advancing its sequence, call `OnComplete`, and release its locks, fade, and any posted dialogue.
 - **Features:** `returnToRoute`, `Walk(id, tile)`, props, ledges, pathfinding, saving, and game extension.
 - **Authoring:** an Inspector button on `PatrolAIBehaviour` that changes where the NPC starts in its cycle, by rotating the points and moving the NPC onto the new first point.
 - **Hooks:** `failedMoves`.
@@ -40,7 +40,7 @@ Settled in the rules, but not in the code after the first slice.
 - **Doors and triggers:** triggers that NPCs fire, and leaving an interior by walking into its edge, which needs `failedMoves`.
 - **Input:** pausing. Only the interact press is buffered so far.
 - **Camera:** the look-at controller, camera effects, and cutscene camera locks.
-- **Saving:** only the shape is settled: `Save(writer, detailed)` on loaded features, with records keyed by stable ID.
+- **Saving:** only the shape is settled: `Save(writer, detailed)` on loaded features, with records keyed by typed feature ID, generated IDs restored by their parent, and the generated ID counter saved.
 - **Tooling:** a capability leak review, alongside `/capability-review`'s naming review. It would look for state reached without a permission: `Read` functions that return mutable state, `internal` or public members on state, casts of contexts, and helpers constrained only on `IWorldFunctionContext` that touch state.
 
 ## Unchecked

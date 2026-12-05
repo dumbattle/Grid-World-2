@@ -92,18 +92,55 @@ namespace GridWorld.Tests {
         }
 
         [Test]
-        public void Tick_MobDespawned_ForgetsItAndRespawnsAfterTheDelay() {
+        public void RequestRemoveEntity_Mob_ZoneDespawnsItAndRespawnsAfterTheDelay() {
             var zone = Zone(new RectInt(0, 0, 3, 3), maxCount: 1, delay: 10);
             test.Tick();
             var first = zone.mobs[0];
 
-            test.Despawn(first);
+            test.RequestRemove(first);
             test.Tick();
+            Assert.IsFalse(test.Exists(first));
             Assert.AreEqual(0, zone.mobs.Count);
 
             test.Tick(10);
             Assert.AreEqual(1, zone.mobs.Count);
             Assert.AreNotEqual(first, zone.mobs[0]);
+        }
+
+        [Test]
+        public void Tick_SpawnsMob_ItsFeatureIdStartsWithTheZones() {
+            var zone = Zone(new RectInt(0, 0, 3, 3), maxCount: 1);
+
+            test.Tick();
+
+            var mobId = test.world.components.featureId.Get(zone.mobs[0]);
+            StringAssert.StartsWith(zone.featureId + "#", mobId);
+            Assert.AreSame(zone, test.world.featureId2feature[mobId].parent);
+        }
+
+        [Test]
+        public void TryUnloadChild_FeatureOfAnotherParent_UnloadsNothing() {
+            var zone = Zone(new RectInt(0, 0, 3, 3), maxCount: 1);
+            var other = test.SpawnFeature("TEST_Other", new Vector2Int(5, 5), Direction4.down);
+
+            Assert.IsFalse(zone.TryUnloadChild(test.world.GetContext<FeatureUnloadContext>(), other));
+            Assert.IsTrue(test.Exists(other.entity));
+        }
+
+        [Test]
+        public void RequestUnloadFeature_Zone_UnloadsItsMobsAndStopsSpawning() {
+            var zone = Zone(new RectInt(0, 0, 3, 3), maxCount: 2, delay: 0);
+            test.Tick(3);
+            var mobs = new List<EntityID>(zone.mobs);
+            Assert.AreEqual(2, mobs.Count);
+
+            test.RequestUnload(zone.featureId);
+            test.Tick(5);
+
+            Assert.IsFalse(zone.isLoaded);
+            Assert.IsFalse(test.Exists(mobs[0]));
+            Assert.IsFalse(test.Exists(mobs[1]));
+            Assert.AreEqual(0, test.world.spawnZones.Count);
         }
 
         [Test]

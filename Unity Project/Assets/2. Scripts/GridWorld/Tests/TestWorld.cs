@@ -7,17 +7,23 @@ namespace GridWorld.Tests {
     /// A world with one open area from (-8,-8) to (7,7) and a default definition: 16 ticks to walk, 8 to run.
     /// </summary>
     class TestWorld : IDisposable {
-        // No framework context can despawn, so tests use their own.
+        // Only the despawn phase despawns, so tests that skip features use their own context.
         class DespawnContext : WorldFunctionContext
                              , IPerm_DespawnEntities { }
 
         class RequestCutsceneContext : WorldFunctionContext
                                    , IPerm_RequestCutscenes { }
 
+        class RequestUnloadContext : WorldFunctionContext
+                                   , IPerm_RequestUnloads { }
+
+        public const string AreaId = "test";
         public static readonly RectInt AreaBounds = new RectInt(-8, -8, 16, 16);
 
         public readonly WorldInstance world = new WorldInstance();
         public readonly EntityDefinitionSO definition = ScriptableObject.CreateInstance<EntityDefinitionSO>();
+        // The parent of every feature a test adds, except the player's.
+        public readonly LoadedArea area;
         readonly PhaseExecutionManager phases = new PhaseExecutionManager();
 
         public TestWorld() {
@@ -25,25 +31,42 @@ namespace GridWorld.Tests {
             for (int i = 0; i < tiles.Length; i++) {
                 tiles[i] = TileBits.EnterAll;
             }
-            world.GetContext<WorldSetupContext>().AddArea("test", new AreaTiles(AreaBounds, tiles));
+            var setup = world.GetContext<WorldSetupContext>();
+            setup.AddArea(AreaId, new AreaTiles(AreaBounds, tiles));
+            area = setup.AddLoadedArea(AreaId);
         }
 
+        /// <summary>A feature with a generated ID under the test area, so an unload request despawns it.</summary>
         public EntityID Spawn(Vector2Int tile, Direction4 facing) {
-            return world.GetContext<WorldSetupContext>().SpawnEntity(definition, tile, facing);
+            var setup = world.GetContext<WorldSetupContext>();
+            return setup.SpawnEntity(area, definition, tile, facing).entity;
         }
 
+        /// <summary>A feature with the given ID under the test area.</summary>
+        public LoadedEntity SpawnFeature(string featureId, Vector2Int tile, Direction4 facing) {
+            return world.GetContext<WorldSetupContext>().SpawnEntity(area, featureId, definition, tile, facing);
+        }
+
+        /// <summary>Asks for the entity's feature to be unloaded, which happens on the next tick.</summary>
+        public void RequestRemove(EntityID id) {
+            world.GetContext<RequestUnloadContext>().RequestRemoveEntity(id);
+        }
+
+        /// <summary>Asks for the feature to be unloaded, which happens on the next tick.</summary>
+        public void RequestUnload(string featureId) {
+            world.GetContext<RequestUnloadContext>().RequestUnloadFeature(featureId);
+        }
+
+        /// <summary>Under the global parent, as startup does.</summary>
         public EntityID SpawnPlayer(Vector2Int tile, Direction4 facing) {
-            var id = Spawn(tile, facing);
-            world.GetContext<WorldSetupContext>().SetPlayer(id);
-            return id;
+            var setup = world.GetContext<WorldSetupContext>();
+            var feature = setup.SpawnEntity(setup.GetGlobalParent(), definition, tile, facing);
+            setup.SetPlayer(feature.entity);
+            return feature.entity;
         }
 
         public void AddAI(EntityID id, EntityAI ai) {
             world.GetContext<WorldSetupContext>().AddAI(id, ai);
-        }
-
-        public void SetFeatureId(EntityID id, string featureId) {
-            world.GetContext<WorldSetupContext>().SetFeatureId(id, featureId);
         }
 
         public bool TryGetEntity(string featureId, out EntityID id) {
@@ -88,11 +111,15 @@ namespace GridWorld.Tests {
             world.input.PressInteract();
         }
 
+        /// <summary>Under the test area, with a generated ID, as startup does for a zone with no typed ID.</summary>
         public SpawnZone AddSpawnZone(SpawnZone zone) {
-            world.GetContext<WorldSetupContext>().AddSpawnZone(zone);
+            var setup = world.GetContext<WorldSetupContext>();
+            setup.AddFeature(zone, area);
+            setup.AddSpawnZone(zone);
             return zone;
         }
 
+        /// <summary>Despawns directly, skipping the entity's feature.</summary>
         public void Despawn(EntityID id) {
             world.GetContext<DespawnContext>().Despawn(id);
         }

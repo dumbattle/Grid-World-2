@@ -7,7 +7,7 @@ namespace GridWorld {
     /// not at all, so a clash leaves nothing half registered.
     /// </summary>
     public class InteractTileFeatureType : WorldFeatureType<InteractTileData> {
-        protected override void Register(WorldSetupContext ctx, AreaDataSO area, InteractTileData data) {
+        protected override void Register(WorldSetupContext ctx, LoadedArea parent, AreaDataSO area, InteractTileData data) {
             var name = data.id.Length > 0 ? $"an interact tile '{data.id}'" : "an interact tile";
             var tiles = data.tiles;
             var feature = $"Area '{area.areaId}' has {name} at {tiles.position}";

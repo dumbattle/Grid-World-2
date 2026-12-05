@@ -13,8 +13,16 @@ namespace GridWorld {
         public readonly EntityIDManager entityIds = new EntityIDManager();
         public readonly EntityComponentManager components = new EntityComponentManager();
         public EntityID player = EntityID.INVALID;
-        // Baked entities that have a feature ID, compared ignoring case. A despawn removes its entry.
-        public readonly Dictionary<string, EntityID> featureId2entity = new Dictionary<string, EntityID>(StringComparer.OrdinalIgnoreCase);
+
+        // Features
+        // Every loaded feature, by feature ID compared ignoring case. Added when it loads, removed when it unloads.
+        public readonly Dictionary<string, LoadedFeature> featureId2feature = new Dictionary<string, LoadedFeature>(StringComparer.OrdinalIgnoreCase);
+        // The parent of each area's records, compared ignoring case. Startup adds one for every area.
+        public readonly Dictionary<string, LoadedArea> areaId2loadedArea = new Dictionary<string, LoadedArea>(StringComparer.OrdinalIgnoreCase);
+        // The parent of what never unloads, such as the player.
+        public readonly GlobalFeatureParent globalParent = new GlobalFeatureParent();
+        // The last number a generated feature ID used. It only goes up, so no generated ID is reused.
+        public int nextGeneratedFeatureId;
 
         // Tiles
         public readonly WorldTiles tiles = new WorldTiles();
@@ -54,6 +62,8 @@ namespace GridWorld {
         public readonly ScreenFadeState screenFade = new ScreenFadeState();
 
         // Command queues
+        // Anyone -> Despawn phase. Feature IDs, resolved in order through each feature's parent.
+        public readonly List<string> unloadRequests = new List<string>();
         // Decision -> Movement. One per entity, and the latest wins.
         public readonly Dictionary<EntityID, MoveRequest> id2moveRequest = new Dictionary<EntityID, MoveRequest>();
         // Anyone -> Cutscene phase. Started in order, and a request whose entities are locked is dropped.

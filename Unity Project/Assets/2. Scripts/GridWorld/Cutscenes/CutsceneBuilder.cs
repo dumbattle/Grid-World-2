@@ -82,6 +82,41 @@ namespace GridWorld {
         }
 
         /// <summary>
+        /// Asks for the entity to be removed at the start of the next tick, and goes straight on to
+        /// the next step. It doesn't lock the entity. If this cutscene locks it anyway, its removal
+        /// doesn't end this cutscene, so an NPC can walk off and vanish mid-cutscene. Other
+        /// cutscenes that lock it still end.
+        /// </summary>
+        public void RequestRemoveEntity(EntityID id) {
+            if (!id.IsValid()) {
+                throw new ArgumentException($"Cutscene '{cutscene.name}' removes an invalid entity.", nameof(id));
+            }
+            Add(new LambdaSequence(() => {
+                cutscene.removing.Add(id);
+                ctx.RequestRemoveEntity(id);
+            }));
+        }
+
+        /// <summary>
+        /// Asks for the feature to be unloaded at the start of the next tick, and goes straight on to
+        /// the next step. Like <see cref="RequestRemoveEntity"/>, if the feature is an entity this
+        /// cutscene locks, its removal doesn't end this cutscene.
+        /// </summary>
+        public void RequestUnloadFeature(string featureId) {
+            if (string.IsNullOrEmpty(featureId)) {
+                throw new ArgumentException($"Cutscene '{cutscene.name}' unloads a feature with no ID.", nameof(featureId));
+            }
+            // Read now, since a cutscene locks its entities when it's built.
+            buildCtx.TryGetEntity(featureId, out var entity);
+            Add(new LambdaSequence(() => {
+                if (entity.IsValid()) {
+                    cutscene.removing.Add(entity);
+                }
+                ctx.RequestUnloadFeature(featureId);
+            }));
+        }
+
+        /// <summary>
         /// Fades the screen to black, and waits until it's black. The cutscene holds the fade, so it
         /// doesn't start while another cutscene does. The screen stays black until <see cref="FadeIn"/>,
         /// or until the cutscene ends, which clears it with a warning.

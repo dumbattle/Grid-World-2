@@ -319,10 +319,30 @@ namespace GridWorld.Tests {
             Assert.AreEqual(StepState.Moving, test.StepOf(player).state);
         }
 
-        // --- Despawning ---
+        // --- Removing entities ---
 
         [Test]
-        public void Walk_EntityDespawned_EndsTheStepAndTheCutsceneCarriesOn() {
+        public void Run_LockedEntityRemovedByRequest_EndsTheCutsceneAndUnlocksTheRest() {
+            var a = test.Spawn(Vector2Int.zero, Direction4.right);
+            var other = test.Spawn(new Vector2Int(0, 2), Direction4.right);
+            Play((ctx, builder) => {
+                builder.Walk(a, Direction4.right, 3);
+                builder.Face(other, Direction4.up);
+            });
+            test.Tick(5);
+
+            test.RequestRemove(a);
+            LogAssert.Expect(LogType.Log, new Regex($"'{Name}' ended, because .* was removed"));
+            test.Tick();
+
+            Assert.IsFalse(test.Exists(a));
+            Assert.AreEqual(Direction4.right, test.FacingOf(other));
+            Assert.AreEqual(0, test.world.runningCutscenes.Count);
+            Assert.IsFalse(test.IsLocked(other));
+        }
+
+        [Test]
+        public void Run_LockedEntityDespawnedBetweenTicks_EndsTheCutscene() {
             var a = test.Spawn(Vector2Int.zero, Direction4.right);
             var other = test.Spawn(new Vector2Int(0, 2), Direction4.right);
             Play((ctx, builder) => {
@@ -332,12 +352,73 @@ namespace GridWorld.Tests {
             test.Tick(5);
 
             test.Despawn(a);
-            LogAssert.Expect(LogType.Warning, new Regex("despawned"));
             test.Tick();
 
+            Assert.AreEqual(Direction4.right, test.FacingOf(other));
+            Assert.AreEqual(0, test.world.runningCutscenes.Count);
+            Assert.IsFalse(test.IsLocked(other));
+        }
+
+        [Test]
+        public void RequestRemoveEntity_OwnLockedEntity_CutsceneCarriesOn() {
+            var a = test.Spawn(Vector2Int.zero, Direction4.right);
+            var other = test.Spawn(new Vector2Int(0, 2), Direction4.right);
+            Play((ctx, builder) => {
+                builder.Face(a, Direction4.down);
+                builder.RequestRemoveEntity(a);
+                builder.Wait(3);
+                builder.Face(other, Direction4.up);
+            });
+
+            test.Tick(10);
+
+            Assert.IsFalse(test.Exists(a));
             Assert.AreEqual(Direction4.up, test.FacingOf(other));
             Assert.AreEqual(0, test.world.runningCutscenes.Count);
             Assert.IsFalse(test.IsLocked(other));
+        }
+
+        [Test]
+        public void RequestRemoveEntity_EntityLockedByAnotherCutscene_EndsThatCutscene() {
+            var a = test.Spawn(Vector2Int.zero, Direction4.right);
+            Play((ctx, builder) => builder.Walk(a, Direction4.right, 5));
+            Play((ctx, builder) => builder.RequestRemoveEntity(a));
+
+            test.Tick(3);
+
+            Assert.IsFalse(test.Exists(a));
+            Assert.AreEqual(0, test.world.runningCutscenes.Count);
+        }
+
+        [Test]
+        public void RequestRemoveEntity_DoesntLockTheEntity() {
+            var a = test.Spawn(Vector2Int.zero, Direction4.right);
+            Play((ctx, builder) => {
+                builder.RequestRemoveEntity(a);
+                builder.Wait(5);
+            });
+
+            test.Tick();
+
+            Assert.IsFalse(test.IsLocked(a));
+        }
+
+        [Test]
+        public void RequestUnloadFeature_OwnLockedEntity_CutsceneCarriesOn() {
+            var npc = test.SpawnFeature("TEST_Greeter", Vector2Int.zero, Direction4.right).entity;
+            var other = test.Spawn(new Vector2Int(0, 2), Direction4.right);
+            Play((ctx, builder) => {
+                builder.Face(npc, Direction4.down);
+                builder.RequestUnloadFeature("TEST_Greeter");
+                builder.Wait(3);
+                builder.Face(other, Direction4.up);
+            });
+
+            test.Tick(10);
+
+            Assert.IsFalse(test.Exists(npc));
+            Assert.AreEqual(Direction4.up, test.FacingOf(other));
+            Assert.AreEqual(0, test.world.runningCutscenes.Count);
         }
 
         // --- Contexts ---

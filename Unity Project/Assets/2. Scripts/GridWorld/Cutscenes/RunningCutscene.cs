@@ -16,6 +16,8 @@ namespace GridWorld {
         // Whether it holds the screen fade, recorded while it's built like its entities.
         internal bool usesFade;
         internal readonly List<EntityID> entities = new List<EntityID>();
+        // Entities it asked to remove. Their removal doesn't end it, though they stay locked until then.
+        internal readonly List<EntityID> removing = new List<EntityID>();
 
         public RunningCutscene(ICutscene cutscene) {
             this.cutscene = cutscene;

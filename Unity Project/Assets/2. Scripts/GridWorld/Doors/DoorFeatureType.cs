@@ -8,7 +8,7 @@ namespace GridWorld {
     /// as a trigger. Every area is added before any feature, so the destination can be any area.
     /// </summary>
     public class DoorFeatureType : WorldFeatureType<DoorData> {
-        protected override void Register(WorldSetupContext ctx, AreaDataSO area, DoorData data) {
+        protected override void Register(WorldSetupContext ctx, LoadedArea parent, AreaDataSO area, DoorData data) {
             var name = data.id.Length > 0 ? $"a door '{data.id}'" : "a door";
             var tiles = data.tiles;
             var feature = $"Area '{area.areaId}' has {name} at {tiles.position}";

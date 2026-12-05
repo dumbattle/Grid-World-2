@@ -7,11 +7,14 @@ namespace GridWorld {
     /// <summary>
     /// Keeps up to <see cref="maxCount"/> mobs alive inside a rectangle of tiles, spawning one at a
     /// time with <see cref="respawnDelayTicks"/> between them. It's the only way to reach its mobs.
-    /// Most steps are virtual, so a game can subclass it and return the subclass from its own
-    /// <see cref="SpawnZoneData.CreateZone"/>.
+    /// Each mob is a feature with a generated ID, and the zone is its parent, so it's the only
+    /// thing that unloads them. Most steps are virtual, so a game can subclass it and return the
+    /// subclass from its own <see cref="SpawnZoneData.CreateZone"/>.
     /// </summary>
-    public class SpawnZone {
+    public class SpawnZone : LoadedFeature, IFeatureParent {
+        // Kept in step: the mobs' entities, for reading, and their features, for unloading.
         List<EntityID> mobList = new List<EntityID>();
+        List<LoadedEntity> mobFeatures = new List<LoadedEntity>();
         List<Vector2Int> freeTiles = new List<Vector2Int>();
         List<Vector2Int> hiddenTiles = new List<Vector2Int>();
         int cooldown;
@@ -24,10 +27,12 @@ namespace GridWorld {
         /// <summary>Gives each mob its AI. Null for mobs that stand still.</summary>
         public SpawnAIData ai { get; }
 
-        /// <summary>The mobs this zone spawned that still exist, as of its last tick.</summary>
+        /// <summary>The mobs this zone spawned that still exist.</summary>
         public IReadOnlyList<EntityID> mobs => mobList;
         /// <summary>Ticks left before the zone may spawn again. Counts down only while the zone is active.</summary>
         public int ticksUntilSpawn => cooldown;
+        /// <summary>Mobs' IDs start with the zone's own, such as <c>meadow_zone#12</c>.</summary>
+        public string generatedIdPrefix => featureId;
 
         /// <param name="region">In world tiles.</param>
         public SpawnZone(RectInt region, EntityDefinitionSO definition, int maxCount, int respawnDelayTicks, SpawnAIData ai) {
@@ -51,13 +56,8 @@ namespace GridWorld {
             this.ai = ai;
         }
 
-        /// <summary>
-        /// Once per tick, in the spawn phase. Forgets mobs that no longer exist, whatever removed
-        /// them, then counts down and spawns while the zone is active.
-        /// </summary>
+        /// <summary>Once per tick, in the spawn phase. Counts down and spawns while the zone is active.</summary>
         public virtual void Tick(SpawnContext ctx) {
-            ForgetRemovedMobs(ctx);
-
             if (!IsActive(ctx)) {
                 return;
             }
@@ -84,12 +84,12 @@ namespace GridWorld {
                 return false;
             }
 
-            var id = ctx.SpawnEntity(ChooseDefinition(ctx), tile, ChooseFacing(ctx));
+            var mob = ctx.SpawnEntity(this, ChooseDefinition(ctx), tile, ChooseFacing(ctx));
             var mobAI = CreateAI(ctx);
             if (mobAI != null) {
-                ctx.AddAI(id, mobAI);
+                ctx.AddAI(mob.entity, mobAI);
             }
-            OnSpawned(ctx, id);
+            OnSpawned(ctx, mob);
             return true;
         }
 
@@ -150,27 +150,42 @@ namespace GridWorld {
         }
 
         /// <summary>Tracks the mob and starts the respawn delay. Call the base method when overriding.</summary>
-        protected virtual void OnSpawned(SpawnContext ctx, EntityID id) {
-            mobList.Add(id);
+        protected virtual void OnSpawned(SpawnContext ctx, LoadedEntity mob) {
+            mobList.Add(mob.entity);
+            mobFeatures.Add(mob);
             cooldown = respawnDelayTicks;
+        }
+
+        /// <summary>Unloads one of this zone's mobs, in the despawn phase, which despawns it.</summary>
+        public bool TryUnloadChild(FeatureUnloadContext ctx, LoadedFeature child) {
+            int index = mobFeatures.IndexOf(child as LoadedEntity);
+            if (index < 0) {
+                return false;
+            }
+            var mob = mobFeatures[index];
+            mobFeatures.RemoveAt(index);
+            mobList.RemoveAt(index);
+            mob.Unload(ctx);
+            OnRemoved(ctx, mob.entity);
+            return true;
         }
 
         /// <summary>
-        /// The mob no longer exists and has already left <see cref="mobs"/>. Restarts the respawn
-        /// delay by default.
+        /// The mob has been despawned and has left <see cref="mobs"/>. Restarts the respawn delay
+        /// by default.
         /// </summary>
-        protected virtual void OnRemoved(SpawnContext ctx, EntityID id) {
+        protected virtual void OnRemoved(FeatureUnloadContext ctx, EntityID id) {
             cooldown = respawnDelayTicks;
         }
 
-        void ForgetRemovedMobs(SpawnContext ctx) {
-            for (int i = mobList.Count - 1; i >= 0; i--) {
-                var id = mobList[i];
-                if (!ctx.EntityExists(id)) {
-                    mobList.RemoveAt(i);
-                    OnRemoved(ctx, id);
-                }
+        /// <summary>Unloads every mob, then stops ticking.</summary>
+        protected override void OnUnload(FeatureUnloadContext ctx) {
+            for (int i = mobFeatures.Count - 1; i >= 0; i--) {
+                mobFeatures[i].Unload(ctx);
             }
+            mobFeatures.Clear();
+            mobList.Clear();
+            ctx.RemoveSpawnZone(this);
         }
     }
 }

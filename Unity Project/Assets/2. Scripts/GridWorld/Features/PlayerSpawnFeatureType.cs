@@ -3,7 +3,7 @@ using LPE;
 
 namespace GridWorld {
     public class PlayerSpawnFeatureType : WorldFeatureType<PlayerSpawnData> {
-        protected override void Register(WorldSetupContext ctx, AreaDataSO area, PlayerSpawnData data) {
+        protected override void Register(WorldSetupContext ctx, LoadedArea parent, AreaDataSO area, PlayerSpawnData data) {
             if (ctx.GetPlayer().IsValid()) {
                 throw new InvalidOperationException($"Area '{area.areaId}' has a second player spawn. A world needs exactly one.");
             }
@@ -16,8 +16,9 @@ namespace GridWorld {
                 throw new InvalidOperationException($"Area '{area.areaId}' has a player spawn with no facing direction.");
             }
 
-            var id = ctx.SpawnEntity(data.definition, area.ToWorldTile(data.tile), facing);
-            ctx.SetPlayer(id);
+            // Under the global parent, since the player never unloads with an area.
+            var feature = ctx.SpawnEntity(ctx.GetGlobalParent(), data.typedId, data.definition, area.ToWorldTile(data.tile), facing);
+            ctx.SetPlayer(feature.entity);
         }
     }
 }

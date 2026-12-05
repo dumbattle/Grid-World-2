@@ -6,7 +6,7 @@ namespace GridWorld {
     /// and a game registers another for each subclass of the data.
     /// </summary>
     public class SpawnZoneFeatureType<TData> : WorldFeatureType<TData> where TData : SpawnZoneData {
-        protected override void Register(WorldSetupContext ctx, AreaDataSO area, TData data) {
+        protected override void Register(WorldSetupContext ctx, LoadedArea parent, AreaDataSO area, TData data) {
             var region = data.region;
             if (data.definition == null) {
                 throw new InvalidOperationException($"Area '{area.areaId}' has a spawn zone at {region} with no entity definition.");
@@ -18,7 +18,9 @@ namespace GridWorld {
                 throw new InvalidOperationException($"Area '{area.areaId}' has a spawn zone at {region} that isn't inside the area's bounds {area.localBounds}.");
             }
 
-            ctx.AddSpawnZone(data.CreateZone(area));
+            var zone = data.CreateZone(area);
+            ctx.AddFeature(zone, parent, data.typedId);
+            ctx.AddSpawnZone(zone);
         }
 
         static bool Contains(UnityEngine.RectInt outer, UnityEngine.RectInt inner) {

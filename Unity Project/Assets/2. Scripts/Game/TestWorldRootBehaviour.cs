@@ -5,11 +5,11 @@ using UnityEngine.InputSystem;
 
 namespace Game {
     /// <summary>
-    /// The test world's root. Adds debug keys for the entity the player faces: one despawns it,
-    /// standing in for defeating a mob, and one plays a test cutscene with it.
+    /// The test world's root. Adds debug keys for the entity the player faces: one asks for it to be
+    /// removed, standing in for defeating a mob, and one plays a test cutscene with it.
     /// </summary>
     public class TestWorldRootBehaviour : WorldRootBehaviour {
-        [Tooltip("Despawns the entity the player faces.")]
+        [Tooltip("Asks for the entity the player faces to be removed.")]
         [SerializeField] InputActionReference despawnAction;
         [Tooltip("Plays the test cutscene with the entity the player faces.")]
         [SerializeField] InputActionReference cutsceneAction;
@@ -42,7 +42,7 @@ namespace Game {
             var ctx = world.GetContext<TestDebugContext>();
             if (despawnPressed) {
                 despawnPressed = false;
-                DespawnFacedEntity(ctx);
+                RemoveFacedEntity(ctx);
             }
             if (cutscenePressed) {
                 cutscenePressed = false;
@@ -51,11 +51,11 @@ namespace Game {
             base.TickWorld();
         }
 
-        static void DespawnFacedEntity(TestDebugContext ctx) {
+        static void RemoveFacedEntity(TestDebugContext ctx) {
             var id = GetFacedEntity(ctx, out var target);
             if (id.IsValid()) {
-                ctx.Despawn(id);
-                Debug.Log($"Grid World test: despawned {id} at {target}.");
+                ctx.RequestRemoveEntity(id);
+                Debug.Log($"Grid World test: asked to remove {id} at {target}.");
             }
         }
 

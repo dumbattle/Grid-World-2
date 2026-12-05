@@ -18,7 +18,7 @@ namespace GridWorld {
         // The cutscene lock. Decision systems skip entities that have it.
         public readonly EntityComponent<Marker> scripted = new EntityComponent<Marker>();
         // Entity interactions are in WorldInteractions, next to tile interactions.
-        // The baked feature ID, also indexed by WorldInstance.featureId2entity.
+        // The ID of the feature each entity belongs to. Every entity has one.
         public readonly EntityComponent<string> featureId = new EntityComponent<string>();
         // What a talk cutscene plays.
         public readonly EntityComponent<DialogueSO> dialogue = new EntityComponent<DialogueSO>();

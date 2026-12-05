@@ -5,5 +5,6 @@ namespace GridWorld {
                                  , IPerm_RequestMove
                                  , IPerm_Teleport
                                  , IPerm_PlayDialogue
-                                 , IPerm_PlayFade { }
+                                 , IPerm_PlayFade
+                                 , IPerm_RequestUnloads { }
 }

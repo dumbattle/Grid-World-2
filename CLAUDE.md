@@ -84,7 +84,7 @@ Unity Project/Assets/
 
 | File | Covers | Loads |
 |---|---|---|
-| [architecture.md](.claude/rules/architecture.md) | Framework/game split, grid-as-truth, world areas and streaming, tile data, entities, world features, feature lifecycle and owners, saving, movement and hooks, triggers and props, NPC AI and pathfinding, tick timing, contexts and phases, game extension, rendering, camera, cutscenes, input, scope | Always |
+| [architecture.md](.claude/rules/architecture.md) | Framework/game split, grid-as-truth, world areas and streaming, tile data, entities, world features, feature IDs, feature lifecycle and parents, saving, movement and hooks, triggers and props, NPC AI and pathfinding, tick timing, contexts and phases, game extension, rendering, camera, cutscenes, input, scope | Always |
 | [csharp-style.md](.claude/rules/csharp-style.md) | C# formatting and naming | Working on `.cs` files |
 | [unity-assets.md](.claude/rules/unity-assets.md) | `.meta` files, scenes and prefabs, art, folders | Working in `Unity Project/` |
 | [lpe.md](.claude/rules/lpe.md) | Which LPE modules to use, and known gaps | Working in `2. Scripts/` |

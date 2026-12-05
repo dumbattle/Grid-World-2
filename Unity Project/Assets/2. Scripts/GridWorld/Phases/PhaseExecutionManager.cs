@@ -1,10 +1,11 @@
 namespace GridWorld {
     /// <summary>
-    /// Runs one tick: Spawn (spawn zones), Cutscene (interaction, then cutscenes), Decision (player
-    /// input and AI), then Movement. Deliberately hard-coded. A game that needs different phases
-    /// writes its own manager and calls these systems alongside its own.
+    /// Runs one tick: Despawn (removal requests), Spawn (spawn zones), Cutscene (interaction, then
+    /// cutscenes), Decision (player input and AI), then Movement. Deliberately hard-coded. A game
+    /// that needs different phases writes its own manager and calls these systems alongside its own.
     /// </summary>
     public class PhaseExecutionManager {
+        FeatureLifecycleSystem lifecycle = new FeatureLifecycleSystem();
         SpawnSystem spawn = new SpawnSystem();
         InteractionSystem interaction = new InteractionSystem();
         TriggerSystem triggers = new TriggerSystem();
@@ -14,6 +15,7 @@ namespace GridWorld {
         MovementSystem movement = new MovementSystem();
 
         public void Tick(WorldInstance world) {
+            var despawnPhase = world.GetContext<FeatureUnloadContext>();
             var spawnPhase = world.GetContext<SpawnContext>();
             var interactionPhase = world.GetContext<InteractionContext>();
             var triggerPhase = world.GetContext<TriggerContext>();
@@ -22,8 +24,11 @@ namespace GridWorld {
             var aiDecision = world.GetContext<AIContext>();
             var movementPhase = world.GetContext<MovementPhaseContext>();
 
-            // Spawning first, so a new mob decides on the tick it appears, and a removed one is
-            // forgotten before anything else runs.
+            // Despawning first, so tiles are free before anything spawns onto them, and a removed
+            // entity is gone before anything else runs.
+            lifecycle.RunDespawnPhase(despawnPhase);
+
+            // Then spawning, so a new mob decides on the tick it appears.
             spawn.Run(spawnPhase);
 
             // Interaction and triggers queue cutscenes that the cutscene system starts in the same

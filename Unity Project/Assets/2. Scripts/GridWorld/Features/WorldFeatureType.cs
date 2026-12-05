@@ -8,11 +8,11 @@ namespace GridWorld {
     public abstract class WorldFeatureType<TData> : IWorldFeatureRegistrar where TData : WorldFeatureData {
         Type IWorldFeatureRegistrar.dataType => typeof(TData);
 
-        void IWorldFeatureRegistrar.RegisterRecord(WorldSetupContext ctx, AreaDataSO area, WorldFeatureData record) {
-            Register(ctx, area, (TData)record);
+        void IWorldFeatureRegistrar.RegisterRecord(WorldSetupContext ctx, LoadedArea parent, AreaDataSO area, WorldFeatureData record) {
+            Register(ctx, parent, area, (TData)record);
         }
 
         /// <summary>Records hold area-local tiles. Convert them with <see cref="AreaDataSO.ToWorldTile"/>.</summary>
-        protected abstract void Register(WorldSetupContext ctx, AreaDataSO area, TData data);
+        protected abstract void Register(WorldSetupContext ctx, LoadedArea parent, AreaDataSO area, TData data);
     }
 }

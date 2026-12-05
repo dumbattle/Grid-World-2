@@ -7,7 +7,7 @@ namespace GridWorld {
     /// all, so a clash leaves nothing half registered.
     /// </summary>
     public class TriggerFeatureType : WorldFeatureType<TriggerData> {
-        protected override void Register(WorldSetupContext ctx, AreaDataSO area, TriggerData data) {
+        protected override void Register(WorldSetupContext ctx, LoadedArea parent, AreaDataSO area, TriggerData data) {
             var name = data.id.Length > 0 ? $"a trigger '{data.id}'" : "a trigger";
             var tiles = data.tiles;
             var feature = $"Area '{area.areaId}' has {name} at {tiles.position}";

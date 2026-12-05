@@ -8,5 +8,6 @@ namespace GridWorld {
                                    , IPerm_QueryEntities
                                    , IPerm_ReadTileAccess
                                    , IPerm_ReadAreas
-                                   , IPerm_SpawnEntities { }
+                                   , IPerm_SpawnEntities
+                                   , IPerm_LoadFeatures { }
 }

@@ -15,7 +15,7 @@ namespace GridWorld.Tests {
         class PointType : WorldFeatureType<PointData> {
             public readonly List<Vector2Int> worldTiles = new List<Vector2Int>();
 
-            protected override void Register(WorldSetupContext ctx, AreaDataSO area, PointData data) {
+            protected override void Register(WorldSetupContext ctx, LoadedArea parent, AreaDataSO area, PointData data) {
                 worldTiles.Add(area.ToWorldTile(data.tile));
             }
         }

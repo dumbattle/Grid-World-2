@@ -40,18 +40,20 @@ namespace GridWorld {
             return ctx.data.components.scripted.Has(id);
         }
 
-        /// <summary>The entity baked with this feature ID, compared ignoring case. False once it's despawned.</summary>
+        /// <summary>
+        /// The entity that is the loaded feature with this ID, compared ignoring case, such as a
+        /// baked NPC. False once it's despawned or unloaded.
+        /// </summary>
         public static bool TryGetEntity<T>(this T ctx, string featureId, out EntityID id)
                     where T : IWorldFunctionContext, IPerm_QueryEntities {
-            if (string.IsNullOrEmpty(featureId)) {
-                id = EntityID.INVALID;
-                return false;
-            }
-            if (ctx.data.featureId2entity.TryGetValue(featureId, out id)) {
+            var data = ctx.data;
+            if (!string.IsNullOrEmpty(featureId)
+                    && data.featureId2feature.TryGetValue(featureId, out var feature)
+                    && feature.TryGetEntity(out id)
+                    && data.entityIds.Exists(id)) {
                 return true;
             }
             id = EntityID.INVALID;
             return false;
-        }
-    }
+        }    }
 }

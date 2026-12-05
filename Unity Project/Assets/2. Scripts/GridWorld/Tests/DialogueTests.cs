@@ -88,6 +88,11 @@ namespace GridWorld.Tests {
             return definition;
         }
 
+        EntityID SpawnWith(EntityDefinitionSO definition, Vector2Int tile, Direction4 facing) {
+            var setup = test.world.GetContext<WorldSetupContext>();
+            return setup.SpawnEntity(test.area, definition, tile, facing).entity;
+        }
+
         DialogueBox Open(DialogueSO dialogue, SpeakerSO entitySpeaker) {
             return Open(InstantBox(), dialogue, entitySpeaker);
         }
@@ -748,7 +753,7 @@ namespace GridWorld.Tests {
         public void PlayDialogue_SpeakingEntity_PostsItsSpeakerAndLocksIt() {
             test.SpawnPlayer(Vector2Int.zero, Direction4.down);
             var speaker = Speaker("Ann", Icon("ann"));
-            var npc = test.world.GetContext<WorldSetupContext>().SpawnEntity(Definition(speaker), new Vector2Int(0, 1), Direction4.down);
+            var npc = SpawnWith(Definition(speaker), new Vector2Int(0, 1), Direction4.down);
             Play((ctx, b) => b.PlayDialogue(Dialogue("hi"), npc));
 
             test.Tick();
@@ -774,7 +779,7 @@ namespace GridWorld.Tests {
         public void TalkCutscene_NpcWithASpeaker_PostsItsSpeaker() {
             test.SpawnPlayer(Vector2Int.zero, Direction4.up);
             var speaker = Speaker("Ann", Icon("ann"));
-            var npc = test.world.GetContext<WorldSetupContext>().SpawnEntity(Definition(speaker), new Vector2Int(0, 1), Direction4.up);
+            var npc = SpawnWith(Definition(speaker), new Vector2Int(0, 1), Direction4.up);
             test.world.GetContext<WorldSetupContext>().AddDialogue(npc, Dialogue("hello"));
             test.RequestCutscene(new TalkCutscene(npc));
 

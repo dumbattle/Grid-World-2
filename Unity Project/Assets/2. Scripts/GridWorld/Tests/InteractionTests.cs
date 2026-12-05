@@ -290,8 +290,7 @@ namespace GridWorld.Tests {
 
         [Test]
         public void TryGetEntity_IdInOtherCase_FindsTheEntity() {
-            var npc = test.Spawn(Vector2Int.one, Direction4.down);
-            test.SetFeatureId(npc, "TEST_Greeter");
+            var npc = test.SpawnFeature("TEST_Greeter", Vector2Int.one, Direction4.down).entity;
 
             Assert.IsTrue(test.TryGetEntity("test_greeter", out var found));
             Assert.AreEqual(npc, found);
@@ -299,8 +298,7 @@ namespace GridWorld.Tests {
 
         [Test]
         public void TryGetEntity_AfterDespawn_FindsNothing() {
-            var npc = test.Spawn(Vector2Int.one, Direction4.down);
-            test.SetFeatureId(npc, "TEST_Greeter");
+            var npc = test.SpawnFeature("TEST_Greeter", Vector2Int.one, Direction4.down).entity;
 
             test.Despawn(npc);
 
@@ -308,11 +306,20 @@ namespace GridWorld.Tests {
         }
 
         [Test]
-        public void SetFeatureId_IdTakenIgnoringCase_Throws() {
-            test.SetFeatureId(test.Spawn(Vector2Int.one, Direction4.down), "TEST_Greeter");
-            var other = test.Spawn(new Vector2Int(2, 2), Direction4.down);
+        public void TryGetEntity_AfterUnload_FindsNothing() {
+            test.SpawnFeature("TEST_Greeter", Vector2Int.one, Direction4.down);
 
-            Assert.Throws<InvalidOperationException>(() => test.SetFeatureId(other, "test_GREETER"));
+            test.RequestUnload("TEST_Greeter");
+            test.Tick();
+
+            Assert.IsFalse(test.TryGetEntity("TEST_Greeter", out _));
+        }
+
+        [Test]
+        public void AddFeature_IdTakenIgnoringCase_Throws() {
+            test.SpawnFeature("TEST_Greeter", Vector2Int.one, Direction4.down);
+
+            Assert.Throws<InvalidOperationException>(() => test.SpawnFeature("test_GREETER", new Vector2Int(2, 2), Direction4.down));
         }
     }
 }
