@@ -8,13 +8,14 @@ Code: `GridWorld/Authoring/`, `World/`, `Features/`, `Editor/`, and `Game/Editor
 
 | Asset | Holds | Made by |
 |---|---|---|
-| `WorldDataSO` | World settings, the tile property table, and the list of areas | You. The bake adds areas |
+| `WorldDataSO` | World settings, the tile property table, an optional feature types asset, and the list of areas | You. The bake adds areas |
+| `WorldFeatureTypesSO` | Which feature types the catalogue registers. Optional: a world without one uses the built-in types | A game, through its own subclass. See [Adding a world feature type](#adding-a-world-feature-type) |
 | `WorldSettingsSO` | View size in tiles (15×11), activate margin (4), deactivate margin (8) | You |
 | `TilePropertyTableSO` | Per tile asset: four enter checkboxes and 8 game bits | You |
 | `AreaDataSO` | One area's ID, scene path, bounds, offset, interior flag, tiles, and feature records | You create it empty. Only the bake writes it |
 | `EntityDefinitionSO` | Walk and run ticks per tile (16 and 8) | You |
 
-All of them are under **Create → Grid World**.
+All of them except `WorldFeatureTypesSO` are under **Create → Grid World**.
 
 ## Making an area scene
 
@@ -196,6 +197,7 @@ It:
 - Calls `Bake` on every `WorldFeatureBehaviour` in the scene, and stores their records in the area data.
 - Adds the area to the world data's list, and the scene to the build's scene list.
 - Checks the whole world for duplicate area IDs, overlaps, and duplicate feature IDs.
+- Runs the load check on the area just baked: see [The load check](#the-load-check).
 
 | Problem | Result |
 |---|---|
@@ -209,6 +211,16 @@ It:
 | A feature with no ID | Warning naming it; it still bakes |
 | Two features in the scene with the same ID, or an ID with characters that aren't allowed | Error naming them, no bake |
 | A feature ID also used in another area | Error naming both areas |
+| A record that fails to load, or something left behind after its area unloads | Error naming the area and record; the bake fails |
+
+### The load check
+
+`WorldLoadCheck`, in the Editor assembly, catches bad baked data before play. For one area it builds a scratch world with every area's tiles, so a door into another area can be checked, then:
+
+1. Loads the area's records one at a time through the catalogue from `BuildFeatureCatalogue()`, and reports every error a feature type's `Load` throws, naming the area, the record's index, its type, and its ID. A missing record class and an unregistered type are reported the same way.
+2. If every record loaded, unloads the area with `LoadedArea.UnloadAll`, and reports anything left besides the player: loaded features, entities, trigger and interaction tiles, and spawn zones. That catches a feature that forgets to remove what it added. After a load error it skips this step, since a half-loaded record would show up as leftovers.
+
+`CheckArea(areas, areaId, catalogue)` and `CheckWorld(areas, catalogue)` return the errors as a list, so tests can call them. The bake runs `CheckArea` for the area it baked, and **Grid World → Check World Loading** runs `CheckWorld` over every world data asset, logging each error, or a success message if there are none. Startup doesn't run it.
 
 ### Interiors
 
@@ -328,8 +340,11 @@ Code: `Editor/FeatureEditParser`, `FeatureEdit`, `FeatureEditKind`, `FeatureEdit
 
 1. A `[Serializable]` data class deriving from `WorldFeatureData`, holding area-local tiles.
 2. A `WorldFeatureBehaviour` whose `Bake(baker)` calls `baker.Add(data)`. Use `baker.ToLocalTile(position)` for tiles and `baker.LogError` for problems.
-3. A `WorldFeatureType<TData>` whose `Register(ctx, parent, area, data)` turns the record into world state, converting tiles with `area.ToWorldTile`. `parent` is the area's `LoadedArea`: a feature that loads something removable spawns it, or adds it with `AddFeature`, under that parent. See [Features and unloading](world-and-areas.md#features-and-unloading).
-4. Register an instance in the root's `WorldFeatureCatalogue` before startup.
+3. A `LoadedFeature` subclass that remembers what loading added, and whose `OnUnload` removes exactly that. An entity can use `LoadedEntity`, which `SpawnEntity` returns.
+4. A `WorldFeatureType<TData>` whose `Load(ctx, parent, area, data)` checks the record, throwing on bad data with a message naming the area, then adds its state and returns the feature. Convert tiles with `area.ToWorldTile`. `parent` is the area's `LoadedArea`: spawn the entity under it, or add the feature with `AddFeature(feature, parent, data.typedId)`. See [Features and unloading](world-and-areas.md#features-and-unloading).
+5. Register the type in the catalogue. The world data asset's `featureTypes` field holds a `WorldFeatureTypesSO`, and `BuildFeatureCatalogue()` builds the catalogue from it, for the root and for the load check. Left empty, it registers only the built-in types. To add your own, subclass `WorldFeatureTypesSO` with a `CreateAssetMenu`, override `Register(catalogue)` to call the base and then register yours, passing any dependencies from serialized fields, and assign an instance to the world data.
+
+The bake's load check then covers the new type: every record must load, and unloading its area must leave nothing behind. See [The bake](#the-bake).
 
 For a feature that needs an ID, derive from `IdentifiedFeatureBehaviour` and `IdentifiedFeatureData` instead, and return the record from `BakeRecord(baker)` rather than calling `baker.Add`. The base bake copies the ID onto the record, and the ID checks cover the new feature automatically.
 
@@ -353,9 +368,9 @@ For a feature that needs an ID, derive from `IdentifiedFeatureBehaviour` and `Id
 - In `TEST_a`, a greeter villager at (5,8), three tiles above the player spawn, and an interact tile on the bottom row of the wall block, (8,6) to (10,6). Press `Player/Interact` facing either; see [Interaction](interaction.md#test-content).
 - In `TEST_a`, a talking `TEST_Talker` at (2,5), three tiles left of the spawn, a sign at (10,7), on the right of the wall block, and a question with choices at (8,7), on its left; see [Dialogue](dialogue.md#test-content).
 - In `TEST_a`, a fader villager at (7,3), two tiles right of and below the spawn, whose interaction fades the screen out and back in. Pressing `Player/Attack` at it while the screen is black shows a cutscene fast forwarding; see [Cutscenes](cutscenes.md#the-test-cutscene).
-- In `TEST_a`, a trigger at (5,2), three tiles below the spawn, that spins the player; see [Triggers](triggers.md#test-content).
+- In `TEST_a`, a trigger at (5,2), three tiles below the spawn, that spins the player; see [Triggers](triggers.md#test-content). An interact tile at (9,8), the middle of the wall block's top row, unloads that trigger by its feature ID through `TestUnloadFeatureCutscene`: face it from above and press `Player/Interact`, and the trigger stops working until the next Play.
 - In `TEST_a`, a walled house from (19,8) to (21,10) with a door at (20,8), leading to the `TEST_house` interior in `TEST_Area_house`, which has a mat back out; see [Doors](doors.md#test-content).
-- Every feature has an ID: `TEST_player_spawn`, `TEST_a_spinner`, `TEST_a_wanderer`, `TEST_a_patroller`, `TEST_a_greeter`, `TEST_a_fader`, `TEST_a_dance_wall`, `TEST_a_talker`, `TEST_a_sign`, `TEST_a_question`, `TEST_a_dance_trigger`, `TEST_a_house_door`, `TEST_house_exit`, `TEST_b_patroller`, `TEST_b_wanderer`, `TEST_b_slime_zone`, and `TEST_c_wanderer`.
+- Every feature has an ID: `TEST_player_spawn`, `TEST_a_spinner`, `TEST_a_wanderer`, `TEST_a_patroller`, `TEST_a_greeter`, `TEST_a_fader`, `TEST_a_dance_wall`, `TEST_a_talker`, `TEST_a_sign`, `TEST_a_question`, `TEST_a_dance_trigger`, `TEST_a_unload_trigger`, `TEST_a_house_door`, `TEST_house_exit`, `TEST_b_patroller`, `TEST_b_wanderer`, `TEST_b_slime_zone`, and `TEST_c_wanderer`.
 
 Each asset gets its settings before it's first written, because values set after `CreateAsset` were sometimes lost when an asset was recreated at the same path. At the end, the tool checks that `TEST_WorldData` has its settings, its tile table, and all four areas, and logs an error instead of the success message if not. One bake warning is expected: `TEST_a` bakes before the house, so its door warns that `TEST_house` isn't in the world yet.
 

@@ -1,8 +1,8 @@
 # Plan: feature lifecycle milestone
 
-Features and the entities they create load and unload with their areas, following [Feature lifecycle](../../.claude/rules/architecture.md#feature-lifecycle) in the architecture rules. Every loaded feature has a feature ID and a parent. Only the parent unloads a feature, and everything else asks through `RequestUnloadFeature`. Today every feature registers once at startup and stays.
+Features and the entities they create load and unload with their areas, following [Feature lifecycle](../../.claude/rules/architecture.md#feature-lifecycle) in the architecture rules. Every loaded feature has a feature ID and a parent. Only the parent unloads a feature, and everything else asks through `RequestUnloadFeature`. Every feature still loads once at startup, until slice 3.
 
-Status: slice 1 is done, along with cutscene fast forwarding and `TryGet` entity reads, which came out of it. Slice 2 is next.
+Status: slices 1 and 2 are done, along with cutscene fast forwarding and `TryGet` entity reads, which came out of slice 1. Slice 3 is next.
 
 ## Slice 1: loaded features, parents, and one unload request (done)
 
@@ -25,30 +25,29 @@ Features still load at startup. Only removal changed. The [system docs](../world
 - **`TryGet` reads:** every query keyed by an entity ID is a `TryGet`, so an `Extend` that runs after a removal handles the missing entity. See the Entities rules in [architecture.md](../../.claude/rules/architecture.md#entities).
 - **Test cutscene:** the fader NPC in `TEST_a` fades out and back in, for checking fast forwarding by hand.
 
-## Slice 2: every feature type loads and unloads
+## Slice 2: every feature type loads and unloads (done)
 
-Features still load once at startup, through the new API.
+Features still load once at startup, through the new API. The [system docs](../world-and-areas.md#features-and-unloading) describe it as built.
 
-- Each feature type's `Register` becomes `Load(FeatureLoadContext, parent, data)`, returning a `LoadedFeature`. `LoadedArea` gains feature slots, tracked as loaded or unloaded.
-- Triggers, doors, and interact tiles remember their rectangle and remove it with new `RemoveTriggers` and `RemoveTileInteractions`. A spawn zone unloads its mobs, then removes itself from `spawnZones`.
-- `TryAddTriggers`, `TryAddTileInteractions`, and `AddSpawnZone` move to `IPerm_LoadFeatures`. `FeatureLoadContext` replaces `SpawnContext`.
-- Validation: a load-everything check over the baked area data (decision 1).
-- Play test: a test cutscene unloads a trigger by feature ID, and stepping on its tiles does nothing. A symmetry test passes for every built-in feature type.
+- Each feature type's `Register` became `Load(FeatureLoadContext, parent, area, data)`, returning a `LoadedFeature`. `LoadedArea` keeps a slot per record, with `LoadRecord`, `LoadAll`, and `UnloadAll`.
+- `TriggerFeature`, for triggers and doors, and `InteractTileFeature` each own their tiles as a `RectInt`, and remove them with `RemoveTriggers` and `RemoveTileInteractions`. A spawn zone unloads its mobs, then removes itself from `spawnZones`.
+- NPC add-ons lost `Validate`: each add-on's `Load` checks its own data, and AI add-ons override `NpcAIData.Check`.
+- `FeatureLoadContext` replaced `SpawnContext`. `TryAddTriggers`, `TryAddTileInteractions`, `AddSpawnZone`, `GetGlobalParent`, and `SetPlayer` moved to `IPerm_LoadFeatures`, and `SetPlayer` throws if there's already a player. `WorldSetupContext` holds only `IPerm_InitializeWorld`, and startup splits into `AddAreas` and `LoadAllAreas`.
+- The catalogue comes from `WorldDataSO.BuildFeatureCatalogue()`: an optional `WorldFeatureTypesSO` on the world data, or the built-in types without one. The root, the bake, and the menu command all use it.
+- `WorldLoadCheck` runs on bake for the area just baked, and from **Grid World → Check World Loading** over every world. See [The load check](../authoring-areas.md#the-load-check).
+- Play test: an interact tile on top of the wall block in `TEST_a` unloads `TEST_a_dance_trigger` by its feature ID.
 
 ## Slice 3: loading follows the areas
 
 - A loaded flag per area. `FeatureLifecycleSystem`, stateless, unloads areas whose active flag is off in the despawn phase, and loads areas whose active flag is on in the spawn phase.
 - The player spawn's type loads at startup under the global parent, so the camera has a target before any area activates. The root runs one load pass after the first activation, so the first frame shows everything.
 - `TestWorld.LoadAllAreas`, and the startup-based tests move to it.
+- The player spawn record still loads with its area, so reloading that area would throw "second player" until the player spawn moves to startup.
 - Play test: walk out of the start area and back. Its NPCs and mobs are gone while away, then reset to their baked tiles.
 
-## Decisions for slice 2
+## Decisions made for slice 2
 
-1. **Validation:** a load-and-unload check replaces `Validate` methods in the bake. It loads baked area data into a scratch world, unloads it, and checks nothing is left but the player, so it also catches missed cleanup. Each feature type's `Load` keeps its own basic checks and throws on bad data, and the check reports those, naming the area. It runs:
-   - **On bake,** for the area just baked, so an error shows when the scene is saved.
-   - **Manually,** over the whole world, from a menu command, mainly before builds and while testing. A test or a build step can call the same entry point.
-
-   Neither has the root, so the bake and the menu command need another way to get the feature type catalogue, including the game's own types. How the game supplies it in the Editor is the first thing to settle when slice 2 is planned.
+1. **Validation:** a load-and-unload check replaces `Validate` methods. Each feature type's `Load` keeps its own basic checks. The check runs on bake for one area, and manually over the whole world; not at startup or as an automatic test. A game supplies its types to the Editor through its `WorldFeatureTypesSO` subclass on the world data.
 2. **Unload holds:** deferred. Nothing needs `b.HoldUnloads()` yet, since a door locks only the player, who is global. Build it when a cutscene first needs its areas kept, such as one that locks an NPC across a door; it's listed under Later.
 3. **Save stubs:** left out of the code. No `Save` method and no save data parameter on `Load` until saving is designed.
 

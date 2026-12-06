@@ -23,29 +23,30 @@ MonoBehaviour:
   interior: 0
   tiles: 0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000000000000000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000000000000000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000000000000000f000f000f000f000f000f000f000f0000000f0000000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000000000000000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000000000000000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f000f00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
   features:
-  - rid: 8094317748915273881
-  - rid: 8094317748915273882
-  - rid: 8094317748915273883
-  - rid: 8094317748915273884
-  - rid: 8094317748915273885
-  - rid: 8094317748915273886
-  - rid: 8094317748915273887
-  - rid: 8094317748915273888
-  - rid: 8094317748915273889
-  - rid: 8094317748915273890
-  - rid: 8094317748915273891
-  - rid: 8094317748915273892
+  - rid: 8094317764313088079
+  - rid: 8094317764313088080
+  - rid: 8094317764313088081
+  - rid: 8094317764313088082
+  - rid: 8094317764313088083
+  - rid: 8094317764313088084
+  - rid: 8094317764313088085
+  - rid: 8094317764313088086
+  - rid: 8094317764313088087
+  - rid: 8094317764313088088
+  - rid: 8094317764313088089
+  - rid: 8094317764313088090
+  - rid: 8094317764313088091
   references:
     version: 2
     RefIds:
-    - rid: 8094317748915273881
+    - rid: 8094317764313088079
       type: {class: PlayerSpawnData, ns: GridWorld, asm: GridWorld}
       data:
         featureId: TEST_player_spawn
         entityDefinition: {fileID: 11400000, guid: b02cece9bf5965f41bf014e6561b3e58, type: 2}
         localTile: {x: 5, y: 5}
         facingDirection: 2
-    - rid: 8094317748915273882
+    - rid: 8094317764313088080
       type: {class: NpcData, ns: GridWorld, asm: GridWorld}
       data:
         featureId: TEST_a_spinner
@@ -53,8 +54,8 @@ MonoBehaviour:
         localTile: {x: 3, y: 10}
         facingDirection: 2
         addonRecords:
-        - rid: 8094317748915273893
-    - rid: 8094317748915273883
+        - rid: 8094317764313088092
+    - rid: 8094317764313088081
       type: {class: NpcData, ns: GridWorld, asm: GridWorld}
       data:
         featureId: TEST_a_greeter
@@ -62,8 +63,8 @@ MonoBehaviour:
         localTile: {x: 5, y: 8}
         facingDirection: 2
         addonRecords:
-        - rid: 8094317748915273894
-    - rid: 8094317748915273884
+        - rid: 8094317764313088093
+    - rid: 8094317764313088082
       type: {class: NpcData, ns: GridWorld, asm: GridWorld}
       data:
         featureId: TEST_a_fader
@@ -71,16 +72,16 @@ MonoBehaviour:
         localTile: {x: 7, y: 3}
         facingDirection: 2
         addonRecords:
-        - rid: 8094317748915273895
-    - rid: 8094317748915273885
+        - rid: 8094317764313088094
+    - rid: 8094317764313088083
       type: {class: InteractTileData, ns: GridWorld, asm: GridWorld}
       data:
         featureId: TEST_a_dance_wall
         localTile: {x: 8, y: 6}
         tileCount: {x: 3, y: 1}
         interaction:
-          rid: 8094317748915273896
-    - rid: 8094317748915273886
+          rid: 8094317764313088095
+    - rid: 8094317764313088084
       type: {class: NpcData, ns: GridWorld, asm: GridWorld}
       data:
         featureId: TEST_a_talker
@@ -88,32 +89,40 @@ MonoBehaviour:
         localTile: {x: 2, y: 5}
         facingDirection: 2
         addonRecords:
-        - rid: 8094317748915273897
-    - rid: 8094317748915273887
+        - rid: 8094317764313088096
+    - rid: 8094317764313088085
       type: {class: InteractTileData, ns: GridWorld, asm: GridWorld}
       data:
         featureId: TEST_a_sign
         localTile: {x: 10, y: 7}
         tileCount: {x: 1, y: 1}
         interaction:
-          rid: 8094317748915273898
-    - rid: 8094317748915273888
+          rid: 8094317764313088097
+    - rid: 8094317764313088086
       type: {class: InteractTileData, ns: GridWorld, asm: GridWorld}
       data:
         featureId: TEST_a_question
         localTile: {x: 8, y: 7}
         tileCount: {x: 1, y: 1}
         interaction:
-          rid: 8094317748915273899
-    - rid: 8094317748915273889
+          rid: 8094317764313088098
+    - rid: 8094317764313088087
       type: {class: TriggerData, ns: GridWorld, asm: GridWorld}
       data:
         featureId: TEST_a_dance_trigger
         localTile: {x: 5, y: 2}
         tileCount: {x: 1, y: 1}
         trigger:
-          rid: 8094317748915273900
-    - rid: 8094317748915273890
+          rid: 8094317764313088099
+    - rid: 8094317764313088088
+      type: {class: InteractTileData, ns: GridWorld, asm: GridWorld}
+      data:
+        featureId: TEST_a_unload_trigger
+        localTile: {x: 9, y: 8}
+        tileCount: {x: 1, y: 1}
+        interaction:
+          rid: 8094317764313088100
+    - rid: 8094317764313088089
       type: {class: DoorData, ns: GridWorld, asm: GridWorld}
       data:
         featureId: TEST_a_house_door
@@ -122,7 +131,7 @@ MonoBehaviour:
         destinationAreaId: TEST_house
         destinationLocalTile: {x: 5, y: 1}
         facing: 0
-    - rid: 8094317748915273891
+    - rid: 8094317764313088090
       type: {class: NpcData, ns: GridWorld, asm: GridWorld}
       data:
         featureId: TEST_a_wanderer
@@ -130,8 +139,8 @@ MonoBehaviour:
         localTile: {x: 15, y: 4}
         facingDirection: 2
         addonRecords:
-        - rid: 8094317748915273901
-    - rid: 8094317748915273892
+        - rid: 8094317764313088101
+    - rid: 8094317764313088091
       type: {class: NpcData, ns: GridWorld, asm: GridWorld}
       data:
         featureId: TEST_a_patroller
@@ -139,44 +148,48 @@ MonoBehaviour:
         localTile: {x: 12, y: 12}
         facingDirection: 2
         addonRecords:
-        - rid: 8094317748915273902
-    - rid: 8094317748915273893
+        - rid: 8094317764313088102
+    - rid: 8094317764313088092
       type: {class: SpinAIData, ns: GridWorld, asm: GridWorld}
       data:
         pauseWhenAreaInactive: 1
         minWait: 60
         maxWait: 180
-    - rid: 8094317748915273894
+    - rid: 8094317764313088093
       type: {class: NpcInteractData, ns: GridWorld, asm: GridWorld}
       data:
         interaction:
-          rid: 8094317748915273903
-    - rid: 8094317748915273895
+          rid: 8094317764313088103
+    - rid: 8094317764313088094
       type: {class: NpcInteractData, ns: GridWorld, asm: GridWorld}
       data:
         interaction:
-          rid: 8094317748915273904
-    - rid: 8094317748915273896
+          rid: 8094317764313088104
+    - rid: 8094317764313088095
       type: {class: TestDanceCutscene, ns: Game, asm: Game}
       data: 
-    - rid: 8094317748915273897
+    - rid: 8094317764313088096
       type: {class: NpcTalkData, ns: GridWorld, asm: GridWorld}
       data:
         dialogue: {fileID: 11400000, guid: 735e0317e1354a643b1505cabd16d60c, type: 2}
-    - rid: 8094317748915273898
+    - rid: 8094317764313088097
       type: {class: ShowDialogueCutscene, ns: GridWorld, asm: GridWorld}
       data:
         dialogue: {fileID: 11400000, guid: cb38f6bc0fcfd2d4889f18be159d2608, type: 2}
-    - rid: 8094317748915273899
+    - rid: 8094317764313088098
       type: {class: TestQuestionCutscene, ns: Game, asm: Game}
       data:
         question: {fileID: 11400000, guid: c950ba5148fd79c4384469a57a9400bf, type: 2}
         firstAnswer: {fileID: 11400000, guid: 6bac9031dabe990418f549d7bb82fa6c, type: 2}
         otherAnswer: {fileID: 11400000, guid: e89a86e2b31ab7c4486457a261505049, type: 2}
-    - rid: 8094317748915273900
+    - rid: 8094317764313088099
       type: {class: TestDanceCutscene, ns: Game, asm: Game}
       data: 
-    - rid: 8094317748915273901
+    - rid: 8094317764313088100
+      type: {class: TestUnloadFeatureCutscene, ns: Game, asm: Game}
+      data:
+        featureId: TEST_a_dance_trigger
+    - rid: 8094317764313088101
       type: {class: WanderAIData, ns: GridWorld, asm: GridWorld}
       data:
         pauseWhenAreaInactive: 1
@@ -187,7 +200,7 @@ MonoBehaviour:
           height: 5
         minWait: 30
         maxWait: 120
-    - rid: 8094317748915273902
+    - rid: 8094317764313088102
       type: {class: PatrolAIData, ns: GridWorld, asm: GridWorld}
       data:
         pauseWhenAreaInactive: 1
@@ -199,11 +212,11 @@ MonoBehaviour:
           facing: 1
           waitTicks: 60
         mode: 1
-    - rid: 8094317748915273903
+    - rid: 8094317764313088103
       type: {class: TestGreetCutscene, ns: Game, asm: Game}
       data:
         npcId: TEST_a_greeter
-    - rid: 8094317748915273904
+    - rid: 8094317764313088104
       type: {class: TestFadeCutscene, ns: Game, asm: Game}
       data:
         npcId: TEST_a_fader

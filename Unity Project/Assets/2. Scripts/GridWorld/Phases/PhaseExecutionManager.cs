@@ -16,7 +16,7 @@ namespace GridWorld {
 
         public void Tick(WorldInstance world) {
             var despawnPhase = world.GetContext<FeatureUnloadContext>();
-            var spawnPhase = world.GetContext<SpawnContext>();
+            var spawnPhase = world.GetContext<FeatureLoadContext>();
             var interactionPhase = world.GetContext<InteractionContext>();
             var triggerPhase = world.GetContext<TriggerContext>();
             var cutscenePhase = world.GetContext<CutsceneSystemContext>();

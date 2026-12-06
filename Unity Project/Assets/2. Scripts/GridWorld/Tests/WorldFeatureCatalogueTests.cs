@@ -6,11 +6,15 @@ namespace GridWorld.Tests {
         class MarkerData : WorldFeatureData { }
 
         class MarkerType : WorldFeatureType<MarkerData> {
-            protected override void Register(WorldSetupContext ctx, LoadedArea parent, AreaDataSO area, MarkerData data) { }
+            protected override LoadedFeature Load(FeatureLoadContext ctx, LoadedArea parent, AreaDataSO area, MarkerData data) {
+                return null;
+            }
         }
 
         class OtherMarkerType : WorldFeatureType<MarkerData> {
-            protected override void Register(WorldSetupContext ctx, LoadedArea parent, AreaDataSO area, MarkerData data) { }
+            protected override LoadedFeature Load(FeatureLoadContext ctx, LoadedArea parent, AreaDataSO area, MarkerData data) {
+                return null;
+            }
         }
 
         [Test]

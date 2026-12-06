@@ -13,7 +13,7 @@ namespace GridWorld {
         /// already has an interaction, returns false with it in <paramref name="clash"/>.
         /// </summary>
         public static bool TryAddTileInteractions<T>(this T ctx, RectInt worldTiles, ICutscene cutscene, out Vector2Int clash)
-                    where T : IWorldFunctionContext, IPerm_InitializeWorld {
+                    where T : IWorldFunctionContext, IPerm_LoadFeatures {
             if (cutscene == null) {
                 throw new ArgumentNullException(nameof(cutscene));
             }
@@ -21,6 +21,12 @@ namespace GridWorld {
                 throw new ArgumentException($"Tile interactions need at least one tile, not {worldTiles.size}.", nameof(worldTiles));
             }
             return ctx.data.interactions.TryAddTiles(worldTiles, cutscene, out clash);
+        }
+
+        /// <summary>Removes the interaction from every tile in <paramref name="worldTiles"/>. Only the feature that added them calls this, as it unloads.</summary>
+        public static void RemoveTileInteractions<T>(this T ctx, RectInt worldTiles)
+                    where T : IWorldFunctionContext, IPerm_UnloadFeatures {
+            ctx.data.interactions.RemoveTiles(worldTiles);
         }
 
         /// <summary>The interaction follows the entity. Returns false if it already has one.</summary>

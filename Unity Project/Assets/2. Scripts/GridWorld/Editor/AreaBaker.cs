@@ -82,10 +82,18 @@ namespace GridWorld {
                 Debug.LogError($"World data '{area.world.name}': {worldError}", area.world);
             }
 
+            bool loadsCleanly = true;
+            if (worldError == null) {
+                foreach (var error in WorldLoadCheck.CheckArea(area.world.areas, area.areaId, area.world.BuildFeatureCatalogue())) {
+                    Debug.LogError(error, area.data);
+                    loadsCleanly = false;
+                }
+            }
+
             AssetDatabase.SaveAssets();
             BuildSceneList.Add(scene.path);
             Debug.Log($"Baked area '{area.areaId}': {area.bounds.width}x{area.bounds.height} tiles, {records.Count} feature records.", area.data);
-            return !baker.hasErrors && worldError == null;
+            return !baker.hasErrors && worldError == null && loadsCleanly;
         }
 
         /// <summary>

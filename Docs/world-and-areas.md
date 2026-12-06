@@ -11,10 +11,10 @@ Owns all overworld state as public fields. Only the root holds it.
 | Field | What it is | Written by |
 |---|---|---|
 | `entityIds`, `components` | Entity IDs and component stores (`tile`, `facing`, `definition`, `step`, `ai`, `featureId`, `dialogue`, and the `scripted` lock) | Startup, spawn phase, cutscene phase, movement |
-| `spawnZones` | Every `SpawnZone`, in the order they were added | Startup |
+| `spawnZones` | Every `SpawnZone`, in the order they were added | Loading and unloading spawn zones |
 | `viewTiles` | The view size in tiles, from the world settings (15×11 by default) | Startup |
 | `random` | A `System.Random`, seeded at startup from the world settings | Startup, decision phase |
-| `player` | The player's `EntityID` | Startup |
+| `player` | The player's `EntityID` | The player spawn's load |
 | `tiles`, `occupancy` | Tile data lookup and `tile2entity` | Startup, movement |
 | `areas` | Each area's ID, world bounds, offset, and active flag | Startup, area activation |
 | `input` | Held directions and run, as Unity last reported them | Root, each frame |
@@ -25,10 +25,10 @@ Owns all overworld state as public fields. Only the root holds it.
 | `dialogue` | The `DialogueRequest` showing, or null. See [Dialogue](dialogue.md) | Cutscene phase, and the text box between ticks |
 | `screenFade` | A `ScreenFadeState`: the fade's target, whether it's reached, and the cutscene holding it. See [Cutscenes](cutscenes.md#the-screen-fade) | Cutscene phase, and the fade UI between ticks |
 | `cutsceneRequests` | Queued `ICutscene`s to build and start, Anyone → Cutscene | Anything with RequestCutscenes |
-| `interactions` | A `WorldInteractions`: the entity interaction store and the `tile2interaction` map. See [Interaction](interaction.md) | Startup |
+| `interactions` | A `WorldInteractions`: the entity interaction store and the `tile2interaction` map. See [Interaction](interaction.md) | Loading and unloading features, and despawns |
 | `interactAttempts` | The player's interact attempts, Decision → next tick's Cutscene | Decision phase |
 | `stepsCompleted` | Steps that finished, Movement → next tick's Cutscene. See [Triggers](triggers.md#the-stepscompleted-hook) | Movement phase |
-| `triggers` | A `WorldTriggers`: the `tile2trigger` map. See [Triggers](triggers.md) | Startup |
+| `triggers` | A `WorldTriggers`: the `tile2trigger` map. See [Triggers](triggers.md) | Loading and unloading features |
 | `featureId2feature` | Every loaded feature by feature ID, ignoring case. See [Features and unloading](#features-and-unloading) | Startup, spawn phase, despawn phase |
 | `areaId2loadedArea`, `globalParent` | Each area's `LoadedArea`, and the `GlobalFeatureParent` | Startup |
 | `nextGeneratedFeatureId` | The counter behind generated feature IDs | Startup, spawn phase |
@@ -40,12 +40,12 @@ A system gets a context from `world.GetContext<T>()`, which creates it once and 
 
 | Context | Permissions | Used by |
 |---|---|---|
-| `WorldSetupContext` | InitializeWorld, QueryEntities, ReadTileAccess, ReadAreas, SpawnEntities, LoadFeatures | World startup and feature types |
+| `WorldSetupContext` | InitializeWorld | Startup: areas, the random seed, and the view size |
+| `FeatureLoadContext` | ReadTileAccess, ReadEntities, QueryEntities, QueryFeatures, ReadAreas, ReadCamera, SpawnEntities, QuerySpawnZones, LoadFeatures | Feature types' `Load`, `SpawnSystem`, and every `SpawnZone` |
 | `FeatureUnloadContext` | ReadEntities, QueryFeatures, UnloadFeatures, DespawnEntities | `FeatureLifecycleSystem`, and every feature's `Unload` |
 | `DecisionPhaseContext` | ReadEntities, QueryEntities, RequestMove, ManagePlayerInput, WriteInteractAttempts, ClearInteractAttempts | `PlayerInputSystem` |
 | `InteractionContext` | ReadInteractAttempts, ReadInteractions, RequestCutscenes | `InteractionSystem` |
 | `TriggerContext` | ReadStepsCompleted, ReadTriggers, ReadEntities, QueryEntities, RequestCutscenes | `TriggerSystem` |
-| `SpawnContext` | ReadTileAccess, ReadEntities, QueryEntities, ReadAreas, ReadCamera, SpawnEntities, QuerySpawnZones | `SpawnSystem` and every `SpawnZone` |
 | `AIContext` | ReadTileAccess, ReadEntities, QueryEntities, ReadAreas, RequestMove | `AISystem` and every `EntityAI` |
 | `CutsceneSystemContext` | ReadEntities, ManageCutscenes | `CutsceneSystem`. It hands out the other two cutscene contexts |
 | `CutsceneContext` | ReadEntities, RequestMove, Teleport, PlayDialogue, PlayFade, RequestUnloads | `CutsceneBuilder` and every cutscene step |
@@ -69,7 +69,7 @@ To add an operation, write a function like this. To give a system new access, ad
 
 ## Spawning and despawning
 
-Entities are created with `SpawnEntity` and `AddAI` in `SpawnFunctions`, under SpawnEntities. `WorldSetupContext` holds that permission too, so startup and runtime spawn the same way.
+Entities are created with `SpawnEntity` and `AddAI` in `SpawnFunctions`, under SpawnEntities. `FeatureLoadContext` holds that permission, so loading a record and a spawn zone's tick spawn the same way.
 
 - `SpawnEntity(parent, featureId, definition, tile, facing)` creates the entity and the `LoadedEntity` feature it belongs to, under `parent`, and returns the feature. A null `featureId` generates one; an overload without it always does. It gives the entity `tile`, `facing`, `definition`, `step`, and `featureId` components. It checks the definition, facing, and that the tile is free before adding anything, and throws on a feature ID already taken.
 - `AddAI` throws if the entity already has one.
@@ -89,12 +89,19 @@ Every store derives from `EntityComponentStore`, and the manager keeps a list of
 
 ## Features and unloading
 
-A feature is anything in the world that loads and unloads, such as an NPC or a spawn zone. Code: `GridWorld/Lifecycle/`, `Functions/FeatureFunctions.cs`. Features still load once at startup; loading and unloading with the areas comes in later slices of the [feature lifecycle plan](plans/feature-lifecycle.md).
+A feature is anything in the world that loads and unloads, such as an NPC, a trigger, or a spawn zone. Code: `GridWorld/Lifecycle/`, `Functions/FeatureFunctions.cs`. Every baked record loads as a feature, and unloading it removes exactly what it added. Features still load once at startup; loading and unloading with the areas comes in slice 3 of the [feature lifecycle plan](plans/feature-lifecycle.md).
 
 - **`LoadedFeature`** has a `featureId`, a `parent`, and `isLoaded`. `Unload(ctx)` runs the feature's own `OnUnload`, removes it from `featureId2feature`, and marks it unloaded. `TryGetEntity` returns the entity of a feature that has one.
-- **`LoadedEntity`** is the feature for one entity, such as an NPC or a mob. Unloading it despawns the entity.
+- **The built-in features:**
+  - `LoadedEntity` is one entity, such as an NPC, a mob, or the player. Unloading it despawns the entity, which also clears every add-on's components.
+  - `TriggerFeature`, for triggers and doors, and `InteractTileFeature`, for interact tiles, hold the world tiles they added as a `RectInt`. Unloading calls `RemoveTriggers(tiles)` or `RemoveTileInteractions(tiles)`, under UnloadFeatures.
+  - `SpawnZone` unloads its mobs, then stops ticking with `RemoveSpawnZone`.
 - **Parents** implement `IFeatureParent`: a `generatedIdPrefix`, and `TryUnloadChild(ctx, child)`, which decides what unloading a child means and says whether it did. Only a feature's parent unloads it.
-  - `LoadedArea`, one per area, is the parent of its records' features. Its prefix is the area ID. Startup creates them with `AddLoadedArea`.
+  - `LoadedArea`, one per area, is the parent of its records' features. Its prefix is the area ID. Startup creates them with `AddLoadedArea`, and `TryGetLoadedArea(areaId, out area)`, under QueryFeatures, finds one. It keeps a slot per record, holding the record's feature while it's loaded:
+    - `LoadRecord(ctx, area, index, catalogue)` loads one record through its feature type and fills its slot. A missing record class, an unregistered type, or a record already loaded throws, naming the area. `LoadAll` loads every record in bake order.
+    - `TryUnloadChild` empties the child's slot before unloading it.
+    - `UnloadAll(ctx)` unloads every filled slot's feature and empties the slots. A slot whose feature belongs to another parent, such as the player's, is only emptied.
+    - `TryGetSlot(index, out feature)` reads a slot.
   - `GlobalFeatureParent` holds the player's feature, and refuses to unload it. Its prefix is `global`.
   - `SpawnZone` is the parent of its mobs. See [Spawn zones](npcs.md#spawn-zones).
 - **Generated IDs** are `<prefix>#<n>`, such as `test#3`, from `nextGeneratedFeatureId`. Only `AddFeature` and `SpawnEntity` generate one, when they're given no ID.
@@ -110,13 +117,14 @@ A feature is anything in the world that loads and unloads, such as an NPC or a s
 
 ## Startup
 
-`WorldStartup.Load(ctx, worldData, catalogue)`, called by the root:
+`WorldStartup.Load(setup, load, worldData, catalogue)`, called by the root, runs two steps:
 
-1. `WorldValidation.FindError` checks for missing areas, empty or duplicate IDs, and overlapping bounds. Any error throws.
-2. Every area's tiles are added, with `AddArea(id, tiles, offset)`, which also registers the area and its offset in `areas`, and each area gets its `LoadedArea`.
-3. Every feature record is passed to the `WorldFeatureType` registered for its data type, with its area's `LoadedArea` as the parent. A null record (its class is missing) or an unregistered type throws, naming the area.
+1. `AddAreas(setup, areas)`, with `WorldSetupContext`:
+   - `WorldValidation.FindError` checks for missing areas, empty or duplicate IDs, and overlapping bounds. Any error throws before anything is added.
+   - Every area's tiles are added, with `AddArea(id, tiles, offset)`, which also registers the area and its offset in `areas`, and each area gets its `LoadedArea`.
+2. `LoadAllAreas(load, areas, catalogue)`, with `FeatureLoadContext`: each area's `LoadedArea` loads all its records. See [Features and unloading](#features-and-unloading).
 
-The root registers its feature types before loading: see [Root](root-view-camera.md#worldrootbehaviour). The player spawn throws on a second spawn. NPCs and spawn zones are described in [NPCs and AI](npcs.md).
+The catalogue comes from `worldData.BuildFeatureCatalogue()`: see [World features](authoring-areas.md#adding-a-world-feature-type). The player spawn throws on a second spawn, and so does `SetPlayer`, under LoadFeatures, if the world already has a player. NPCs and spawn zones are described in [NPCs and AI](npcs.md).
 
 ## Interiors and offsets
 

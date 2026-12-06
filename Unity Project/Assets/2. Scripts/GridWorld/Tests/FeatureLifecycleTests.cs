@@ -61,7 +61,7 @@ namespace GridWorld.Tests {
         [Test]
         public void AddFeature_SameFeatureTwice_Throws() {
             var feature = test.SpawnFeature("TEST_Greeter", Vector2Int.zero, Direction4.down);
-            var setup = test.world.GetContext<WorldSetupContext>();
+            var setup = test.world.GetContext<FeatureLoadContext>();
 
             Assert.Throws<InvalidOperationException>(() => setup.AddFeature(feature, test.area, "TEST_Other"));
         }

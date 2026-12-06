@@ -16,7 +16,7 @@ namespace GridWorld {
             this.mode = mode;
         }
 
-        public override void Validate(WorldSetupContext ctx, AreaDataSO area, string npc) {
+        protected override void Check(FeatureLoadContext ctx, AreaDataSO area, string npc) {
             var bounds = area.localBounds;
             for (int i = 0; i < points.Length; i++) {
                 var tile = points[i].localTile;

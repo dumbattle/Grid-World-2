@@ -89,7 +89,7 @@ namespace GridWorld.Tests {
         }
 
         EntityID SpawnWith(EntityDefinitionSO definition, Vector2Int tile, Direction4 facing) {
-            var setup = test.world.GetContext<WorldSetupContext>();
+            var setup = test.world.GetContext<FeatureLoadContext>();
             return setup.SpawnEntity(test.area, definition, tile, facing).entity;
         }
 
@@ -251,7 +251,7 @@ namespace GridWorld.Tests {
             test.SpawnPlayer(Vector2Int.zero, Direction4.up);
             var npc = test.Spawn(new Vector2Int(0, 1), Direction4.up);
             var dialogue = Dialogue("hello");
-            test.world.GetContext<WorldSetupContext>().AddDialogue(npc, dialogue);
+            test.world.GetContext<FeatureLoadContext>().AddDialogue(npc, dialogue);
             test.RequestCutscene(new TalkCutscene(npc));
 
             test.Tick();
@@ -276,7 +276,7 @@ namespace GridWorld.Tests {
         [Test]
         public void AddDialogue_Twice_Throws() {
             var npc = test.Spawn(Vector2Int.zero, Direction4.down);
-            var setup = test.world.GetContext<WorldSetupContext>();
+            var setup = test.world.GetContext<FeatureLoadContext>();
             setup.AddDialogue(npc, Dialogue("one"));
 
             Assert.Throws<InvalidOperationException>(() => {
@@ -287,7 +287,7 @@ namespace GridWorld.Tests {
         [Test]
         public void Despawn_EntityWithDialogue_RemovesIt() {
             var npc = test.Spawn(Vector2Int.zero, Direction4.down);
-            test.world.GetContext<WorldSetupContext>().AddDialogue(npc, Dialogue("one"));
+            test.world.GetContext<FeatureLoadContext>().AddDialogue(npc, Dialogue("one"));
 
             test.Despawn(npc);
 
@@ -780,7 +780,7 @@ namespace GridWorld.Tests {
             test.SpawnPlayer(Vector2Int.zero, Direction4.up);
             var speaker = Speaker("Ann", Icon("ann"));
             var npc = SpawnWith(Definition(speaker), new Vector2Int(0, 1), Direction4.up);
-            test.world.GetContext<WorldSetupContext>().AddDialogue(npc, Dialogue("hello"));
+            test.world.GetContext<FeatureLoadContext>().AddDialogue(npc, Dialogue("hello"));
             test.RequestCutscene(new TalkCutscene(npc));
 
             test.Tick();
@@ -795,7 +795,7 @@ namespace GridWorld.Tests {
             var world = new WorldInstance();
             var catalogue = new WorldFeatureCatalogue();
             catalogue.Register(new NpcFeatureType());
-            WorldStartup.Load(world.GetContext<WorldSetupContext>(), new[] { area }, catalogue);
+            WorldStartup.Load(world.GetContext<WorldSetupContext>(), world.GetContext<FeatureLoadContext>(), new[] { area }, catalogue);
             return world;
         }
 

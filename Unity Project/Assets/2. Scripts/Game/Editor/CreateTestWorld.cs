@@ -190,6 +190,9 @@ namespace Game {
                     AddInteractTile(root, "TEST_a_question", new Vector2Int(8, 7), Vector2Int.one, questionCutscene);
                     // Three tiles below the spawn: walk down onto it.
                     AddTrigger(root, "TEST_a_dance_trigger", new Vector2Int(spawnTile.x, spawnTile.y - 3), Vector2Int.one, new TestDanceCutscene());
+                    // The middle of the wall block's top side: face it from above and press interact to unload
+                    // the dance trigger, then walk onto the trigger and nothing plays.
+                    AddInteractTile(root, "TEST_a_unload_trigger", new Vector2Int(9, 8), Vector2Int.one, new TestUnloadFeatureCutscene("TEST_a_dance_trigger"));
                     // The gap in the house's bottom wall: walk up into it.
                     AddDoor(root, "TEST_a_house_door", HouseDoorTile, HouseId, HouseArrivalTile, Direction4.Enum.up);
                     AddWanderer(root, "TEST_a_wanderer", villager, new Vector2Int(15, 4), new RectInt(12, 2, 7, 5));

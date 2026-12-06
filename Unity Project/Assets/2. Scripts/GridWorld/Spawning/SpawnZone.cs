@@ -57,7 +57,7 @@ namespace GridWorld {
         }
 
         /// <summary>Once per tick, in the spawn phase. Counts down and spawns while the zone is active.</summary>
-        public virtual void Tick(SpawnContext ctx) {
+        public virtual void Tick(FeatureLoadContext ctx) {
             if (!IsActive(ctx)) {
                 return;
             }
@@ -70,16 +70,16 @@ namespace GridWorld {
         }
 
         /// <summary>By default, whether the area holding the zone is active.</summary>
-        protected virtual bool IsActive(SpawnContext ctx) {
+        protected virtual bool IsActive(FeatureLoadContext ctx) {
             return ctx.IsInActiveArea(region.position);
         }
 
-        protected virtual bool ShouldSpawn(SpawnContext ctx) {
+        protected virtual bool ShouldSpawn(FeatureLoadContext ctx) {
             return cooldown == 0 && mobList.Count < maxCount;
         }
 
         /// <summary>Spawns one mob. Returns false if there was no tile for it, so it retries next tick.</summary>
-        protected virtual bool TrySpawn(SpawnContext ctx) {
+        protected virtual bool TrySpawn(FeatureLoadContext ctx) {
             if (!TryChooseTile(ctx, out var tile)) {
                 return false;
             }
@@ -97,7 +97,7 @@ namespace GridWorld {
         /// A random tile from <see cref="CanSpawnOn"/>, preferring tiles outside the view so mobs
         /// don't appear on screen. Falls back to a tile in view if every free tile is visible.
         /// </summary>
-        protected virtual bool TryChooseTile(SpawnContext ctx, out Vector2Int tile) {
+        protected virtual bool TryChooseTile(FeatureLoadContext ctx, out Vector2Int tile) {
             freeTiles.Clear();
             hiddenTiles.Clear();
 
@@ -124,7 +124,7 @@ namespace GridWorld {
         }
 
         /// <summary>By default, a tile with no entity that can be entered from at least one direction.</summary>
-        protected virtual bool CanSpawnOn(SpawnContext ctx, Vector2Int tile) {
+        protected virtual bool CanSpawnOn(FeatureLoadContext ctx, Vector2Int tile) {
             if (ctx.GetEntityAt(tile).IsValid()) {
                 return false;
             }
@@ -136,21 +136,21 @@ namespace GridWorld {
             return false;
         }
 
-        protected virtual EntityDefinitionSO ChooseDefinition(SpawnContext ctx) {
+        protected virtual EntityDefinitionSO ChooseDefinition(FeatureLoadContext ctx) {
             return definition;
         }
 
-        protected virtual Direction4 ChooseFacing(SpawnContext ctx) {
+        protected virtual Direction4 ChooseFacing(FeatureLoadContext ctx) {
             return AIDirections.all[ctx.RandomRange(0, AIDirections.all.Length)];
         }
 
         /// <summary>A fresh AI for each mob, kept inside the zone's region. Null to stand still.</summary>
-        protected virtual EntityAI CreateAI(SpawnContext ctx) {
+        protected virtual EntityAI CreateAI(FeatureLoadContext ctx) {
             return ai?.CreateAI(region);
         }
 
         /// <summary>Tracks the mob and starts the respawn delay. Call the base method when overriding.</summary>
-        protected virtual void OnSpawned(SpawnContext ctx, LoadedEntity mob) {
+        protected virtual void OnSpawned(FeatureLoadContext ctx, LoadedEntity mob) {
             mobList.Add(mob.entity);
             mobFeatures.Add(mob);
             cooldown = respawnDelayTicks;

@@ -33,7 +33,7 @@ namespace GridWorld.Tests {
                 this.tile = tile;
             }
 
-            protected override bool TryChooseTile(SpawnContext ctx, out Vector2Int chosen) {
+            protected override bool TryChooseTile(FeatureLoadContext ctx, out Vector2Int chosen) {
                 chosen = tile;
                 return true;
             }
@@ -266,14 +266,14 @@ namespace GridWorld.Tests {
 
         [Test]
         public void IsTileInView_NoCameraController_False() {
-            Assert.IsFalse(test.world.GetContext<SpawnContext>().IsTileInView(Vector2Int.zero));
+            Assert.IsFalse(test.world.GetContext<FeatureLoadContext>().IsTileInView(Vector2Int.zero));
         }
 
         [Test]
         public void IsTileInView_EdgesOfTheView_InsideOnly() {
             var player = test.SpawnPlayer(Vector2Int.zero, Direction4.down);
             test.FollowWithCamera(player, new Vector2Int(3, 3));
-            var ctx = test.world.GetContext<SpawnContext>();
+            var ctx = test.world.GetContext<FeatureLoadContext>();
 
             Assert.IsTrue(ctx.IsTileInView(new Vector2Int(-1, 1)));
             Assert.IsTrue(ctx.IsTileInView(new Vector2Int(1, -1)));

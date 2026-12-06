@@ -169,7 +169,7 @@ namespace GridWorld.Tests {
         [Test]
         public void TryAddTriggers_TileAlreadyHasOne_AddsNothingAndReturnsClash() {
             AddTrigger(new Vector2Int(2, 0), PassingCutscene());
-            var setup = test.world.GetContext<WorldSetupContext>();
+            var setup = test.world.GetContext<FeatureLoadContext>();
 
             bool added = setup.TryAddTriggers(new RectInt(1, 0, 2, 1), PassingCutscene(), out var clash);
 

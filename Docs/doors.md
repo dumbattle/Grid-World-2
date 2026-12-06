@@ -13,7 +13,7 @@ A serializable `ICutscene` with a destination area ID, a local tile in that area
 3. `Face(player, facing)`
 4. `FadeIn()`
 
-An unknown area, a tile outside it, or no facing throws, so the cutscene is dropped with an error. Because it's serializable, the cutscene picker also offers it on plain triggers and interact tiles, without the startup check below.
+An unknown area, a tile outside it, or no facing throws, so the cutscene is dropped with an error. Because it's serializable, the cutscene picker also offers it on plain triggers and interact tiles, without the load check below.
 
 The destination is stored as an area ID and a local tile, never a world tile, because interior offsets change when interiors are added.
 
@@ -26,7 +26,7 @@ The destination is stored as an area ID and a local tile, never a world tile, be
 | Size below 1, no destination area, or no arrival facing | Bake error |
 | The destination area isn't in the world data yet | Bake warning. It's normal when the destination hasn't been baked |
 
-At startup, `DoorFeatureType` checks the size, the area bounds, the facing, and that the destination tile is in an area, then adds a `DoorCutscene` to every tile through `TryAddTriggers`. A door shares the trigger map, so a door and a trigger on the same tile is an error naming the area and the tile. Every problem is a startup error naming the area.
+Loading a record, `DoorFeatureType` checks the size, the area bounds, the facing, and that the destination tile is in an area, then adds a `DoorCutscene` to every tile through `TryAddTriggers`. A door shares the trigger map, so a door and a trigger on the same tile is an error naming the area and the tile. Every problem is a load error naming the area. It returns a `TriggerFeature`, as a trigger does, so unloading the door removes its tiles.
 
 A door fires as a trigger does: when the player, unlocked, finishes a step onto it. To leave an interior, put a door on a mat tile inside its entrance, and arrive one tile in from it, so the player doesn't land on a door.
 

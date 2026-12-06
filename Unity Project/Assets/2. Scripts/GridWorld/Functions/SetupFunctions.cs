@@ -14,14 +14,22 @@ namespace GridWorld {
             ctx.data.tiles.AddArea(area);
         }
 
+        /// <summary>
+        /// Makes the entity the player. Only the player spawn calls this, as it loads. A world has
+        /// one player, who never unloads, so it throws if there already is one.
+        /// </summary>
         public static void SetPlayer<T>(this T ctx, EntityID id)
-                    where T : IWorldFunctionContext, IPerm_InitializeWorld {
-            ctx.data.player = id;
+                    where T : IWorldFunctionContext, IPerm_LoadFeatures {
+            var data = ctx.data;
+            if (data.entityIds.Exists(data.player)) {
+                throw new InvalidOperationException($"The world already has a player, {data.player}.");
+            }
+            data.player = id;
         }
 
         /// <summary>Starts ticking the zone. Add it as a feature first, since its mobs' IDs start with its own.</summary>
         public static void AddSpawnZone<T>(this T ctx, SpawnZone zone)
-                    where T : IWorldFunctionContext, IPerm_InitializeWorld {
+                    where T : IWorldFunctionContext, IPerm_LoadFeatures {
             if (zone == null) {
                 throw new ArgumentNullException(nameof(zone));
             }

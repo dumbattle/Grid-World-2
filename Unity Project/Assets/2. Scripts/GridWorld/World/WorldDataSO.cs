@@ -6,12 +6,24 @@ namespace GridWorld {
     public class WorldDataSO : ScriptableObject {
         [SerializeField] WorldSettingsSO worldSettings;
         [SerializeField] TilePropertyTableSO tilePropertyTable;
+        [Tooltip("Builds the feature type catalogue. Leave empty to use only the built-in types.")]
+        [SerializeField] WorldFeatureTypesSO featureTypes;
         // The bake adds each area it bakes.
         [SerializeField] List<AreaDataSO> areaList = new List<AreaDataSO>();
 
         public WorldSettingsSO settings => worldSettings;
         public TilePropertyTableSO tileProperties => tilePropertyTable;
         public IReadOnlyList<AreaDataSO> areas => areaList;
+
+        /// <summary>A new catalogue from the feature types asset, or of the built-in types if there's none.</summary>
+        public WorldFeatureCatalogue BuildFeatureCatalogue() {
+            if (featureTypes != null) {
+                return featureTypes.BuildCatalogue();
+            }
+            var catalogue = new WorldFeatureCatalogue();
+            WorldFeatureTypesSO.RegisterBuiltIn(catalogue);
+            return catalogue;
+        }
 
         /// <summary>For the bake. Returns false if the area was already listed.</summary>
         public bool AddArea(AreaDataSO area) {

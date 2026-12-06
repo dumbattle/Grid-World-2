@@ -4,7 +4,7 @@ namespace GridWorld {
     /// sees the mobs spawned by the zones before it.
     /// </summary>
     public class SpawnSystem {
-        public void Run(SpawnContext ctx) {
+        public void Run(FeatureLoadContext ctx) {
             var zones = ctx.GetSpawnZones();
             for (int i = 0; i < zones.Count; i++) {
                 zones[i].Tick(ctx);

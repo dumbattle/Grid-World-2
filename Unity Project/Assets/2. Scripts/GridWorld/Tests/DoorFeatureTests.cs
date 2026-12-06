@@ -29,7 +29,7 @@ namespace GridWorld.Tests {
             var catalogue = new WorldFeatureCatalogue();
             catalogue.Register(new DoorFeatureType());
             catalogue.Register(new TriggerFeatureType());
-            WorldStartup.Load(world.GetContext<WorldSetupContext>(), areas, catalogue);
+            WorldStartup.Load(world.GetContext<WorldSetupContext>(), world.GetContext<FeatureLoadContext>(), areas, catalogue);
             return world;
         }
 

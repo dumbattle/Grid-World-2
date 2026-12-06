@@ -54,18 +54,12 @@ namespace GridWorld {
             }
 
             var instance = new WorldInstance();
-            var catalogue = new WorldFeatureCatalogue();
-            catalogue.Register(new PlayerSpawnFeatureType());
-            catalogue.Register(new NpcFeatureType());
-            catalogue.Register(new SpawnZoneFeatureType<SpawnZoneData>());
-            catalogue.Register(new InteractTileFeatureType());
-            catalogue.Register(new TriggerFeatureType());
-            catalogue.Register(new DoorFeatureType());
+            var catalogue = worldData.BuildFeatureCatalogue();
 
             var setup = instance.GetContext<WorldSetupContext>();
             setup.SeedRandom(worldData.settings.seed);
             setup.SetViewSize(worldData.settings.viewTiles);
-            WorldStartup.Load(setup, worldData, catalogue);
+            WorldStartup.Load(setup, instance.GetContext<FeatureLoadContext>(), worldData, catalogue);
 
             if (instance.player.IsValid()) {
                 instance.cameraController = new FollowCameraController(instance.player);

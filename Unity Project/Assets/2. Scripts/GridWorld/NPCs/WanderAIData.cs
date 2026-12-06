@@ -17,7 +17,7 @@ namespace GridWorld {
             maxWait = maxWaitTicks;
         }
 
-        public override void Validate(WorldSetupContext ctx, AreaDataSO area, string npc) {
+        protected override void Check(FeatureLoadContext ctx, AreaDataSO area, string npc) {
             var bounds = area.localBounds;
             bool inside = localRegion.xMin >= bounds.xMin && localRegion.yMin >= bounds.yMin
                        && localRegion.xMax <= bounds.xMax && localRegion.yMax <= bounds.yMax;

@@ -18,7 +18,7 @@ namespace GridWorld {
 
         /// <summary>The parent of features that never unload, such as the player's.</summary>
         public static GlobalFeatureParent GetGlobalParent<T>(this T ctx)
-                    where T : IWorldFunctionContext, IPerm_InitializeWorld {
+                    where T : IWorldFunctionContext, IPerm_LoadFeatures {
             return ctx.data.globalParent;
         }
 
@@ -32,6 +32,13 @@ namespace GridWorld {
             var area = new LoadedArea(areaId);
             areas.Add(areaId, area);
             return area;
+        }
+
+        /// <summary>The parent of an area's records, by area ID compared ignoring case.</summary>
+        public static bool TryGetLoadedArea<T>(this T ctx, string areaId, out LoadedArea area)
+                    where T : IWorldFunctionContext, IPerm_QueryFeatures {
+            area = null;
+            return !string.IsNullOrEmpty(areaId) && ctx.data.areaId2loadedArea.TryGetValue(areaId, out area);
         }
 
         /// <summary>The loaded feature with this ID, compared ignoring case.</summary>

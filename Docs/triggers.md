@@ -40,8 +40,10 @@ For each step the player finished last tick, it requests the trigger on the tile
 
 **Trigger** (`TriggerBehaviour`): a world feature with an optional ID, a `size` in tiles from its own tile upward and rightward, and a cutscene chosen with the [cutscene picker](interaction.md#authoring). It draws as an orange rectangle. A size below 1 or a missing cutscene is a bake error, and the bake stores a copy of the cutscene.
 
-At startup, `TriggerFeatureType` checks the cutscene, the size, and the area bounds, then adds every tile at once. A clash is an error naming the area and the area-local tile.
+Loading a record, `TriggerFeatureType` checks the cutscene, the size, and the area bounds, then adds every tile at once with `TryAddTriggers`, under LoadFeatures. A clash is an error naming the area and the area-local tile. It returns a `TriggerFeature`, whose unload removes those tiles with `RemoveTriggers`, under UnloadFeatures, so a cutscene can turn a trigger off with `RequestUnloadFeature`. The bake's [load check](authoring-areas.md#the-load-check) reports load errors before play.
 
 ## Test content
 
 In `TEST_a`, made by Create Test World: **`TEST_a_dance_trigger`**, a trigger three tiles below the player spawn, at (5,2). Its `TestDanceCutscene` spins the player twice. Walk down onto it.
+
+**`TEST_a_unload_trigger`**, an interact tile at (9,8) on top of the wall block, plays a `TestUnloadFeatureCutscene` that asks for `TEST_a_dance_trigger` to be unloaded. Face it from above and press interact, then walk onto the dance trigger: nothing plays. It comes back the next time you press Play.

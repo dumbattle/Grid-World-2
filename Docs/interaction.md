@@ -37,7 +37,7 @@ Permissions: WriteInteractAttempts records attempts, ClearInteractAttempts clear
 | `TryAddEntityInteraction(id, cutscene)` | SpawnEntities | Returns false if the entity already has one. A null cutscene or a missing entity throws |
 | `TryGetInteractionAt(tile, out cutscene)` | ReadInteractions | Checks the entity on the tile first, through occupancy, then the tile's own interaction. Only the first match is returned |
 
-The adds return false instead of throwing, because the caller can't check first. Each caller decides what a clash means: both feature types turn it into a startup error naming the area. There are no remove functions yet.
+The adds return false instead of throwing, because the caller can't check first. Each caller decides what a clash means: both feature types turn it into a load error naming the area. `TryAddTileInteractions` is under LoadFeatures, and `RemoveTileInteractions(tiles)`, under UnloadFeatures, removes a rectangle again. An entity's interaction is a component, so its despawn removes it.
 
 ## `InteractionSystem`
 
@@ -49,8 +49,8 @@ Runs in the cutscene phase with an `InteractionContext` (ReadInteractAttempts, R
 
 Both features hold their cutscene with `[SerializeReference, CutscenePicker] ICutscene`. The picker draws a dropdown on the field's first line, listing every `ICutscene` class that's serializable, non-abstract, not a `UnityEngine.Object`, and has a parameterless constructor. The chosen class's own fields show below it. The bake stores a copy of the cutscene (`CutsceneCopy.Of`, through `JsonUtility`), so the record doesn't share the instance with the scene.
 
-- **NPC Interact add-on** (`NpcInteractBehaviour`): one per NPC. A missing cutscene is a bake error. At startup, `NpcInteractData` adds it with `TryAddEntityInteraction`, and a second interaction on the same NPC is a startup error.
-- **Interact Tile** (`InteractTileBehaviour`): a world feature with an optional ID, a `size` in tiles from its own tile upward and rightward, and a cutscene. It draws as a magenta rectangle. A size below 1 or a missing cutscene is a bake error. At startup, `InteractTileFeatureType` checks the cutscene, the size, and the area bounds, then adds every tile at once. A clash is an error naming the area and the area-local tile.
+- **NPC Interact add-on** (`NpcInteractBehaviour`): one per NPC. A missing cutscene is a bake error. Loading the NPC, `NpcInteractData` adds it with `TryAddEntityInteraction`, and a second interaction on the same NPC is a load error.
+- **Interact Tile** (`InteractTileBehaviour`): a world feature with an optional ID, a `size` in tiles from its own tile upward and rightward, and a cutscene. It draws as a magenta rectangle. A size below 1 or a missing cutscene is a bake error. Loading a record, `InteractTileFeatureType` checks the cutscene, the size, and the area bounds, then adds every tile at once. A clash is an error naming the area and the area-local tile. It returns an `InteractTileFeature`, whose unload removes those tiles.
 
 A cutscene that needs a specific NPC holds its feature ID and finds it in `Build` with `TryGetEntity(featureId, out id)`, under QueryEntities. See [Feature IDs](npcs.md#feature-ids-at-runtime).
 

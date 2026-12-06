@@ -38,13 +38,13 @@ namespace GridWorld.Tests {
 
         /// <summary>A feature with a generated ID under the test area, so an unload request despawns it.</summary>
         public EntityID Spawn(Vector2Int tile, Direction4 facing) {
-            var setup = world.GetContext<WorldSetupContext>();
+            var setup = world.GetContext<FeatureLoadContext>();
             return setup.SpawnEntity(area, definition, tile, facing).entity;
         }
 
         /// <summary>A feature with the given ID under the test area.</summary>
         public LoadedEntity SpawnFeature(string featureId, Vector2Int tile, Direction4 facing) {
-            return world.GetContext<WorldSetupContext>().SpawnEntity(area, featureId, definition, tile, facing);
+            return world.GetContext<FeatureLoadContext>().SpawnEntity(area, featureId, definition, tile, facing);
         }
 
         /// <summary>Asks for the entity's feature to be unloaded, which happens on the next tick.</summary>
@@ -59,14 +59,14 @@ namespace GridWorld.Tests {
 
         /// <summary>Under the global parent, as startup does.</summary>
         public EntityID SpawnPlayer(Vector2Int tile, Direction4 facing) {
-            var setup = world.GetContext<WorldSetupContext>();
+            var setup = world.GetContext<FeatureLoadContext>();
             var feature = setup.SpawnEntity(setup.GetGlobalParent(), definition, tile, facing);
             setup.SetPlayer(feature.entity);
             return feature.entity;
         }
 
         public void AddAI(EntityID id, EntityAI ai) {
-            world.GetContext<WorldSetupContext>().AddAI(id, ai);
+            world.GetContext<FeatureLoadContext>().AddAI(id, ai);
         }
 
         public bool TryGetEntity(string featureId, out EntityID id) {
@@ -74,7 +74,7 @@ namespace GridWorld.Tests {
         }
 
         public bool TryAddTileInteractions(RectInt tiles, ICutscene cutscene, out Vector2Int clash) {
-            return world.GetContext<WorldSetupContext>().TryAddTileInteractions(tiles, cutscene, out clash);
+            return world.GetContext<FeatureLoadContext>().TryAddTileInteractions(tiles, cutscene, out clash);
         }
 
         /// <summary>For tests that expect the add to work.</summary>
@@ -86,13 +86,13 @@ namespace GridWorld.Tests {
 
         /// <summary>For tests that expect the add to work.</summary>
         public void AddTrigger(RectInt tiles, ICutscene cutscene) {
-            if (!world.GetContext<WorldSetupContext>().TryAddTriggers(tiles, cutscene, out var clash)) {
+            if (!world.GetContext<FeatureLoadContext>().TryAddTriggers(tiles, cutscene, out var clash)) {
                 throw new InvalidOperationException($"Tile {clash} already has a trigger.");
             }
         }
 
         public bool TryAddEntityInteraction(EntityID id, ICutscene cutscene) {
-            return world.GetContext<WorldSetupContext>().TryAddEntityInteraction(id, cutscene);
+            return world.GetContext<FeatureLoadContext>().TryAddEntityInteraction(id, cutscene);
         }
 
         /// <summary>For tests that expect the add to work.</summary>
@@ -113,7 +113,7 @@ namespace GridWorld.Tests {
 
         /// <summary>Under the test area, with a generated ID, as startup does for a zone with no typed ID.</summary>
         public SpawnZone AddSpawnZone(SpawnZone zone) {
-            var setup = world.GetContext<WorldSetupContext>();
+            var setup = world.GetContext<FeatureLoadContext>();
             setup.AddFeature(zone, area);
             setup.AddSpawnZone(zone);
             return zone;

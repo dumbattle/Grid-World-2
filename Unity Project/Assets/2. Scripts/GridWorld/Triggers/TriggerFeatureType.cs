@@ -7,7 +7,7 @@ namespace GridWorld {
     /// all, so a clash leaves nothing half registered.
     /// </summary>
     public class TriggerFeatureType : WorldFeatureType<TriggerData> {
-        protected override void Register(WorldSetupContext ctx, LoadedArea parent, AreaDataSO area, TriggerData data) {
+        protected override LoadedFeature Load(FeatureLoadContext ctx, LoadedArea parent, AreaDataSO area, TriggerData data) {
             var name = data.id.Length > 0 ? $"a trigger '{data.id}'" : "a trigger";
             var tiles = data.tiles;
             var feature = $"Area '{area.areaId}' has {name} at {tiles.position}";
@@ -29,6 +29,10 @@ namespace GridWorld {
                 var local = clash - area.offset;
                 throw new InvalidOperationException($"{feature} that covers {local}, which already has a trigger. A tile can have only one.");
             }
+
+            var loaded = new TriggerFeature(worldTiles);
+            ctx.AddFeature(loaded, parent, data.typedId);
+            return loaded;
         }
     }
 }

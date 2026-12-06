@@ -28,7 +28,7 @@ namespace GridWorld.Tests {
             var world = new WorldInstance();
             var catalogue = new WorldFeatureCatalogue();
             catalogue.Register(new TriggerFeatureType());
-            WorldStartup.Load(world.GetContext<WorldSetupContext>(), new[] { area }, catalogue);
+            WorldStartup.Load(world.GetContext<WorldSetupContext>(), world.GetContext<FeatureLoadContext>(), new[] { area }, catalogue);
             return world;
         }
 
@@ -70,6 +70,33 @@ namespace GridWorld.Tests {
             Assert.AreSame(cutscene, left);
             Assert.AreSame(cutscene, right);
             Assert.AreEqual(2, world.triggers.tileCount);
+        }
+
+        [Test]
+        public void RequestUnloadFeature_Trigger_RemovesItsTilesAndEmptiesItsSlot() {
+            var world = Load(Area(new TriggerData(new Vector2Int(1, 1), new Vector2Int(2, 1), new SerializableTestCutscene())));
+            var feature = FindOnly<TriggerFeature>(world);
+
+            world.GetContext<CutsceneContext>().RequestUnloadFeature(feature.featureId);
+            new FeatureLifecycleSystem().RunDespawnPhase(world.GetContext<FeatureUnloadContext>());
+
+            Assert.IsFalse(feature.isLoaded);
+            Assert.IsFalse(world.triggers.TryGet(new Vector2Int(101, 51), out _));
+            Assert.AreEqual(0, world.triggers.tileCount);
+            world.areaId2loadedArea["meadow"].TryGetSlot(0, out var slot);
+            Assert.IsNull(slot);
+        }
+
+        static T FindOnly<T>(WorldInstance world) where T : LoadedFeature {
+            T found = null;
+            foreach (var feature in world.featureId2feature.Values) {
+                if (feature is T match) {
+                    Assert.IsNull(found, $"More than one {typeof(T).Name} is loaded.");
+                    found = match;
+                }
+            }
+            Assert.IsNotNull(found, $"No {typeof(T).Name} is loaded.");
+            return found;
         }
 
         [Test]

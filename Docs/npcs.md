@@ -52,9 +52,9 @@ The NPC and its profile draw gizmos: a cyan square with a facing line, the wande
 | Patrol with fewer than two points, or points not in line | Error, no record |
 | NPC not in line with patrol point 0 | Error, no record |
 
-## Startup
+## Loading
 
-The root registers `NpcFeatureType`. For each record it checks the NPC's own placement, calls `Validate(ctx, area, npc)` on each add-on, spawns the entity at the world tile as a feature under the area's `LoadedArea`, then calls `Register(ctx, area, id)` on each add-on, in order. The checks run before the spawn, so a failed one leaves nothing half registered. Messages name the area, the NPC's ID if it has one, and its area-local tile.
+`NpcFeatureType` is one of the built-in feature types. Loading a record checks the NPC's own placement, spawns the entity at the world tile as a `LoadedEntity` feature under the area's `LoadedArea`, then calls `Load(ctx, area, id, npc)` on each add-on, in order, and returns the feature. Placement is checked before the spawn. Each add-on checks its own data before adding anything, but an add-on that throws leaves the NPC and the add-ons before it loaded, so the [load check](authoring-areas.md#the-load-check) is what finds bad data before play. Messages name the area, the NPC's ID if it has one, and its area-local tile. Unloading the NPC despawns it, which removes every add-on's components.
 
 | Problem | Result |
 |---|---|
@@ -67,9 +67,9 @@ The root registers `NpcFeatureType`. For each record it checks the NPC's own pla
 | NPC's tile can't be entered from any direction | Warning, and the NPC still spawns |
 | A patrol point can't be entered from any direction | Warning, and the NPC still spawns |
 
-The bake can't catch these, because it doesn't compare features with tile data or with each other. The wander and patrol rows come from `WanderAIData` and `PatrolAIData`, which override `NpcAddonData.Validate`. The default does nothing, and `npc` is the description that starts each message.
+A behaviour's bake can't catch these, because it doesn't compare features with tile data or with each other, but the bake's load check reports them. The wander and patrol rows come from `WanderAIData` and `PatrolAIData`, which override `NpcAIData.Check`. The default does nothing, and `npc` is the description that starts each message.
 
-AI add-ons derive from `NpcAIData`. Its `Register` calls `CreateAI(area)` for a fresh `EntityAI`, sets `pausesWhenInactive`, and adds it with `AddAI`. Building a new AI per NPC keeps runtime state out of baked data. An entity can have only one AI, and a second `AddAI` throws.
+AI add-ons derive from `NpcAIData`. Its `Load` calls `Check(ctx, area, npc)`, then `CreateAI(area)` for a fresh `EntityAI`, sets `pausesWhenInactive`, and adds it with `AddAI`. Building a new AI per NPC keeps runtime state out of baked data. An entity can have only one AI, and a second `AddAI` throws.
 
 ## Runtime
 
@@ -95,7 +95,7 @@ Each NPC is a `LoadedEntity` feature under its area's `LoadedArea`, spawned with
 2. A `[Serializable]` record deriving from `NpcAIData`, holding area-local settings, whose `CreateAI(area)` builds the AI with world tiles.
 3. An `NpcAIBehaviour` subclass whose `Bake(baker, localTile)` checks its settings and returns the record.
 
-Other add-ons, such as the Interact add-on (`NpcInteractBehaviour`, described in [Interaction](interaction.md#authoring)) and the Talk add-on (`NpcTalkBehaviour`, described in [Dialogue](dialogue.md#talking-npcs)), derive from `NpcAddonBehaviour` and `NpcAddonData` instead, and register their own components in `Register`. Any add-on that needs startup checks against tile data overrides `Validate`. `SpinAIBehaviour`, `SpinAIData`, and `SpinAI` are the simplest example.
+Other add-ons, such as the Interact add-on (`NpcInteractBehaviour`, described in [Interaction](interaction.md#authoring)) and the Talk add-on (`NpcTalkBehaviour`, described in [Dialogue](dialogue.md#talking-npcs)), derive from `NpcAddonBehaviour` and `NpcAddonData` instead, and check their data and add their own components in `Load`. An AI add-on that needs checks against tile data overrides `Check`. `SpinAIBehaviour`, `SpinAIData`, and `SpinAI` are the simplest example.
 
 ## Spawn zones
 
@@ -119,11 +119,11 @@ A spawn zone keeps up to a set number of mobs alive inside a rectangle while its
 
 ### Runtime
 
-The bake writes a `SpawnZoneData` record. At startup, `SpawnZoneFeatureType<SpawnZoneData>` checks it and calls its `CreateZone(area)`, which builds a `SpawnZone` with its region in world tiles. It adds the zone as a feature under its area, with its typed ID or a generated one, then to `WorldInstance.spawnZones`.
+The bake writes a `SpawnZoneData` record. Loading it, `SpawnZoneFeatureType<SpawnZoneData>` checks it and calls its `CreateZone(area)`, which builds a `SpawnZone` with its region in world tiles. It adds the zone as a feature under its area, with its typed ID or a generated one, then to `WorldInstance.spawnZones`.
 
 Each mob is a `LoadedEntity` feature under its zone, with a generated ID that starts with the zone's ID, such as `TEST_b_slime_zone#7`. When a mob is unloaded, the zone despawns it, drops it from its list, and calls `OnRemoved`, which restarts the delay. Unloading the zone unloads its mobs first, then removes it from `spawnZones`.
 
-`SpawnSystem` runs in the spawn phase, after the despawn phase, and calls `Tick` on each zone in order with a `SpawnContext`. A zone's tick:
+`SpawnSystem` runs in the spawn phase, after the despawn phase, and calls `Tick` on each zone in order with a `FeatureLoadContext`. A zone's tick:
 
 1. Stops if the zone is inactive. By default that's when the area holding the region's corner is inactive, so the delay doesn't count down while you're away.
 2. Counts the delay down, and once it reaches 0 with fewer than **Max Count** mobs, spawns one and restarts the delay.
@@ -139,6 +139,6 @@ To use a subclass:
 1. Subclass `SpawnZone` and override the steps you need.
 2. Subclass `SpawnZoneData` with any extra settings, overriding `CreateZone(area)` to return your zone. `ToWorldRegion(area)` converts the region.
 3. Subclass `SpawnZoneBehaviour`, overriding `Validate(baker)` and `CreateRecord(localRegion, ai)` to bake your data. The base bake copies the zone's ID onto the record. `CreateRecord` receives the region already converted to area-local tiles. Its settings are readable through protected getters, including `authoredRegion` and `regionTileSpace` for the region as set in the Inspector.
-4. Register a `SpawnZoneFeatureType<YourData>` in the root's catalogue.
+4. Register a `SpawnZoneFeatureType<YourData>` in your `WorldFeatureTypesSO` subclass. See [Adding a world feature type](authoring-areas.md#adding-a-world-feature-type).
 
 A new mob AI profile is a `SpawnAIData` record whose `Create(zoneRegion)` builds the `EntityAI`, plus a `SpawnAIBehaviour` whose `Bake(baker)` returns it. `SpawnSpinAIData` and `SpawnSpinAIBehaviour` are the simplest example.

@@ -29,7 +29,7 @@ namespace GridWorld.Tests {
             var world = new WorldInstance();
             var catalogue = new WorldFeatureCatalogue();
             catalogue.Register(new NpcFeatureType());
-            WorldStartup.Load(world.GetContext<WorldSetupContext>(), new[] { area }, catalogue);
+            WorldStartup.Load(world.GetContext<WorldSetupContext>(), world.GetContext<FeatureLoadContext>(), new[] { area }, catalogue);
             return world;
         }
 

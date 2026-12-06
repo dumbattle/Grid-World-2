@@ -4,12 +4,13 @@ using UnityEngine;
 
 namespace GridWorld {
     /// <summary>
-    /// Spawns each baked NPC, then lets each of its add-ons register its components. Placement
-    /// mistakes that would break the NPC are errors naming the area, and tiles it can never be
-    /// stepped onto are warnings.
+    /// Spawns each baked NPC, then lets each of its add-ons check its data and add its components.
+    /// Placement mistakes that would break the NPC are errors naming the area, and tiles it can
+    /// never be stepped onto are warnings. Unloading the NPC despawns it, which removes every
+    /// add-on's components too.
     /// </summary>
     public class NpcFeatureType : WorldFeatureType<NpcData> {
-        protected override void Register(WorldSetupContext ctx, LoadedArea parent, AreaDataSO area, NpcData data) {
+        protected override LoadedFeature Load(FeatureLoadContext ctx, LoadedArea parent, AreaDataSO area, NpcData data) {
             var npc = Describe(area, data);
             if (data.definition == null) {
                 throw new InvalidOperationException($"{npc} has no entity definition.");
@@ -26,12 +27,14 @@ namespace GridWorld {
             var id = feature.entity;
 
             for (int i = 0; i < data.addons.Count; i++) {
-                data.addons[i].Register(ctx, area, id);
+                data.addons[i].Load(ctx, area, id, npc);
             }
+            return feature;
         }
 
-        // Runs before the NPC spawns, so a failed check leaves nothing half registered.
-        static void CheckPlacement(WorldSetupContext ctx, AreaDataSO area, NpcData data, string npc) {
+        // Runs before the NPC spawns, so a failed check leaves nothing half loaded. An add-on checks
+        // its own data as it loads.
+        static void CheckPlacement(FeatureLoadContext ctx, AreaDataSO area, NpcData data, string npc) {
             var bounds = area.localBounds;
             if (!bounds.Contains(data.tile)) {
                 throw new InvalidOperationException($"{npc} is outside the area's bounds {bounds}.");
@@ -47,12 +50,10 @@ namespace GridWorld {
             }
 
             for (int i = 0; i < data.addons.Count; i++) {
-                var addon = data.addons[i];
-                if (addon == null) {
+                if (data.addons[i] == null) {
                     // An add-on's class was renamed, moved, or deleted after it was baked.
                     throw new InvalidOperationException($"{npc} has an add-on whose class is missing. Rebake the area.");
                 }
-                addon.Validate(ctx, area, npc);
             }
         }
 

@@ -43,6 +43,14 @@ namespace GridWorld {
             return true;
         }
 
+        public void RemoveTiles(RectInt tiles) {
+            for (int y = tiles.yMin; y < tiles.yMax; y++) {
+                for (int x = tiles.xMin; x < tiles.xMax; x++) {
+                    tile2interaction.Remove(new Vector2Int(x, y));
+                }
+            }
+        }
+
         public bool TryGetTile(Vector2Int tile, out ICutscene cutscene) {
             return tile2interaction.TryGetValue(tile, out cutscene);
         }

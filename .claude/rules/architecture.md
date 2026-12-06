@@ -187,7 +187,7 @@ Each tick: Despawn → Spawn → Cutscene → Decision → Movement, then UI and
 ## World features
 
 - Authored features derive from `WorldFeatureBehaviour`, one instance per feature or one manager for several. The bake step scans each area scene for them and stores their data classes in a `[SerializeReference]` list on the area's data asset, so records can hold asset references. They stay in the scene as inert authoring objects.
-- The root registers each `WorldFeatureType` in a catalogue keyed by its data type, before the world loads, passing any dependencies to its constructor. A game adds its own the same way.
+- Each `WorldFeatureType` is registered in a catalogue keyed by its data type, passing any dependencies to its constructor. The world data builds the catalogue from its optional `WorldFeatureTypesSO`, or from the built-in types without one, so the root and the Editor's load check get the same types. A game subclasses `WorldFeatureTypesSO` to add its own.
 - When an area loads, each record's type loads its data. Local tiles convert to world tiles using the area's offset. See [Feature lifecycle](#feature-lifecycle).
 - Startup adds every area's tiles and builds `featureId2area` from every area's records before any feature loads. Overlapping areas, duplicate area IDs, an unknown data type, and a record whose class is missing are errors naming the area. A duplicate type registration in the catalogue is an error naming both types.
 - Entity placement uses this same path.
@@ -196,7 +196,7 @@ Each tick: Despawn → Spawn → Cutscene → Decision → Movement, then UI and
 
 - Each feature type's `Load` does its own basic checks and throws on bad data, naming the area. There are no separate `Validate` methods.
 - A load-and-unload check validates the baked data: it loads area data into a scratch world, unloads it, and checks nothing is left but the player. It reports every error Load throws, and catches missed cleanup too. It runs on bake for the area just baked, and manually over the whole world from a menu command, mainly before builds and while testing. So broken data fails before play rather than when its area first loads.
-- The check needs the feature type catalogue without a root, so the game supplies it in the Editor too.
+- The check gets the feature type catalogue from the world data, as the root does.
 - A record whose class is missing, such as after a rename, is one of the errors it reports.
 
 ## Feature lifecycle
@@ -309,7 +309,7 @@ Not designed yet, beyond the shape features take:
 - Cutscenes are LPE sequences, advanced once per tick in the cutscene phase, and they use the cutscene context to modify the world.
 - Cutscenes are hard-coded, because most are one-offs. Each is a class implementing `ICutscene`, whose `Build(ctx, b)` adds its steps. It takes no parameters: its fields hold whatever it needs, such as entity or feature IDs, and they're fixed settings, never run state. There's no visual editor or data format for cutscenes.
 - `RequestCutscene(cutscene)` is the only way to start one. Requesters never hold a builder: the cutscene system builds it in the cutscene phase with a read-only build context, so building can describe actions but not take them.
-- There's no cutscene catalogue or string IDs. Baked content, such as NPC add-ons, triggers, and props, holds its `ICutscene` with `[SerializeReference]`, so the class can live in the game's assembly. A record whose class is missing is an error naming the area, caught by the validation test and again when the area loads.
+- There's no cutscene catalogue or string IDs. Baked content, such as NPC add-ons, triggers, and props, holds its `ICutscene` with `[SerializeReference]`, so the class can live in the game's assembly. A record whose class is missing is an error naming the area, caught by the load check and again when the area loads.
 - Common cutscenes, such as door transitions and ledge hops, belong to their own systems, which create their `ICutscene` directly. Simple NPC talk and signs belong to a talk system, which plays the text in an NPC's `dialogue` component or on a prop.
 - `CutsceneBuilder` is a thin layer over LPE sequences, with linear and parallel blocks. Instant steps run with no gap between them. A game adds steps as extension methods, or passes any `ISequence`.
 - `b.Extend(...)` runs a function when the steps before it finish, and that function adds more steps using up-to-date state. Decisions are plain `if`s, not `BranchSequence`. Its reads are `TryGet`s, so it handles an entity that's been removed.

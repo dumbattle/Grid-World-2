@@ -27,7 +27,7 @@ namespace GridWorld.Tests {
             var world = new WorldInstance();
             var catalogue = new WorldFeatureCatalogue();
             catalogue.Register(new InteractTileFeatureType());
-            WorldStartup.Load(world.GetContext<WorldSetupContext>(), new[] { area }, catalogue);
+            WorldStartup.Load(world.GetContext<WorldSetupContext>(), world.GetContext<FeatureLoadContext>(), new[] { area }, catalogue);
             return world;
         }
 
@@ -75,6 +75,21 @@ namespace GridWorld.Tests {
             Assert.AreSame(cutscene, left);
             Assert.AreSame(cutscene, right);
             Assert.AreEqual(2, world.interactions.tileCount);
+        }
+
+        [Test]
+        public void RequestUnloadFeature_InteractTile_RemovesItsTiles() {
+            var world = Load(Area(new InteractTileData(new Vector2Int(1, 1), new Vector2Int(2, 1), new SerializableTestCutscene())));
+            string featureId = null;
+            foreach (var feature in world.featureId2feature.Values) {
+                featureId = feature.featureId;
+            }
+
+            world.GetContext<CutsceneContext>().RequestUnloadFeature(featureId);
+            new FeatureLifecycleSystem().RunDespawnPhase(world.GetContext<FeatureUnloadContext>());
+
+            Assert.AreEqual(0, world.interactions.tileCount);
+            Assert.AreEqual(0, world.featureId2feature.Count);
         }
 
         [Test]
