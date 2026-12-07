@@ -89,15 +89,18 @@ def class_id(text):
 # ---------- Worlds and areas ----------
 
 class Area:
+    """Bounds are local, as in the area's scene and its spec. Only an interior's world position
+    differs, by the offset the bake gives it."""
+
     def __init__(self, path, text):
         self.path = path
         self.id = field(text, "id")
         self.scene = field(text, "sceneFilePath")
+        self.interior = field(text, "interior") == "1"
         bounds = re.search(r"localTileBounds:\s+x: (-?\d+)\s+y: (-?\d+)\s+width: (\d+)\s+height: (\d+)", text)
         offset = re.search(r"worldOffset: \{x: (-?\d+), y: (-?\d+)\}", text)
-        x, y, w, h = (int(v) for v in bounds.groups()) if bounds else (0, 0, 0, 0)
-        ox, oy = (int(v) for v in offset.groups()) if offset else (0, 0)
-        self.x, self.y, self.w, self.h = x + ox, y + oy, w, h
+        self.x, self.y, self.w, self.h = (int(v) for v in bounds.groups()) if bounds else (0, 0, 0, 0)
+        self.offset_x, self.offset_y = (int(v) for v in offset.groups()) if offset else (0, 0)
 
     @property
     def x_max(self):
@@ -261,8 +264,14 @@ def cmd_overview(_args):
         labels = {}
         for i, area in enumerate(areas):
             labels[area.path] = AUTO_SYMBOLS[26 + i] if i < 26 else "?"
-            print(f"  {labels[area.path]}  {area.id:<16} bounds {area.x} {area.y} {area.w} {area.h}   {area.scene}")
+            kind = f"interior, placed at {area.x + area.offset_x} {area.y + area.offset_y}   " if area.interior else ""
+            print(f"  {labels[area.path]}  {area.id:<16} bounds {area.x} {area.y} {area.w} {area.h}   {kind}{area.scene}")
 
+        # Interiors are authored at their own origin and don't touch anything, so the map leaves them out.
+        areas = [a for a in areas if not a.interior]
+        if not areas:
+            print()
+            continue
         x_min = min(a.x for a in areas)
         y_min = min(a.y for a in areas)
         x_max = max(a.x_max for a in areas)
@@ -289,7 +298,8 @@ def find_area(area_id):
 def cmd_area(args):
     area = find_area(args.id)
     symbols = Symbols(args.legend)
-    print(f"Area {area.id}: bounds {area.x} {area.y} {area.w} {area.h}, scene {area.scene}\n")
+    kind = ", interior" if area.interior else ""
+    print(f"Area {area.id}: bounds {area.x} {area.y} {area.w} {area.h}{kind}, scene {area.scene}\n")
     for tilemap in scene_tilemaps(area.scene):
         outside = sum(1 for (x, y) in tilemap.cells if not (area.x <= x < area.x_max and area.y <= y < area.y_max))
         note = f", {outside} outside the bounds" if outside else ""
@@ -304,8 +314,10 @@ def cmd_edges(args):
     depth = args.depth
     symbols = Symbols(args.legend)
     found = False
+    # Interiors are authored at their own origin, so they never touch or overlap outdoor bounds.
+    outdoor = [a for a in all_areas() if not a.interior]
 
-    for area in all_areas():
+    for area in outdoor:
         # The strip of the neighbour that lies along the shared edge.
         if area.x_max == x or area.x == x + w:
             y0, y1 = max(y, area.y), min(y + h, area.y_max)
@@ -334,7 +346,7 @@ def cmd_edges(args):
 
     if not found:
         print("No areas touch those bounds.")
-    for area in all_areas():
+    for area in outdoor:
         if area.x < x + w and x < area.x_max and area.y < y + h and y < area.y_max:
             print(f"Warning: the bounds overlap area '{area.id}'.")
     symbols.print_key()
@@ -654,6 +666,8 @@ def cmd_spec(args):
     lines = comments or [f"# Exported from {area.scene}."]
     lines.append("# Edit, then apply with Grid World > Apply Spec to Area. '?' keeps a cell as it is, and '.' clears it.")
     lines += [f"id: {area.id}", f"world: {world}", f"bounds: {area.x} {area.y} {area.w} {area.h}"]
+    if area.interior:
+        lines.append("interior: true")
     if args.region:
         lines.append(f"region: {gx} {gy} {gw} {gh}")
     lines += [f"legend: {legend_name}", ""]

@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: GridWorld::GridWorld.WorldDataSO
   worldSettings: {fileID: 11400000, guid: d5d75225aa93cc942b3194cd05b6c2e9, type: 2}
   tilePropertyTable: {fileID: 11400000, guid: 18b2a560eb0adca45b53dc2f99a67a4e, type: 2}
+  featureTypes: {fileID: 0}
   areaList:
   - {fileID: 11400000, guid: c463d8c53c3bdcb4a936eb9abc550f63, type: 2}
   - {fileID: 11400000, guid: 455a2ac0e6a3bc5448e7e3c83ac03959, type: 2}
@@ -21,3 +22,4 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 41fbdc862c46bed42bc7e1f50ad69099, type: 2}
   - {fileID: 11400000, guid: d9c8fd7042dde854c8e06101070b90ed, type: 2}
   - {fileID: 11400000, guid: 31ccd899757eb9b4bb85ecf597ea7f58, type: 2}
+  - {fileID: 11400000, guid: fdbb7795ea250954dbf57d35c3dc779a, type: 2}

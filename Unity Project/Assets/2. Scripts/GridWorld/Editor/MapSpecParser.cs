@@ -232,6 +232,13 @@ namespace GridWorld {
                 case "datafolder":
                     spec.dataFolder = value;
                     return true;
+                case "interior":
+                    if (bool.TryParse(value, out var interior)) {
+                        spec.interior = interior;
+                        return true;
+                    }
+                    errors.Add($"{source}:{lineNumber}: interior should be 'true' or 'false'.");
+                    return false;
                 case "bounds":
                     if (TryParseBounds(value, out var bounds)) {
                         spec.bounds = bounds;

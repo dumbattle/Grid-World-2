@@ -90,6 +90,28 @@ namespace GridWorld.Tests {
         }
 
         [Test]
+        public void Parse_NoInteriorHeader_IsOutdoor() {
+            var spec = Spec();
+
+            Assert.IsFalse(spec.interior);
+        }
+
+        [Test]
+        public void Parse_InteriorTrue_IsInterior() {
+            var spec = Spec(SpecText.Replace("legend: grassland", "legend: grassland\ninterior: true"));
+
+            CollectionAssert.IsEmpty(errors);
+            Assert.IsTrue(spec.interior);
+        }
+
+        [Test]
+        public void Parse_BadInteriorValue_ReportsLine() {
+            Spec(SpecText.Replace("legend: grassland", "legend: grassland\ninterior: yes"));
+
+            Assert.IsTrue(errors.Exists(e => e.StartsWith("forest.txt:6:") && e.Contains("interior")));
+        }
+
+        [Test]
         public void ParseLegend_Valid_HasNoErrors() {
             var legend = Legend();
 

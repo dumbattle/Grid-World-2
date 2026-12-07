@@ -1,0 +1,24 @@
+# Test interior for checking 'interior: true'. Build it with Grid World > Build Area from Spec: the new
+# area should have Interior ticked, and baking places it away from the outdoor areas. Then delete the
+# 'interior: true' line and run Apply Spec to Area: it should be refused, because the area is an interior.
+id: TEST_cabin
+world: Assets/8. Data/Manual Test/Manual WorldData.asset
+bounds: 0 0 6 6
+interior: true
+legend: grassland
+
+[Ground]
+gggggg
+g====g
+g=gg=g
+g=gg=g
+g====g
+gggggg
+
+[Doodads]
+r....r
+......
+..ww..
+..ww..
+......
+p....p

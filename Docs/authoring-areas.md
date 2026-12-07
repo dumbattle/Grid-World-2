@@ -106,7 +106,8 @@ T.......
 ........
 ```
 
-- `bounds` is x, y, width, height in world tiles. `sceneFolder:` and `dataFolder:` are optional; by default they follow the New Area window.
+- `bounds` is x, y, width, height in the scene's tiles, as on the `AreaBehaviour`. An outdoor area's match its world tiles. `sceneFolder:` and `dataFolder:` are optional; by default they follow the New Area window.
+- `interior: true` makes the area an [interior](#interiors), authored at its own origin, so its bounds usually start at `0 0` and may overlap outdoor areas. Without it, the area is outdoor. See `Maps/areas/TEST_cabin.txt`.
 - Each `[Layer]` grid has one row per tile of height and one character per tile of width. The top row is the highest y. `.` leaves a cell empty.
 - A symbol must belong to the layer it's used in. A `[Logic]` section isn't allowed.
 - `region: x y width height` is optional, and only for applying. The grids then cover just that rectangle, which must lie inside the bounds.
@@ -129,7 +130,7 @@ Export All opens each area scene additively and closes it again. It can't run wh
 2. Edit the grids. Use `?` for cells to leave alone, and `region` to edit only part of a large area.
 3. Choose **Grid World → Apply Spec to Area…** and pick the spec.
 
-Applying refuses a spec whose area doesn't exist, whose bounds differ from the area's, or whose area scene can't be read: no logic layer, a tilemap away from the origin, or two tilemaps with the same name. It opens the scene additively if it isn't open, which it can't do while an untitled scene is open.
+Applying refuses a spec whose area doesn't exist, whose bounds differ from the area's local bounds, whose `interior:` header doesn't match the area, or whose area scene can't be read: no logic layer, a tilemap away from the origin, or two tilemaps with the same name. It opens the scene additively if it isn't open, which it can't do while an untitled scene is open.
 
 It compares each cell with the scene, and lists the changes per layer, with any warnings, before you confirm. If nothing differs, it says so. On **Apply**, it paints the changes as one Undo step and marks the scene changed without saving it, so check the result before saving bakes it. Cancelling closes a scene it opened.
 
@@ -149,7 +150,7 @@ Unchanged cells keep their logic, so hand-painted logic elsewhere is never touch
 - **Legend:** it uses `--legend NAME`, then the `legend:` header of an existing spec, then none. Tiles the legend lacks are added to a copy named `<id>.json`, or to the legend itself with `--write-legend`. With no legend, it makes `<id>.json` from the scene.
 - **New symbols** come from the tile's name where possible, assigned bottom layer first and most-used tiles first.
 - **New logic:** a tile gets the logic tile under a strict majority of its cells, checked top layer first. Cells a higher layer already covers aren't counted. Art that covers more than one tile gets a footprint hint as a warning, to check by hand.
-- **The spec** keeps an existing spec's opening comments, and adds the Logic grid as comments for reference. `--region X Y W H` writes only that rectangle. Cells it can't name, such as tiles from outside the project, are written as `?`. It notes how many tiles lie outside the bounds.
+- **The spec** uses the area's local bounds, and writes `interior: true` for an interior. It keeps an existing spec's opening comments, and adds the Logic grid as comments for reference. `--region X Y W H` writes only that rectangle. Cells it can't name, such as tiles from outside the project, are written as `?`. It notes how many tiles lie outside the bounds.
 
 ### Reading the world from Python
 
@@ -157,14 +158,14 @@ Unchanged cells keep their logic, so hand-painted logic elsewhere is never touch
 
 | Command | Prints |
 |---|---|
-| `overview` | Every world's areas with IDs and bounds, and an ASCII map of them |
+| `overview` | Every world's areas with IDs and bounds, and an ASCII map of the outdoor ones. Interiors are marked, with where the bake placed them |
 | `area <id> [--legend NAME]` | Each tilemap in an area's scene as an ASCII grid |
-| `edges --bounds X Y W H [--depth N] [--legend NAME]` | The strips of neighbouring areas along proposed bounds, three tiles deep by default, and any overlap |
+| `edges --bounds X Y W H [--depth N] [--legend NAME]` | The strips of neighbouring outdoor areas along proposed bounds, three tiles deep by default, and any overlap. Interiors are ignored |
 | `tiles <folder>` | Tile assets in a folder, with their type and path |
 | `spec <id> [--legend NAME] [--write-legend] [--region X Y W H]` | Writes an area's spec, and a legend if needed. See [Exporting specs](#exporting-specs) |
 | `features <id>` | An area's identified features, with their tiles, components, and fields. See [Reading features](#reading-features) |
 
-Grids use the legend's symbols where it has them, and made-up letters with a key for other tiles. The reader assumes tilemaps sit at the area's origin, and skips tiles placed through prefabs.
+Bounds and tiles are always local, as in the scene, so an interior reads at its own origin. Grids use the legend's symbols where it has them, and made-up letters with a key for other tiles. The reader assumes tilemaps sit at the area's origin, and skips tiles placed through prefabs.
 
 ### Extending specs
 

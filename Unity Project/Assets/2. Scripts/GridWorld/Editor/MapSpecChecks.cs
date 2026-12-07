@@ -80,13 +80,29 @@ namespace GridWorld {
                 errors.Add($"{source}: world '{Path.GetFileNameWithoutExtension(spec.world)}' has no area '{spec.id}'. Use Build Area from Spec for a new area.");
                 return;
             }
-            if (!data.worldBounds.Equals(spec.bounds)) {
-                var b = data.worldBounds;
-                errors.Add($"{source}: the bounds don't match area '{spec.id}' ({b.x} {b.y} {b.width} {b.height}). Changing an area's bounds isn't supported.");
-            }
+            errors.AddRange(FindMismatches(spec, data));
             if (string.IsNullOrEmpty(data.scenePath) || !File.Exists(data.scenePath)) {
                 errors.Add($"{source}: area '{spec.id}' has no scene at '{data.scenePath}'. Open and save its scene to fix the path.");
             }
+        }
+
+        /// <summary>
+        /// Where the spec disagrees with the area's baked data. Bounds compare as local tiles, so an
+        /// interior's spec doesn't depend on where the bake placed it.
+        /// </summary>
+        public static List<string> FindMismatches(MapSpec spec, AreaDataSO data) {
+            var errors = new List<string>();
+            var source = spec.source;
+            if (data.isInterior != spec.interior) {
+                var said = spec.interior ? "says it's an interior" : "doesn't say 'interior: true'";
+                var actual = data.isInterior ? "is one" : "isn't";
+                errors.Add($"{source}: the spec {said}, but area '{spec.id}' {actual}. Changing whether an area is an interior isn't supported.");
+            }
+            if (!data.localBounds.Equals(spec.bounds)) {
+                var b = data.localBounds;
+                errors.Add($"{source}: the bounds don't match area '{spec.id}' ({b.x} {b.y} {b.width} {b.height}). Changing an area's bounds isn't supported.");
+            }
+            return errors;
         }
 
         static void CheckTile(string path, MapLegendEntry entry, string legendName, List<string> errors) {

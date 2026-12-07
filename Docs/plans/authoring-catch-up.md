@@ -4,22 +4,16 @@ The text authoring tools, [map specs](../authoring-areas.md#drafting-areas-from-
 
 Everything goes in `GridWorld.Editor` and `Tools/mapread.py`. No LPE or runtime changes.
 
-Status: planned. Nothing is built yet.
+Status: slice 1 is done. Slices 2 to 4 are planned.
 
-## Slice 1: interiors in specs
+## Slice 1: interiors in specs (done)
 
-Interiors are authored at (0,0), but specs and the reader use world bounds, which include the interior's offset:
+The [authoring docs](../authoring-areas.md#specs) describe it as built.
 
-- `mapread.py area TEST_house` prints an empty grid, with every tile "outside the bounds". `spec` would export blank grids, and `edges` reads the wrong tiles.
-- `MapSpecChecks` compares a spec with `data.worldBounds`, so **Apply Spec to Area** would paint an interior in the wrong place.
-- A spec can't say an area is an interior, so **Build Area from Spec** can't create one.
-
-Changes:
-
-- Specs use local bounds, as on `AreaBehaviour`. Outdoor areas' local and world bounds match, so existing specs don't change.
-- A new `interior: true` header. Building passes it to `NewAreaRequest.interior`. Applying refuses a spec whose interior flag doesn't match the area.
-- `mapread.py`: `area`, `spec`, and `features` use local bounds. `overview` marks interiors, and `edges` ignores them.
-- Tests: the parser with the header, and `MapSpecChecks` with interior bounds. Check `area`, `spec`, and `edges` on `TEST_house` by hand.
+- Specs use local bounds, as on `AreaBehaviour`, so existing outdoor specs didn't change.
+- An `interior: true` header. Building passes it to `NewAreaRequest.interior`. Applying refuses a spec whose bounds differ from the area's local bounds, or whose interior flag doesn't match, through `MapSpecChecks.FindMismatches`.
+- `mapread.py` reads local bounds, so `area` and `spec` work on interiors. `overview` marks interiors and leaves them off its map, `edges` ignores them, and `spec` writes the header. `features` already used scene tiles.
+- Tests: the parser with the header, and `MapSpecChecksTests`. `Maps/areas/TEST_cabin.txt` builds a test interior in the Manual WorldData.
 
 ## Slice 2: cutscenes readable and editable
 

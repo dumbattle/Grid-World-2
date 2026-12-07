@@ -61,6 +61,7 @@ namespace GridWorld {
                 sceneName = NewAreaRules.SceneName(spec.id),
                 dataName = NewAreaRules.DataName(spec.id),
                 bounds = spec.bounds,
+                interior = spec.interior,
                 openAdditively = openAdditively,
             };
         }
