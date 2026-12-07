@@ -78,7 +78,7 @@ namespace GridWorld.Tests {
         public void UnloadAll_EveryBuiltInType_LeavesOnlyThePlayer() {
             var areas = EveryBuiltInType();
             var world = new WorldInstance();
-            WorldStartup.Load(world.GetContext<WorldSetupContext>(), world.GetContext<FeatureLoadContext>(), areas, BuiltIn());
+            TestWorld.LoadWorld(world, areas, BuiltIn());
             Assert.AreEqual(7, world.featureId2feature.Count);
             Assert.AreEqual(1, world.spawnZones.Count);
             Assert.AreEqual(3, world.triggers.tileCount);

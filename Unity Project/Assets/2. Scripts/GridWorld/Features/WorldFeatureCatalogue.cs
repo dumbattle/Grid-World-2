@@ -25,6 +25,10 @@ namespace GridWorld {
             return type2loader.ContainsKey(dataType);
         }
 
+        internal bool TryGet(Type dataType, out IWorldFeatureLoader loader) {
+            return type2loader.TryGetValue(dataType, out loader);
+        }
+
         internal IWorldFeatureLoader Get(Type dataType, string areaId) {
             if (!type2loader.TryGetValue(dataType, out var loader)) {
                 throw new InvalidOperationException(

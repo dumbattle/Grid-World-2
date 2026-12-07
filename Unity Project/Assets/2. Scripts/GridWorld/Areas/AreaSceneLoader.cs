@@ -54,10 +54,13 @@ namespace GridWorld {
             return state == SceneState.Loaded || state == SceneState.Failed;
         }
 
-        /// <summary>True when every active area is ready.</summary>
+        /// <summary>
+        /// True when every active area is ready and has loaded its features, so the screen fade
+        /// never shows an area without its art or its NPCs.
+        /// </summary>
         public bool AreActiveAreasReady(RenderContext ctx) {
             for (int i = 0; i < scenes.Count; i++) {
-                if (ctx.IsAreaActive(i) && !IsAreaReady(i)) {
+                if (ctx.IsAreaActive(i) && (!IsAreaReady(i) || !ctx.IsAreaLoaded(i))) {
                     return false;
                 }
             }

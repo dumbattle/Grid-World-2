@@ -26,7 +26,7 @@ namespace GridWorld {
 
         // Protected so a test or game root that extends this one stays the trusted holder.
         protected WorldInstance world;
-        PhaseExecutionManager phases = new PhaseExecutionManager();
+        PhaseExecutionManager phases;
         TickClock clock = new TickClock();
         RenderContext render;
         AreaActivationContext activation;
@@ -59,7 +59,9 @@ namespace GridWorld {
             var setup = instance.GetContext<WorldSetupContext>();
             setup.SeedRandom(worldData.settings.seed);
             setup.SetViewSize(worldData.settings.viewTiles);
+            // Adds every area and loads the player. Areas load their features once they activate.
             WorldStartup.Load(setup, instance.GetContext<FeatureLoadContext>(), worldData, catalogue);
+            phases = new PhaseExecutionManager(catalogue);
 
             if (instance.player.IsValid()) {
                 instance.cameraController = new FollowCameraController(instance.player);
@@ -75,8 +77,10 @@ namespace GridWorld {
             view = new WorldView(transform);
             cameraView = new CameraView(viewCamera, worldData.settings);
 
-            // Activate the starting areas now, so their scenes start loading on the first frame.
+            // Activate the starting areas now, so their scenes start loading on the first frame, and
+            // load their features, so the first frame shows them.
             UpdateActiveAreas();
+            phases.LoadActiveAreas(world);
             view.Tick(render);
         }
 

@@ -27,7 +27,7 @@ namespace GridWorld.Tests {
             var world = new WorldInstance();
             var catalogue = new WorldFeatureCatalogue();
             catalogue.Register(new InteractTileFeatureType());
-            WorldStartup.Load(world.GetContext<WorldSetupContext>(), world.GetContext<FeatureLoadContext>(), new[] { area }, catalogue);
+            TestWorld.LoadWorld(world, new[] { area }, catalogue);
             return world;
         }
 
@@ -86,7 +86,7 @@ namespace GridWorld.Tests {
             }
 
             world.GetContext<CutsceneContext>().RequestUnloadFeature(featureId);
-            new FeatureLifecycleSystem().RunDespawnPhase(world.GetContext<FeatureUnloadContext>());
+            new FeatureLifecycleSystem(TestWorld.BuiltInCatalogue()).RunDespawnPhase(world.GetContext<AreaUnloadingContext>());
 
             Assert.AreEqual(0, world.interactions.tileCount);
             Assert.AreEqual(0, world.featureId2feature.Count);

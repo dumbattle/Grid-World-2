@@ -184,6 +184,8 @@ namespace GridWorld.Tests {
             var tiles = new[] { new Vector2Int(0, 0), new Vector2Int(2, 0) };
             var id = SpawnWith(new PatrolAI(Route(tiles), PatrolMode.Loop), new Vector2Int(1, 1));
 
+            // The test area loads on the first tick, since SetUp activated it.
+            LogAssert.Expect(LogType.Log, new System.Text.RegularExpressions.Regex("loaded 0 features in area 'test'"));
             LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("out of line"));
             test.Tick(30);
 

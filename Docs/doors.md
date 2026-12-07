@@ -38,4 +38,6 @@ Made by Create Test World:
 - **`TEST_house`**, a 10×8 interior in `TEST_Area_house`, floored with `TEST_Floor` and walled all round.
 - **`TEST_house_exit`**, the mat at (5,0), a gap in the house's bottom wall. Step down onto it to return to (20,7) in `TEST_a`, facing down.
 
-While you're inside, `TEST_a`, `TEST_b` and `TEST_c` unload. Leaving, the fade-in waits for them to load.
+While you're inside, `TEST_a`, `TEST_b` and `TEST_c` unload, scenes and features both. Leaving, the fade-in waits until their scenes have loaded and their features have loaded, and their NPCs are back on their baked tiles.
+
+The fade-in waits on `AreActiveAreasReady`, which checks both each active area's scene and its loaded flag, so the player never sees an area without its art or its NPCs. If an NPC's baked tile is where the player arrives, the NPC loads beside them instead.

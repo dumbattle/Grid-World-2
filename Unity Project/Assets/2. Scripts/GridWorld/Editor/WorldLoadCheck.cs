@@ -6,7 +6,8 @@ using UnityEngine;
 namespace GridWorld {
     /// <summary>
     /// Loads an area's baked records into a scratch world, unloads the area, and reports every error
-    /// a feature type's Load threw, then anything the unload left behind besides the player. The
+    /// a feature type's Load threw, then anything the unload left behind besides the player. Records
+    /// that load with the world, such as the player spawn, load first, as at startup. The
     /// bake runs it for the area just baked, and a menu command runs it over every world.
     /// </summary>
     public static class WorldLoadCheck {
@@ -50,12 +51,22 @@ namespace GridWorld {
             var world = new WorldInstance();
             WorldStartup.AddAreas(world.GetContext<WorldSetupContext>(), areas);
 
+            // As startup does: this area's records that load with the world, such as the player
+            // spawn, load first, under the global parent.
             var load = world.GetContext<FeatureLoadContext>();
+            try {
+                WorldStartup.LoadGlobalFeatures(load, new[] { area }, catalogue);
+            }
+            catch (Exception e) {
+                errors.Add($"Area '{area.areaId}': {e.Message}");
+                return errors;
+            }
+
             load.TryGetLoadedArea(area.areaId, out var loadedArea);
             var records = area.featureRecords;
             for (int i = 0; i < records.Count; i++) {
                 try {
-                    loadedArea.LoadRecord(load, area, i, catalogue);
+                    loadedArea.LoadRecord(load, i, catalogue);
                 }
                 catch (Exception e) {
                     errors.Add($"Area '{area.areaId}', record {i}{Describe(records[i])}: {e.Message}");

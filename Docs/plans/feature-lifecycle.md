@@ -2,7 +2,7 @@
 
 Features and the entities they create load and unload with their areas, following [Feature lifecycle](../../.claude/rules/architecture.md#feature-lifecycle) in the architecture rules. Every loaded feature has a feature ID and a parent. Only the parent unloads a feature, and everything else asks through `RequestUnloadFeature`. Every feature still loads once at startup, until slice 3.
 
-Status: slices 1 and 2 are done, along with cutscene fast forwarding and `TryGet` entity reads, which came out of slice 1. Slice 3 is next.
+Status: done. All three slices are built, along with cutscene fast forwarding and `TryGet` entity reads, which came out of slice 1. Unload holds and saving are under [Later](#later-not-in-this-milestone).
 
 ## Slice 1: loaded features, parents, and one unload request (done)
 
@@ -37,13 +37,25 @@ Features still load once at startup, through the new API. The [system docs](../w
 - `WorldLoadCheck` runs on bake for the area just baked, and from **Grid World → Check World Loading** over every world. See [The load check](../authoring-areas.md#the-load-check).
 - Play test: an interact tile on top of the wall block in `TEST_a` unloads `TEST_a_dance_trigger` by its feature ID.
 
-## Slice 3: loading follows the areas
+## Slice 3: loading follows the areas (done)
 
-- A loaded flag per area. `FeatureLifecycleSystem`, stateless, unloads areas whose active flag is off in the despawn phase, and loads areas whose active flag is on in the spawn phase.
-- The player spawn's type loads at startup under the global parent, so the camera has a target before any area activates. The root runs one load pass after the first activation, so the first frame shows everything.
-- `TestWorld.LoadAllAreas`, and the startup-based tests move to it.
-- The player spawn record still loads with its area, so reloading that area would throw "second player" until the player spawn moves to startup.
-- Play test: walk out of the start area and back. Its NPCs and mobs are gone while away, then reset to their baked tiles.
+The [system docs](../world-and-areas.md#loading-with-the-areas) describe it as built.
+
+- A loaded flag per area on `WorldAreas`. `FeatureLifecycleSystem`, stateless, unloads loaded areas whose active flag is off in the despawn phase, before resolving requests, and loads active areas that aren't loaded in the spawn phase, before spawn zones tick.
+- Loading and unloading run on their own contexts, `AreaLoadingContext` and `AreaUnloadingContext`. Only they can set the loaded flag (`IPerm_MarkAreasLoaded`, `IPerm_MarkAreasUnloaded`), and they hand areas a `FeatureLoadContext` or `FeatureUnloadContext` under `IPerm_ManageLoads` and `IPerm_ManageUnloads`. Taking unload requests moved to `IPerm_ManageUnloads`, so a feature can't change which areas count as loaded.
+- Feature types that load with the world, only the player spawn so far (`loadsWithWorld`), load once at startup under the global parent through `WorldStartup.LoadGlobalFeatures`, and their records are skipped when an area loads. Startup loads no area. The root runs activation and one load pass before the first frame.
+- `AreActiveAreasReady` also needs each active area loaded, so a door's fade-in waits for the features.
+- Each area's load and unload logs its feature count and time.
+- Tests load with `TestWorld.LoadWorld`, which loads every record strictly and marks each area loaded and active. `AreaLoadingTests` covers the new behaviour.
+- Play test: walk out of the start area and back, and through the house door. NPCs and mobs are gone while away, then reset to their baked tiles.
+
+## Decisions made for slice 3
+
+1. **Occupied tiles:** an NPC whose baked tile holds something from outside its area, such as the player or a neighbouring area's NPC, loads on the nearest free tile and logs it. Two of an area's own features on one tile still throw.
+2. **Errors at runtime:** a record that throws as its area loads is caught and logged, and the rest of the area still loads and is marked loaded. The load check is what finds bad data before play.
+3. **NPCs crossing areas:** accepted. An NPC that walks into a neighbouring area vanishes when its home area unloads. Listed in [open decisions](../open-decisions.md#checks-and-open-items-from-settled-design).
+4. **Logging:** one line per area load and unload, with the count and time.
+5. **AI pause:** the pause-when-inactive option stays, to revisit once unload holds exist.
 
 ## Decisions made for slice 2
 

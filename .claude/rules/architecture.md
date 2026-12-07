@@ -214,10 +214,11 @@ Each tick: Despawn → Spawn → Cutscene → Decision → Movement, then UI and
 
 | Phase | Runs, in order | Context |
 |---|---|---|
-| Despawn | Unload areas whose active flag is off, unless unloads are held. Resolve removal requests. | `FeatureUnloadContext` |
-| Spawn | Load areas whose active flag is on and aren't loaded. Tick spawn zones. | `FeatureLoadContext` |
+| Despawn | Unload areas whose active flag is off, unless unloads are held. Resolve removal requests. | `AreaUnloadingContext`, which hands parents a `FeatureUnloadContext` |
+| Spawn | Load areas whose active flag is on and aren't loaded. Tick spawn zones. | `AreaLoadingContext`, which hands areas a `FeatureLoadContext`. Spawn zones tick with `FeatureLoadContext` |
 
 - Loading and unloading are separate permissions, `IPerm_LoadFeatures` and `IPerm_UnloadFeatures`, so the spawn phase can't remove anything and the despawn phase can't create anything.
+- Only the lifecycle's own contexts can set an area's loaded flag (`IPerm_MarkAreasLoaded`, `IPerm_MarkAreasUnloaded`) or take unload requests, so a feature loading or unloading can't change which areas count as loaded.
 
 ### Parents
 

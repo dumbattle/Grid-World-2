@@ -26,12 +26,13 @@ Settled design is in [architecture.md](../.claude/rules/architecture.md).
 - The camera sets only its height from the view size, so a wide Game view shows more tiles across than the activation margins assume. Touching areas are always loaded, so this matters only for areas that don't touch. A fix would letterbox or pillarbox the camera to the view size.
 - Consider `AllAiInChunk(...)` as an optional helper if spawning sprites ends up building a per-area entity list.
 - Other stuck cutscene cases: watch for them and raise them when they come up.
+- An NPC belongs to the area it was baked in, so one that walks into a neighbouring area vanishes when its home area unloads, even if the player can see it. Shipped AIs keep NPCs inside their own area, so only a cutscene can cause this today. Revisit if it shows up in play.
 
 ## Not built yet
 
 Settled in the rules, but not in the code after the first slice.
 
-- **Feature lifecycle:** features loading and unloading with their areas, and unload holds. Parents, generated feature IDs, unload requests, the despawn phase, fast forwarding cutscenes whose entity is removed, every feature type loading and unloading, and the load check on bake are built. Today every feature still loads once at startup. See the [plan](plans/feature-lifecycle.md).
+- **Feature lifecycle:** unload holds (`b.HoldUnloads()`), built when a cutscene first needs its areas kept. Until then, an AI's pause-when-inactive option only matters for the one tick between an area deactivating and unloading; revisit it once holds exist. See the [plan](plans/feature-lifecycle.md#later-not-in-this-milestone).
 - **Cutscenes:** skippable cutscenes, using the same fast forward as removals.
 - **Features:** `returnToRoute`, `Walk(id, tile)`, props, ledges, pathfinding, saving, and game extension.
 - **Authoring:** an Inspector button on `PatrolAIBehaviour` that changes where the NPC starts in its cycle, by rotating the points and moving the NPC onto the new first point.

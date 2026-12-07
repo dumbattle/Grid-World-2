@@ -22,6 +22,27 @@ namespace GridWorld {
             return ctx.data.areas.IsActive(index);
         }
 
+        /// <summary>
+        /// Whether the area's features are loaded. It follows the active flag: an area loads in the
+        /// spawn phase after it activates, and unloads in the despawn phase after it deactivates.
+        /// </summary>
+        public static bool IsAreaLoaded<T>(this T ctx, int index)
+                    where T : IWorldFunctionContext, IPerm_ReadAreas {
+            return ctx.data.areas.IsLoaded(index);
+        }
+
+        /// <summary>Call once the area's features have loaded.</summary>
+        public static void MarkAreaLoaded<T>(this T ctx, int index)
+                    where T : IWorldFunctionContext, IPerm_MarkAreasLoaded {
+            ctx.data.areas.SetLoaded(index, true);
+        }
+
+        /// <summary>Call once the area's features have unloaded.</summary>
+        public static void MarkAreaUnloaded<T>(this T ctx, int index)
+                    where T : IWorldFunctionContext, IPerm_MarkAreasUnloaded {
+            ctx.data.areas.SetLoaded(index, false);
+        }
+
         /// <summary>Whether the area holding <paramref name="tile"/> is active. False outside every area.</summary>
         public static bool IsInActiveArea<T>(this T ctx, Vector2Int tile)
                     where T : IWorldFunctionContext, IPerm_ReadAreas {

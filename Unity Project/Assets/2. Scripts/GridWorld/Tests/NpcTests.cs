@@ -29,7 +29,7 @@ namespace GridWorld.Tests {
             var world = new WorldInstance();
             var catalogue = new WorldFeatureCatalogue();
             catalogue.Register(new NpcFeatureType());
-            WorldStartup.Load(world.GetContext<WorldSetupContext>(), world.GetContext<FeatureLoadContext>(), new[] { area }, catalogue);
+            TestWorld.LoadWorld(world, new[] { area }, catalogue);
             return world;
         }
 
@@ -61,7 +61,7 @@ namespace GridWorld.Tests {
         }
 
         static void Run(WorldInstance world, int ticks) {
-            var phases = new PhaseExecutionManager();
+            var phases = new PhaseExecutionManager(TestWorld.BuiltInCatalogue());
             world.GetContext<AreaActivationContext>().SetAreaActive(0, true);
             for (int i = 0; i < ticks; i++) {
                 phases.Tick(world);
@@ -71,7 +71,7 @@ namespace GridWorld.Tests {
         // Wanders for a while, checking the NPC never leaves the region and moves at least once.
         static void AssertStaysIn(WorldInstance world, Vector2Int start, RectInt region) {
             var id = world.occupancy.Get(start);
-            var phases = new PhaseExecutionManager();
+            var phases = new PhaseExecutionManager(TestWorld.BuiltInCatalogue());
             world.GetContext<AreaActivationContext>().SetAreaActive(0, true);
             bool moved = false;
             for (int i = 0; i < 2000; i++) {

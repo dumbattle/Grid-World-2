@@ -1,19 +1,27 @@
 using System;
+using UnityEngine;
 
 namespace GridWorld {
     /// <summary>
     /// The parent of the features loaded from one area's records. It keeps one slot per record,
     /// holding the record's feature while it's loaded. Unloading a child empties its slot, and
-    /// unloading the area skips slots already empty.
+    /// unloading the area skips slots already empty. Records whose type loads with the world, such
+    /// as the player spawn, are never loaded here.
     /// </summary>
     public class LoadedArea : IFeatureParent {
         LoadedFeature[] slots = Array.Empty<LoadedFeature>();
 
         public string areaId { get; }
+        /// <summary>The baked records it loads from. Null for an area with no data, which loads nothing.</summary>
+        public AreaDataSO data { get; }
         public string generatedIdPrefix => areaId;
 
-        public LoadedArea(string areaId) {
+        public LoadedArea(string areaId, AreaDataSO data = null) {
+            if (data != null && !string.Equals(data.areaId, areaId, StringComparison.OrdinalIgnoreCase)) {
+                throw new ArgumentException($"Area '{areaId}' can't load the records of area '{data.areaId}'.", nameof(data));
+            }
             this.areaId = areaId;
+            this.data = data;
         }
 
         /// <summary>The feature loaded from record <paramref name="index"/>, if it's loaded.</summary>
@@ -22,24 +30,42 @@ namespace GridWorld {
             return feature != null;
         }
 
-        /// <summary>Loads every record of <paramref name="area"/>, in bake order.</summary>
-        public void LoadAll(FeatureLoadContext ctx, AreaDataSO area, WorldFeatureCatalogue catalogue) {
-            var count = area.featureRecords.Count;
-            for (int i = 0; i < count; i++) {
-                LoadRecord(ctx, area, i, catalogue);
+        /// <summary>
+        /// Loads every record, in bake order, and returns how many loaded. A record that throws is
+        /// logged as an error naming the area, and its slot stays empty, so one bad record doesn't
+        /// stop the rest. The load check finds these before play.
+        /// </summary>
+        public int LoadAll(FeatureLoadContext ctx, WorldFeatureCatalogue catalogue) {
+            if (data == null) {
+                return 0;
             }
+
+            int loaded = 0;
+            var count = data.featureRecords.Count;
+            for (int i = 0; i < count; i++) {
+                try {
+                    if (LoadRecord(ctx, i, catalogue)) {
+                        loaded++;
+                    }
+                }
+                catch (Exception e) {
+                    Debug.LogError($"Grid World: area '{areaId}' couldn't load record {i}: {e.Message}");
+                }
+            }
+            return loaded;
         }
 
         /// <summary>
         /// Loads one record through its feature type, and keeps the feature in the record's slot.
+        /// Returns false without loading anything if the record's type loads with the world instead.
         /// Throws on bad data, naming the area.
         /// </summary>
-        public void LoadRecord(FeatureLoadContext ctx, AreaDataSO area, int index, WorldFeatureCatalogue catalogue) {
-            if (!string.Equals(area.areaId, areaId, StringComparison.OrdinalIgnoreCase)) {
-                throw new ArgumentException($"Area '{areaId}' can't load the records of area '{area.areaId}'.", nameof(area));
+        public bool LoadRecord(FeatureLoadContext ctx, int index, WorldFeatureCatalogue catalogue) {
+            if (data == null) {
+                throw new InvalidOperationException($"Area '{areaId}' has no data to load records from.");
             }
 
-            var records = area.featureRecords;
+            var records = data.featureRecords;
             if (slots.Length != records.Count) {
                 if (Array.FindIndex(slots, slot => slot != null) >= 0) {
                     throw new InvalidOperationException($"Area '{areaId}' has features loaded from a different set of records.");
@@ -55,21 +81,27 @@ namespace GridWorld {
                 // A record's class was renamed, moved, or deleted after it was baked.
                 throw new InvalidOperationException($"Area '{areaId}' has a feature record whose class is missing. Rebake the area.");
             }
-            slots[index] = catalogue.Get(record.GetType(), areaId).LoadRecord(ctx, this, area, record);
+
+            var loader = catalogue.Get(record.GetType(), areaId);
+            if (loader.loadsWithWorld) {
+                return false;
+            }
+            slots[index] = loader.LoadRecord(ctx, this, data, record);
+            return true;
         }
 
-        /// <summary>
-        /// Unloads every loaded record's feature, and everything under it. A record whose feature
-        /// belongs to another parent, such as the player's, is only forgotten.
-        /// </summary>
-        public void UnloadAll(FeatureUnloadContext ctx) {
+        /// <summary>Unloads every loaded record's feature, and everything under it. Returns how many unloaded.</summary>
+        public int UnloadAll(FeatureUnloadContext ctx) {
+            int unloaded = 0;
             for (int i = 0; i < slots.Length; i++) {
                 var feature = slots[i];
                 slots[i] = null;
                 if (feature != null && feature.isLoaded && feature.parent == this) {
                     feature.Unload(ctx);
+                    unloaded++;
                 }
             }
+            return unloaded;
         }
 
         public bool TryUnloadChild(FeatureUnloadContext ctx, LoadedFeature child) {

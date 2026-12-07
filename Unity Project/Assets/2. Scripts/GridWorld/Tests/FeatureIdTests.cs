@@ -156,7 +156,7 @@ namespace GridWorld.Tests {
             catalogue.Register(new NpcFeatureType());
 
             Assert.Throws<InvalidOperationException>(() => {
-                WorldStartup.Load(world.GetContext<WorldSetupContext>(), world.GetContext<FeatureLoadContext>(), new[] { a, b }, catalogue);
+                TestWorld.LoadWorld(world, new[] { a, b }, catalogue);
             });
         }
     }

@@ -60,14 +60,15 @@ The NPC and its profile draw gizmos: a cyan square with a facing line, the wande
 |---|---|
 | No definition or no facing | Throws |
 | NPC's tile outside the area's bounds | Throws |
-| NPC's tile already holds an entity | Throws |
+| NPC's tile already holds another of this area's features | Throws |
+| NPC's tile holds anything else as the area loads, such as the player or a neighbouring area's NPC | Logs, and the NPC loads on the nearest free tile, searching as a teleport does. Throws if there's none in range |
 | An add-on whose class went missing after the bake | Throws |
 | Wander region not inside the area's bounds | Throws |
 | A patrol point outside the area's bounds | Throws, giving the point's number |
 | NPC's tile can't be entered from any direction | Warning, and the NPC still spawns |
 | A patrol point can't be entered from any direction | Warning, and the NPC still spawns |
 
-A behaviour's bake can't catch these, because it doesn't compare features with tile data or with each other, but the bake's load check reports them. The wander and patrol rows come from `WanderAIData` and `PatrolAIData`, which override `NpcAIData.Check`. The default does nothing, and `npc` is the description that starts each message.
+A behaviour's bake can't catch these, because it doesn't compare features with tile data or with each other, but the bake's load check reports them. In play, a throw is caught as the area loads and logged as an error, and the rest of the area still loads. The wander and patrol rows come from `WanderAIData` and `PatrolAIData`, which override `NpcAIData.Check`. The default does nothing, and `npc` is the description that starts each message.
 
 AI add-ons derive from `NpcAIData`. Its `Load` calls `Check(ctx, area, npc)`, then `CreateAI(area)` for a fresh `EntityAI`, sets `pausesWhenInactive`, and adds it with `AddAI`. Building a new AI per NPC keeps runtime state out of baked data. An entity can have only one AI, and a second `AddAI` throws.
 
@@ -77,7 +78,7 @@ AI add-ons derive from `NpcAIData`. Its `Load` calls `Check(ctx, area, npc)`, th
 
 - the entity is partway through a step,
 - a cutscene has it locked, or
-- its area is inactive and its AI pauses when inactive. An entity outside every area counts as inactive.
+- its area is inactive and its AI pauses when inactive. An entity outside every area counts as inactive. Since an inactive area unloads on the next tick, this only matters for the tick between, and later during unload holds.
 
 An entity that has just finished a step still decides, so a patrol walks consecutive steps without a gap. AI only submits move requests; movement resolves them like the player's, so an NPC can't walk into the player or another NPC.
 
@@ -99,7 +100,7 @@ Other add-ons, such as the Interact add-on (`NpcInteractBehaviour`, described in
 
 ## Spawn zones
 
-A spawn zone keeps up to a set number of mobs alive inside a rectangle while its area is active. Mobs are spawned at runtime, not baked. A zone is a feature under its area, and the parent of its mobs, so removing a mob with `RequestRemoveEntity` goes through the zone. When its area goes inactive, a zone stops spawning, and its mobs stay where they are, without sprites.
+A spawn zone keeps up to a set number of mobs alive inside a rectangle while its area is active. Mobs are spawned at runtime, not baked. A zone is a feature under its area, and the parent of its mobs, so removing a mob with `RequestRemoveEntity` goes through the zone. When its area unloads, the zone unloads its mobs and stops ticking. When the area loads again, the zone starts afresh, with no mobs and its delay restarted.
 
 ### Placing a zone
 
@@ -114,8 +115,8 @@ A spawn zone keeps up to a set number of mobs alive inside a rectangle while its
 | Empty region, no definition, max count below 1, or a negative delay | Bake error, no record |
 | More than one mob AI profile | Bake error, no record |
 | Wait max below min | Bake error, no record |
-| Region not inside the area's bounds | Throws at startup, naming the area |
-| No definition, or the AI's class went missing after the bake | Throws at startup, naming the area |
+| Region not inside the area's bounds | Throws when the area loads, naming the area |
+| No definition, or the AI's class went missing after the bake | Throws when the area loads, naming the area |
 
 ### Runtime
 

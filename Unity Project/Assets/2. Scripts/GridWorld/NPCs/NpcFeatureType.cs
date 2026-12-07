@@ -22,8 +22,9 @@ namespace GridWorld {
             }
 
             CheckPlacement(ctx, area, data, npc);
+            var tile = FindSpawnTile(ctx, parent, area, data, npc);
 
-            var feature = ctx.SpawnEntity(parent, data.typedId, data.definition, area.ToWorldTile(data.tile), facing);
+            var feature = ctx.SpawnEntity(parent, data.typedId, data.definition, tile, facing);
             var id = feature.entity;
 
             for (int i = 0; i < data.addons.Count; i++) {
@@ -41,10 +42,6 @@ namespace GridWorld {
             }
 
             var worldTile = area.ToWorldTile(data.tile);
-            var existing = ctx.GetEntityAt(worldTile);
-            if (existing.IsValid()) {
-                throw new InvalidOperationException($"{npc} is on a tile that already holds {existing}.");
-            }
             if (!ctx.CanEnterFromAnyDirection(worldTile)) {
                 Debug.LogWarning($"Grid World: {npc} is on a tile that can't be entered from any direction, so it can never step back onto it.");
             }
@@ -55,6 +52,26 @@ namespace GridWorld {
                     throw new InvalidOperationException($"{npc} has an add-on whose class is missing. Rebake the area.");
                 }
             }
+        }
+
+        // Its baked tile, unless something is standing there as the area loads. Another of this
+        // area's features there means two were authored on one tile, which is an error. Anything
+        // else, such as the player arriving through a door or an NPC from a neighbouring area, moves
+        // this NPC to the nearest free tile instead.
+        static Vector2Int FindSpawnTile(FeatureLoadContext ctx, LoadedArea parent, AreaDataSO area, NpcData data, string npc) {
+            var worldTile = area.ToWorldTile(data.tile);
+            var existing = ctx.GetEntityAt(worldTile);
+            if (!existing.IsValid()) {
+                return worldTile;
+            }
+            if (ctx.TryGetFeatureOf(existing, out var other) && other.parent == parent) {
+                throw new InvalidOperationException($"{npc} is on a tile that already holds {existing}.");
+            }
+            if (!ctx.TryFindFreeTile(worldTile, out var free)) {
+                throw new InvalidOperationException($"{npc} is on a tile that holds {existing}, and there's no free tile within {TeleportFunctions.SearchRange}.");
+            }
+            Debug.Log($"Grid World: {npc} loaded at {free} instead, because {existing} is on its tile.");
+            return free;
         }
 
         static string Describe(AreaDataSO area, NpcData data) {

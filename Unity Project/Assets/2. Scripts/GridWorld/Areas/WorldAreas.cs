@@ -4,14 +4,16 @@ using UnityEngine;
 
 namespace GridWorld {
     /// <summary>
-    /// Every area's ID, world bounds, and active flag, by index in the order startup added them.
-    /// Logic reads the active flag, never whether the area's scene is actually loaded.
+    /// Every area's ID, world bounds, active flag, and loaded flag, by index in the order startup
+    /// added them. An area is loaded while its features are. Logic reads these flags, never whether
+    /// the area's scene is actually loaded.
     /// </summary>
     public class WorldAreas {
         List<string> ids = new List<string>();
         List<RectInt> bounds = new List<RectInt>();
         List<Vector2Int> offsets = new List<Vector2Int>();
         List<bool> active = new List<bool>();
+        List<bool> loaded = new List<bool>();
 
         public int count => ids.Count;
 
@@ -27,6 +29,7 @@ namespace GridWorld {
             bounds.Add(worldBounds);
             offsets.Add(offset);
             active.Add(false);
+            loaded.Add(false);
         }
 
         /// <summary>What to add to the area's local tiles to get world tiles. Zero for outdoor areas.</summary>
@@ -53,6 +56,14 @@ namespace GridWorld {
 
         public void SetActive(int index, bool value) {
             active[index] = value;
+        }
+
+        public bool IsLoaded(int index) {
+            return loaded[index];
+        }
+
+        public void SetLoaded(int index, bool value) {
+            loaded[index] = value;
         }
 
         /// <summary>The index of the area holding <paramref name="tile"/>, or -1 if none does.</summary>

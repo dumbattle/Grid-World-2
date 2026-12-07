@@ -85,9 +85,9 @@ b.Extend((ctx, next) => {
 
 ## Talking NPCs
 
-The **Talk add-on** (`NpcTalkBehaviour`) holds a `DialogueSO`. A missing dialogue or one with no pages is a bake error, and `NpcTalkData` checks the same at startup. The bake also warns about a page whose expression its speaker doesn't have, or that picks an expression with no speaker at all, working the speaker out from the NPC's definition. These are only warnings, because the box falls back to the default icon. At startup it:
+The **Talk add-on** (`NpcTalkBehaviour`) holds a `DialogueSO`. A missing dialogue or one with no pages is a bake error, and `NpcTalkData` checks the same when the area loads. The bake also warns about a page whose expression its speaker doesn't have, or that picks an expression with no speaker at all, working the speaker out from the NPC's definition. These are only warnings, because the box falls back to the default icon. When the area loads, it:
 
-- adds a `TalkCutscene(npc)` as the NPC's interaction. An NPC that also has an Interact add-on gets a second interaction, which is a startup error naming the area.
+- adds a `TalkCutscene(npc)` as the NPC's interaction. An NPC that also has an Interact add-on gets a second interaction, which is an error naming the area when it loads.
 - gives the NPC a `dialogue` component, which is in the cleanup registry, so a despawn removes it.
 
 `TalkCutscene` reads the NPC's `dialogue` component when it's built, so a game that changes the component changes what the NPC says. It turns the NPC to face the player, then plays the dialogue with the NPC as the speaking entity. When the two aren't side by side, such as across a counter, the NPC faces the opposite of the player's facing. The NPC keeps facing the player afterwards, until its AI turns it. An NPC with no `dialogue` component, or one that's been despawned, drops the cutscene with an error.

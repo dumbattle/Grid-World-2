@@ -7,6 +7,13 @@ namespace GridWorld {
     /// </summary>
     public abstract class WorldFeatureType<TData> : IWorldFeatureLoader where TData : WorldFeatureData {
         Type IWorldFeatureLoader.dataType => typeof(TData);
+        bool IWorldFeatureLoader.loadsWithWorld => loadsWithWorld;
+
+        /// <summary>
+        /// True for records that load once at startup and never unload, such as the player spawn.
+        /// Their <see cref="Load"/> adds them under the global parent, and their area never loads them.
+        /// </summary>
+        protected virtual bool loadsWithWorld => false;
 
         LoadedFeature IWorldFeatureLoader.LoadRecord(FeatureLoadContext ctx, LoadedArea parent, AreaDataSO area, WorldFeatureData record) {
             var feature = Load(ctx, parent, area, (TData)record);

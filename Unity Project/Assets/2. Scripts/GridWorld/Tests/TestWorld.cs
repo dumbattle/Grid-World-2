@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using LPE;
 using UnityEngine;
 
@@ -24,7 +25,34 @@ namespace GridWorld.Tests {
         public readonly EntityDefinitionSO definition = ScriptableObject.CreateInstance<EntityDefinitionSO>();
         // The parent of every feature a test adds, except the player's.
         public readonly LoadedArea area;
-        readonly PhaseExecutionManager phases = new PhaseExecutionManager();
+        readonly PhaseExecutionManager phases = new PhaseExecutionManager(BuiltInCatalogue());
+
+        public static WorldFeatureCatalogue BuiltInCatalogue() {
+            var catalogue = new WorldFeatureCatalogue();
+            WorldFeatureTypesSO.RegisterBuiltIn(catalogue);
+            return catalogue;
+        }
+
+        /// <summary>
+        /// Starts a world from baked areas as the root does, then activates and loads every area, as
+        /// if the camera could see them all. Unlike the feature lifecycle, which logs a record that
+        /// fails, this throws, so tests can check a feature type's errors.
+        /// </summary>
+        public static void LoadWorld(WorldInstance world, IReadOnlyList<AreaDataSO> areas, WorldFeatureCatalogue catalogue) {
+            var load = world.GetContext<FeatureLoadContext>();
+            WorldStartup.Load(world.GetContext<WorldSetupContext>(), load, areas, catalogue);
+
+            var activation = world.GetContext<AreaActivationContext>();
+            for (int i = 0; i < areas.Count; i++) {
+                load.TryGetLoadedArea(areas[i].areaId, out var area);
+                for (int r = 0; r < areas[i].featureRecords.Count; r++) {
+                    area.LoadRecord(load, r, catalogue);
+                }
+                // Startup adds areas in list order, so the index matches.
+                activation.SetAreaActive(i, true);
+                world.GetContext<AreaLoadingContext>().MarkAreaLoaded(i);
+            }
+        }
 
         public TestWorld() {
             var tiles = new ushort[AreaBounds.width * AreaBounds.height];

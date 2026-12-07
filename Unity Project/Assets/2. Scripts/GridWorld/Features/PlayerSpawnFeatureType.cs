@@ -3,6 +3,9 @@ using LPE;
 
 namespace GridWorld {
     public class PlayerSpawnFeatureType : WorldFeatureType<PlayerSpawnData> {
+        // The player never unloads, and the camera needs it as a target before any area activates.
+        protected override bool loadsWithWorld => true;
+
         protected override LoadedFeature Load(FeatureLoadContext ctx, LoadedArea parent, AreaDataSO area, PlayerSpawnData data) {
             if (ctx.GetPlayer().IsValid()) {
                 throw new InvalidOperationException($"Area '{area.areaId}' has a second player spawn. A world needs exactly one.");

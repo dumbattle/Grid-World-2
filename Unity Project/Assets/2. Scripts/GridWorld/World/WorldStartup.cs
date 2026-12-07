@@ -3,8 +3,9 @@ using System.Collections.Generic;
 
 namespace GridWorld {
     /// <summary>
-    /// Builds world state from baked data: every area's tiles first, then every feature record, so
-    /// features can rely on all tile data being in place.
+    /// Builds world state from baked data: every area's tiles and the parent of its records, then
+    /// the features that load with the world, such as the player. Every other feature loads with
+    /// its area, once the area activates.
     /// </summary>
     public static class WorldStartup {
         public static void Load(WorldSetupContext setup, FeatureLoadContext load, WorldDataSO world, WorldFeatureCatalogue catalogue) {
@@ -16,7 +17,7 @@ namespace GridWorld {
 
         public static void Load(WorldSetupContext setup, FeatureLoadContext load, IReadOnlyList<AreaDataSO> areas, WorldFeatureCatalogue catalogue) {
             AddAreas(setup, areas);
-            LoadAllAreas(load, areas, catalogue);
+            LoadGlobalFeatures(load, areas, catalogue);
         }
 
         /// <summary>
@@ -31,18 +32,30 @@ namespace GridWorld {
 
             for (int i = 0; i < areas.Count; i++) {
                 setup.AddArea(areas[i].areaId, areas[i].CreateTiles(), areas[i].offset);
-                setup.AddLoadedArea(areas[i].areaId);
+                setup.AddLoadedArea(areas[i].areaId, areas[i]);
             }
         }
 
-        /// <summary>Loads every area's records, after <see cref="AddAreas"/>.</summary>
-        public static void LoadAllAreas(FeatureLoadContext load, IReadOnlyList<AreaDataSO> areas, WorldFeatureCatalogue catalogue) {
+        /// <summary>
+        /// Loads the records of <paramref name="areas"/> whose type loads with the world, such as the
+        /// player spawn, after <see cref="AddAreas"/>. Throws on bad data, naming the area. Records
+        /// with a missing class or an unknown type are skipped here, and reported when their area loads.
+        /// </summary>
+        public static void LoadGlobalFeatures(FeatureLoadContext load, IReadOnlyList<AreaDataSO> areas, WorldFeatureCatalogue catalogue) {
             for (int i = 0; i < areas.Count; i++) {
                 var area = areas[i];
                 if (!load.TryGetLoadedArea(area.areaId, out var parent)) {
                     throw new InvalidOperationException($"Area '{area.areaId}' hasn't been added.");
                 }
-                parent.LoadAll(load, area, catalogue);
+
+                var records = area.featureRecords;
+                for (int r = 0; r < records.Count; r++) {
+                    var record = records[r];
+                    if (record == null || !catalogue.TryGet(record.GetType(), out var loader) || !loader.loadsWithWorld) {
+                        continue;
+                    }
+                    loader.LoadRecord(load, parent, area, record);
+                }
             }
         }
     }

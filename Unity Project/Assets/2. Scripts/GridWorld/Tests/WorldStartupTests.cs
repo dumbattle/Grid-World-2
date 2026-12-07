@@ -66,7 +66,7 @@ namespace GridWorld.Tests {
             var area = assets.Area("interior", new RectInt(0, 0, 4, 4), new Vector2Int(100, 50), TileBits.EnterAll,
                 new PointData { tile = new Vector2Int(1, 2) });
 
-            WorldStartup.Load(ctx, world.GetContext<FeatureLoadContext>(), new[] { area }, catalogue);
+            TestWorld.LoadWorld(world, new[] { area }, catalogue);
 
             CollectionAssert.AreEqual(new[] { new Vector2Int(101, 52) }, points.worldTiles);
         }
@@ -76,7 +76,7 @@ namespace GridWorld.Tests {
             var area = assets.Area("meadow", new RectInt(0, 0, 4, 4), Vector2Int.zero, TileBits.EnterAll, new UnknownData());
 
             var error = Assert.Throws<InvalidOperationException>(() => {
-                WorldStartup.Load(ctx, world.GetContext<FeatureLoadContext>(), new[] { area }, catalogue);
+                TestWorld.LoadWorld(world, new[] { area }, catalogue);
             });
 
             StringAssert.Contains("'meadow'", error.Message);
@@ -88,7 +88,7 @@ namespace GridWorld.Tests {
             var area = assets.Area("meadow", new RectInt(0, 0, 4, 4), Vector2Int.zero, TileBits.EnterAll, new WorldFeatureData[] { null });
 
             var error = Assert.Throws<InvalidOperationException>(() => {
-                WorldStartup.Load(ctx, world.GetContext<FeatureLoadContext>(), new[] { area }, catalogue);
+                TestWorld.LoadWorld(world, new[] { area }, catalogue);
             });
 
             StringAssert.Contains("'meadow'", error.Message);

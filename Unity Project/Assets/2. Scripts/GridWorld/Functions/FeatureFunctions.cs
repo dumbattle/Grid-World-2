@@ -22,14 +22,17 @@ namespace GridWorld {
             return ctx.data.globalParent;
         }
 
-        /// <summary>Adds the parent of an area's records. Startup adds one for every area.</summary>
-        public static LoadedArea AddLoadedArea<T>(this T ctx, string areaId)
+        /// <summary>
+        /// Adds the parent of an area's records, which loads them from <paramref name="data"/>.
+        /// Startup adds one for every area. With no data, the area loads nothing.
+        /// </summary>
+        public static LoadedArea AddLoadedArea<T>(this T ctx, string areaId, AreaDataSO data = null)
                     where T : IWorldFunctionContext, IPerm_InitializeWorld {
             var areas = ctx.data.areaId2loadedArea;
             if (areas.ContainsKey(areaId)) {
                 throw new InvalidOperationException($"Area '{areaId}' has already been added.");
             }
-            var area = new LoadedArea(areaId);
+            var area = new LoadedArea(areaId, data);
             areas.Add(areaId, area);
             return area;
         }
@@ -46,6 +49,14 @@ namespace GridWorld {
                     where T : IWorldFunctionContext, IPerm_QueryFeatures {
             feature = null;
             return !string.IsNullOrEmpty(featureId) && ctx.data.featureId2feature.TryGetValue(featureId, out feature);
+        }
+
+        /// <summary>The loaded feature an entity belongs to. False if the entity doesn't exist.</summary>
+        public static bool TryGetFeatureOf<T>(this T ctx, EntityID id, out LoadedFeature feature)
+                    where T : IWorldFunctionContext, IPerm_QueryFeatures {
+            feature = null;
+            return ctx.data.components.featureId.TryGet(id, out var featureId)
+                && ctx.data.featureId2feature.TryGetValue(featureId, out feature);
         }
 
         /// <summary>
@@ -72,10 +83,22 @@ namespace GridWorld {
 
         /// <summary>Moves every queued request into <paramref name="into"/>, in order, and clears the queue.</summary>
         public static void TakeUnloadRequests<T>(this T ctx, List<string> into)
-                    where T : IWorldFunctionContext, IPerm_UnloadFeatures {
+                    where T : IWorldFunctionContext, IPerm_ManageUnloads {
             var requests = ctx.data.unloadRequests;
             into.AddRange(requests);
             requests.Clear();
+        }
+
+        /// <summary>The context areas load their features through. Only for passing to <see cref="LoadedArea.LoadAll"/>.</summary>
+        public static FeatureLoadContext GetFeatureLoadContext<T>(this T ctx)
+                    where T : IWorldFunctionContext, IPerm_ManageLoads {
+            return ctx.data.GetContext<FeatureLoadContext>();
+        }
+
+        /// <summary>The context parents unload their features through. Only for passing to parents.</summary>
+        public static FeatureUnloadContext GetFeatureUnloadContext<T>(this T ctx)
+                    where T : IWorldFunctionContext, IPerm_ManageUnloads {
+            return ctx.data.GetContext<FeatureUnloadContext>();
         }
 
         /// <summary>Only <see cref="LoadedFeature.Unload"/> calls this.</summary>

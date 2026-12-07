@@ -1,7 +1,7 @@
 namespace GridWorld {
     /// <summary>
-    /// The despawn phase's context: it resolves unload requests, and parents unload their features
-    /// through it. It's the only framework context that can unload features or despawn.
+    /// What parents unload their features through, handed out by <see cref="AreaUnloadingContext"/>
+    /// in the despawn phase. It's the only framework context that can unload features or despawn.
     /// </summary>
     public class FeatureUnloadContext : WorldFunctionContext
                                       , IPerm_ReadEntities

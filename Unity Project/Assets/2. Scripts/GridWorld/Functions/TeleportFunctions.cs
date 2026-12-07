@@ -16,7 +16,7 @@ namespace GridWorld {
         public static bool Teleport<T>(this T ctx, EntityID id, Vector2Int tile, out Vector2Int landed, Direction4 facing = null)
                     where T : IWorldFunctionContext, IPerm_Teleport {
             var data = ctx.data;
-            if (!FindFreeTile(data, id, tile, out landed)) {
+            if (!TileFunctions.FindFreeTile(data, id, tile, SearchRange, out landed)) {
                 return false;
             }
 
@@ -31,43 +31,6 @@ namespace GridWorld {
             }
             data.id2moveRequest.Remove(id);
             return true;
-        }
-
-        // Nearest by steps, then in a fixed order, so a teleport always lands in the same place.
-        static bool FindFreeTile(WorldInstance data, EntityID id, Vector2Int tile, out Vector2Int found) {
-            if (IsFree(data, id, tile)) {
-                found = tile;
-                return true;
-            }
-
-            for (int range = 1; range <= SearchRange; range++) {
-                for (int dx = -range; dx <= range; dx++) {
-                    int dy = range - Mathf.Abs(dx);
-                    var below = new Vector2Int(tile.x + dx, tile.y - dy);
-                    if (IsFree(data, id, below)) {
-                        found = below;
-                        return true;
-                    }
-                    var above = new Vector2Int(tile.x + dx, tile.y + dy);
-                    if (dy != 0 && IsFree(data, id, above)) {
-                        found = above;
-                        return true;
-                    }
-                }
-            }
-
-            found = tile;
-            return false;
-        }
-
-        static bool IsFree(WorldInstance data, EntityID id, Vector2Int tile) {
-            var occupant = data.occupancy.Get(tile);
-            if (occupant.IsValid() && occupant != id) {
-                return false;
-            }
-            var tiles = data.tiles;
-            return tiles.CanEnter(tile, Direction4.up) || tiles.CanEnter(tile, Direction4.down)
-                || tiles.CanEnter(tile, Direction4.left) || tiles.CanEnter(tile, Direction4.right);
         }
     }
 }
