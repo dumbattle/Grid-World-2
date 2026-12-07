@@ -1,7 +1,7 @@
 """Views of Grid World areas, for drafting and editing map specs without the Unity Editor.
 
-Reads the project's text-serialized assets and scenes, and never writes to them. Only 'spec'
-writes files, and only under Maps/.
+Reads the project's text-serialized assets and scenes, and never writes to them. Only 'spec' and
+'dialogue --write' write files, and only under Maps/.
 
     py Tools/mapread.py overview
     py Tools/mapread.py area <id> [--legend NAME]
@@ -9,6 +9,7 @@ writes files, and only under Maps/.
     py Tools/mapread.py tiles <folder under Assets>
     py Tools/mapread.py spec <id> [--legend NAME] [--write-legend] [--region X Y W H]
     py Tools/mapread.py features <id>
+    py Tools/mapread.py dialogue <asset or folder> [--write NAME]
 
 Grids print top row first (highest y), matching map specs. '.' is an empty cell.
 """
@@ -1295,6 +1296,245 @@ def cmd_features(args):
     print(f"{len(features)} features" + (f", {with_problems} with ID problems" if with_problems else ""))
 
 
+# ---------- Dialogue ----------
+
+DIALOGUE = os.path.join(REPO, "Maps", "dialogue")
+# Text lines the dialogue file format would otherwise read, so the export starts them with '\'.
+DIALOGUE_SYNTAX = re.compile(r"^(\\|#|==|\[|---$|choices\s*:|cancel\s*:)", re.I)
+
+
+def yaml_scalar(lines):
+    """A Unity YAML scalar spread over lines: plain, 'single' or "double" quoted, folded as YAML folds."""
+    parts = [line.strip() for line in lines]
+    while len(parts) > 1 and parts[-1] == "":
+        parts.pop()
+    style = parts[0][:1] if parts[0][:1] in ("'", '"') else None
+    out = parts[0]
+    empties = 0
+    for part in parts[1:]:
+        if part == "":
+            empties += 1
+            continue
+        if empties:
+            out += "\n" * empties
+            empties = 0
+        elif style == '"' and (len(out) - len(out.rstrip("\\"))) % 2 == 1:
+            out = out[:-1]
+        else:
+            out += " "
+        out += part
+    if style == "'":
+        return out[1:-1].replace("''", "'")
+    if style == '"':
+        return decode_yaml_escapes(out[1:-1])
+    return out
+
+
+def decode_yaml_escapes(text):
+    simple = {"n": "\n", "t": "\t", "r": "\r", "0": "\0", '"': '"', "\\": "\\", "/": "/", " ": " ", "a": "\a", "b": "\b", "e": "\x1b", "f": "\f", "v": "\v", "N": "\x85", "_": "\xa0", "L": "\u2028", "P": "\u2029"}
+    out = []
+    i = 0
+    while i < len(text):
+        c = text[i]
+        if c != "\\" or i + 1 >= len(text):
+            out.append(c)
+            i += 1
+            continue
+        e = text[i + 1]
+        if e in simple:
+            out.append(simple[e])
+            i += 2
+        elif e in "xuU":
+            size = {"x": 2, "u": 4, "U": 8}[e]
+            out.append(chr(int(text[i + 2:i + 2 + size], 16)))
+            i += 2 + size
+        else:
+            out.append(e)
+            i += 2
+    return "".join(out)
+
+
+def yaml_value(lines):
+    first = lines[0].strip()
+    if len(lines) == 1 and (first == "[]" or (first.startswith("{") and first.endswith("}"))):
+        return parse_scalar(first)
+    return yaml_scalar(lines)
+
+
+def parse_unity_mapping(lines, i, indent):
+    """Like parse_mapping, but reads scalars that Unity wraps over several lines."""
+    result = {}
+    while i < len(lines):
+        line = lines[i]
+        if not line.strip():
+            i += 1
+            continue
+        if indent_of(line) != indent or line.lstrip().startswith("- "):
+            break
+        match = re.match(r"^\s*(\w+):(?: (.*))?$", line)
+        i += 1
+        if not match:
+            continue
+        key, rest = match.group(1), match.group(2) or ""
+        if rest == "" and i < len(lines) and indent_of(lines[i]) == indent and lines[i].lstrip().startswith("- "):
+            items = []
+            while i < len(lines) and indent_of(lines[i]) == indent and lines[i].lstrip().startswith("- "):
+                first = lines[i][indent + 2:]
+                block = [" " * (indent + 2) + first]
+                i += 1
+                while i < len(lines) and (not lines[i].strip() or indent_of(lines[i]) > indent):
+                    block.append(lines[i])
+                    i += 1
+                if re.match(r"^\w+:( |$)", first):
+                    items.append(parse_unity_mapping(block, 0, indent + 2)[0])
+                else:
+                    items.append(yaml_value([first] + block[1:]))
+            result[key] = items
+            continue
+        value = [rest]
+        while i < len(lines) and (not lines[i].strip() or indent_of(lines[i]) > indent):
+            value.append(lines[i])
+            i += 1
+        result[key] = yaml_value(value)
+    return result, i
+
+
+def read_asset_fields(text):
+    lines = text.replace("\r", "").split("\n")
+    start = next(i for i, line in enumerate(lines) if line.startswith("MonoBehaviour:")) + 1
+    return parse_unity_mapping(lines, start, 2)[0]
+
+
+def dialogue_assets(target):
+    """Project-relative paths of the DialogueSO assets at an asset path or under a folder."""
+    candidates = [target, os.path.join(PROJECT, target), os.path.join(REPO, target)]
+    full = next((c for c in candidates if os.path.exists(c)), None)
+    if full is None:
+        sys.exit(f"No asset or folder at '{target}'.")
+    files = [full] if os.path.isfile(full) else sorted(
+        os.path.join(folder, name) for folder, _, names in os.walk(full) for name in names if name.endswith(".asset"))
+    paths = []
+    for path in files:
+        relative = os.path.relpath(path, PROJECT).replace("\\", "/")
+        if class_id(read(relative)).endswith(".DialogueSO"):
+            paths.append(relative)
+        elif os.path.isfile(full):
+            sys.exit(f"'{relative}' isn't a dialogue.")
+    return paths
+
+
+class DialogueLabels:
+    """Names for speakers and icons as dialogue files write them."""
+
+    def __init__(self):
+        self.speaker_names = None
+
+    def speaker(self, ref):
+        if not isinstance(ref, dict) or ref.get("fileID", "0") == "0":
+            return None
+        path = guid_to_path().get(ref.get("guid"))
+        if not path:
+            return f"missing {ref.get('guid')}"
+        if self.speaker_names is None:
+            self.speaker_names = {}
+            for speaker_path, _ in find_assets(".SpeakerSO"):
+                name = os.path.splitext(os.path.basename(speaker_path))[0].lower()
+                self.speaker_names[name] = self.speaker_names.get(name, 0) + 1
+        name = os.path.splitext(os.path.basename(path))[0]
+        return name if self.speaker_names.get(name.lower(), 0) == 1 else path
+
+    def icon(self, ref):
+        if not isinstance(ref, dict) or ref.get("fileID", "0") == "0":
+            return None
+        path = guid_to_path().get(ref.get("guid"))
+        if not path:
+            return f"missing {ref.get('guid')}"
+        file_id = ref.get("fileID")
+        if file_id == SINGLE_SPRITE_FILE_ID:
+            return path
+        try:
+            meta = read(path + ".meta")
+        except OSError:
+            return path
+        for chunk in meta.split("\n    - serializedVersion: ")[1:]:
+            if re.search(r"internalID: " + re.escape(file_id) + r"\b", chunk):
+                name = re.search(r"^\s+name: (.+)$", chunk, re.M)
+                if name:
+                    return f"{path}#{unquote(name.group(1).strip())}"
+        name = re.search(r"^\s+(\S+): " + re.escape(file_id) + r"$", meta, re.M)
+        return f"{path}#{name.group(1)}" if name else path
+
+
+def dialogue_setting(value):
+    return f'"{value}"' if "," in value or value != value.strip() or value.startswith('"') else value
+
+
+def dialogue_text_line(line):
+    stripped = line.lstrip()
+    if DIALOGUE_SYNTAX.match(stripped):
+        return line[:len(line) - len(stripped)] + "\\" + stripped
+    return line
+
+
+def dialogue_lines(path, fields, labels):
+    out = [f"== {path}"]
+    speaker = labels.speaker(fields.get("speaker"))
+    if speaker:
+        out.append(f"speaker: {speaker}")
+    out.append(f"position: {'top' if fields.get('position') == '1' else 'bottom'}")
+    out.append("")
+    pages = fields.get("pages") or []
+    for n, page in enumerate(pages):
+        if n:
+            out.append("---")
+        settings = []
+        page_speaker = labels.speaker(page.get("speaker"))
+        if page_speaker:
+            settings.append(f"speaker: {dialogue_setting(page_speaker)}")
+        if page.get("expression"):
+            settings.append(f"expression: {dialogue_setting(page['expression'])}")
+        if page.get("nameOverride"):
+            settings.append(f"name: {dialogue_setting(page['nameOverride'])}")
+        icon = labels.icon(page.get("iconOverride"))
+        if icon:
+            settings.append(f"icon: {dialogue_setting(icon)}")
+        if page.get("hideName") == "1":
+            settings.append("hide name")
+        if page.get("hideIcon") == "1":
+            settings.append("hide icon")
+        if settings:
+            out.append("[" + ", ".join(settings) + "]")
+        out += [dialogue_text_line(line.rstrip()) for line in (page.get("text") or "").split("\n")]
+    choices = fields.get("choices") or []
+    if choices:
+        out.append("choices: " + " | ".join(choices))
+        cancel = int(fields.get("cancelChoice") or -1)
+        if 0 <= cancel < len(choices):
+            out.append(f"cancel: {choices[cancel]}")
+    return out
+
+
+def cmd_dialogue(args):
+    paths = dialogue_assets(args.target)
+    if not paths:
+        sys.exit(f"No dialogues at '{args.target}'.")
+    labels = DialogueLabels()
+    out = [f"# Exported by 'py Tools/mapread.py dialogue {args.target}'. Import with Grid World > Import Dialogue."]
+    for path in paths:
+        out.append("")
+        out += dialogue_lines(path, read_asset_fields(read(path)), labels)
+    text = "\n".join(out) + "\n"
+    if args.write:
+        os.makedirs(DIALOGUE, exist_ok=True)
+        file_path = os.path.join(DIALOGUE, args.write + ".txt")
+        with open(file_path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+        print(f"Wrote {len(paths)} dialogues to {os.path.relpath(file_path, REPO)}")
+    else:
+        sys.stdout.reconfigure(encoding="utf-8")
+        sys.stdout.write(text)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -1322,8 +1562,12 @@ def main():
     features = commands.add_parser("features", help="an area's identified features and their components' fields")
     features.add_argument("id")
 
+    dialogue = commands.add_parser("dialogue", help="dialogue assets in the dialogue file format, to edit and import again")
+    dialogue.add_argument("target", help="a DialogueSO asset, or a folder of them, under the Unity project")
+    dialogue.add_argument("--write", metavar="NAME", help="write Maps/dialogue/NAME.txt instead of printing")
+
     args = parser.parse_args()
-    handlers = {"overview": cmd_overview, "area": cmd_area, "edges": cmd_edges, "tiles": cmd_tiles, "spec": cmd_spec, "features": cmd_features}
+    handlers = {"overview": cmd_overview, "area": cmd_area, "edges": cmd_edges, "tiles": cmd_tiles, "spec": cmd_spec, "features": cmd_features, "dialogue": cmd_dialogue}
     handlers[args.command](args)
 
 

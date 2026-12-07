@@ -1,0 +1,45 @@
+# Exported by 'py Tools/mapread.py dialogue Assets/8. Data/Test'. Import with Grid World > Import Dialogue.
+
+== Assets/8. Data/Test/TEST_Dialogue_No.asset
+position: bottom
+
+You picked No, the second choice.
+
+== Assets/8. Data/Test/TEST_Dialogue_Question.asset
+position: top
+
+A test question, shown at the top. Pick with up, down, and interact. Cancel picks No.
+choices: Yes | No
+cancel: No
+
+== Assets/8. Data/Test/TEST_Dialogue_Sign.asset
+position: bottom
+
+A test sign. Signs are interact tiles that show a dialogue.
+
+== Assets/8. Data/Test/TEST_Dialogue_Talker.asset
+position: bottom
+
+Hello there. My name and icon come from the speaker on my entity definition.
+---
+[expression: happy]
+This page picks my 'happy' expression.
+---
+[hide icon]
+This page hides the icon, so only my name shows.
+---
+[hide name]
+This page hides the name, so only my icon shows.
+---
+[speaker: TEST_Speaker_Visitor]
+This page names another speaker, which replaces mine.
+---
+[expression: typo]
+This page picks an expression I don't have, so my default icon shows with a warning.
+---
+This page has <b>bold</b>, <i>italic</i>, and <color=#FFD24A>coloured</color> words. No tag should ever show as text. Interact again closes the box.
+
+== Assets/8. Data/Test/TEST_Dialogue_Yes.asset
+position: bottom
+
+You picked Yes, the first choice.

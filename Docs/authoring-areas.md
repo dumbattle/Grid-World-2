@@ -156,7 +156,7 @@ Unchanged cells keep their logic, so hand-painted logic elsewhere is never touch
 
 ### Reading the world from Python
 
-`Tools/mapread.py` reads the project's text assets without the Editor, and never writes them. Only `spec` writes files, and only under `Maps/`. It needs only Python's standard library. Run it with `py`:
+`Tools/mapread.py` reads the project's text assets without the Editor, and never writes them. Only `spec` and `dialogue --write` write files, and only under `Maps/`. It needs only Python's standard library. Run it with `py`:
 
 | Command | Prints |
 |---|---|
@@ -166,6 +166,7 @@ Unchanged cells keep their logic, so hand-painted logic elsewhere is never touch
 | `tiles <folder>` | Tile assets in a folder, with their type and path |
 | `spec <id> [--legend NAME] [--write-legend] [--region X Y W H]` | Writes an area's spec, and a legend if needed. See [Exporting specs](#exporting-specs) |
 | `features <id>` | An area's identified features, with their tiles, components, and fields. See [Reading features](#reading-features) |
+| `dialogue <asset or folder> [--write NAME]` | Dialogue assets in the dialogue file format. See [Writing dialogue from text](#writing-dialogue-from-text) |
 
 Bounds and tiles are always local, as in the scene, so an interior reads at its own origin. Grids use the legend's symbols where it has them, and made-up letters with a key for other tiles. The reader assumes tilemaps sit at the area's origin, and skips tiles placed through prefabs.
 
@@ -377,6 +378,41 @@ If any edit conflicts, the dialog lists the conflicts and nothing is applied. Ot
 - **Applying** opens the area's scene if needed, makes every change as one Undo step, and leaves the scene unsaved. Cancelling closes a scene it opened.
 
 Code: `Editor/FeatureEditParser`, `FeatureEdit`, `FeatureEditKind`, `FeatureEditFile`, `FeatureEditValues`, `FeatureEditApplier`, `FeatureEditPlan`, `FeatureEditResult`, `FeatureEditStatus`, `FeatureEditMenu`, and `SerializeReferenceTypes`. `FeatureEditApplier.Evaluate` takes the features, grid, and bounds directly, which is what the tests call.
+
+## Writing dialogue from text
+
+[Dialogue](dialogue.md) lives in `DialogueSO` assets, which aren't hand-edited as YAML. Dialogue files in `Maps/dialogue/` are the text form: Claude writes them, and **Grid World → Import Dialogue…** writes the assets. Like specs and edit files, the format is for Claude, not for comfortable hand-editing. The folder is gitignored, apart from the round-trip test file.
+
+```
+# Comments start with '#'.
+== Assets/8. Data/Test/TEST_Dialogue_Talker.asset
+speaker: TEST_Speaker_Talker
+position: bottom
+
+Hello! Nice day for it.
+---
+[expression: happy, name: "Talker, Happy", hide icon]
+The meadow's just north of here.
+---
+[speaker: TEST_Speaker_Visitor, icon: Assets/3. Sprites/Test/Faces.png#Visitor_2]
+Move along.
+choices: Yes | No
+cancel: No
+```
+
+- **`== <asset path>`** starts each dialogue, and one file can hold several. The path is under `Assets/` and ends in `.asset`.
+- **The header** is optional `speaker:` and `position:` (`bottom` or `top`) lines right after `==`, ended by a blank line.
+- **`---`** separates pages. A page's text keeps its line breaks, and blank lines at its start and end are dropped.
+- **A `[…]` line** as a page's first line sets `speaker:`, `expression:`, `name:`, `icon:`, `hide name`, and `hide icon`, separated by commas. Quote a value that has a comma.
+- **`choices: A | B`** after the last page, and an optional **`cancel:`** naming one of them, or `none`.
+- **Speakers** are a `SpeakerSO`'s file name, searched across the project, or its full path. A name two speakers share is an error. **Icons** are a sprite's asset path, with `#SpriteName` for one cut from a sheet. Both take `none`.
+- **A line starting with `\`** is always text, with the `\` dropped, so text can start with `---`, `[`, `#`, `==`, `choices:`, or anything else the format would read.
+
+Importing checks the whole file first, then resolves every speaker, icon, and path, and nothing is written if anything fails. A missing asset is created, so its folder must exist. An existing asset is replaced by the file's version: pages the file leaves out are removed. The dialog lists new dialogues and every changed field, page by page, logs the full list to the Console, and asks before writing. Assets are saved as they're written. Undo reverts updates, but not new assets. Importing the same file twice is safe, since the second time nothing changes.
+
+`py Tools/mapread.py dialogue <asset or folder>` prints existing dialogue in this format, and `--write NAME` writes `Maps/dialogue/NAME.txt`. It writes a speaker by file name when no other speaker shares it, and escapes text lines that need it. `Maps/dialogue/TEST_dialogue.txt` is its export of the test dialogues, and `DialogueImporterTests` checks that it imports with no changes, so a format change made on one side only fails a test.
+
+Code: `Editor/DialogueFileParser`, `DialogueFile`, `DialogueEntry`, `DialogueEntryPage`, `DialogueImporter`, `DialogueImportPlan`, `DialogueImportItem`, `DialogueContent`, `DialoguePageContent`, `DialogueChanges`, `DialogueImportMenu`, and `Tools/mapread.py`.
 
 ## Adding a world feature type
 

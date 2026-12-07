@@ -6,7 +6,7 @@ Everything goes in `GridWorld.Editor` and `Tools/mapread.py`. No LPE or runtime 
 
 These tools are Claude's authoring path only. The developer doesn't write or change specs, edit files, or dialogue files by hand: Claude writes them, and the developer runs the menu command and reviews the result in the Editor. So formats are designed for Claude to read and write, not for comfortable hand-editing.
 
-Status: slices 1 to 3 are done. Slice 4 is planned.
+Status: done. All four slices are built.
 
 ## Slice 1: interiors in specs (done)
 
@@ -38,39 +38,19 @@ The [authoring docs](../authoring-areas.md#editing-features-from-text) describe 
 - Added objects stay hidden and unsaved until Apply, and Cancel or a conflict destroys them.
 - Tests: `FeatureEditAddTests` and new `FeatureEditParserTests` cases. Checked in the Editor with a local `Maps/edits/TEST_a_add.txt`, which adds a guard to `TEST_a` and detaches the spinner's AI.
 
-## Slice 4: dialogue from text
+## Slice 4: dialogue from text (done)
 
-Dialogue lives in `DialogueSO` assets, which can't be hand-edited as YAML, so there's no way to draft it from text today.
+The [authoring docs](../authoring-areas.md#writing-dialogue-from-text) describe it as built.
 
-Files go in `Maps/dialogue/`, and one file can hold several dialogues:
-
-```
-== Assets/8. Data/Test/TEST_Dialogue_Talker.asset
-speaker: TEST_Villager
-position: bottom
-
-Hello! Nice day for it.
----
-[expression: happy]
-The meadow's just north of here.
----
-[speaker: TEST_Guard, name: ???]
-Move along.
-choices: Yes | No
-cancel: No
-```
-
-- `---` separates pages. A `[…]` line sets the page's speaker, expression, name, icon, or hidden name or icon.
-- **Grid World → Import Dialogue…** creates missing `DialogueSO` assets and updates existing ones through the asset API. It lists the changes page by page and asks before writing, as Apply Spec to Area does.
-- `py Tools/mapread.py dialogue <asset or folder>` exports existing dialogue in the same format, so it can be edited and imported again.
-- Tests: the parser, the change list, and a round trip of the committed test dialogues.
+- Dialogue files in `Maps/dialogue/` hold several dialogues each, with a header, `---` pages, `[…]` page settings, and `choices:` and `cancel:` lines. A leading `\` makes any line text.
+- Speakers are named by file name across all `SpeakerSO` assets, or by full path, and a shared name is an error. Icons are an asset path, with `#SpriteName` for a sprite from a sheet.
+- **Grid World → Import Dialogue…** creates missing assets and replaces existing ones, after a dialog listing the changes page by page.
+- `py Tools/mapread.py dialogue <asset or folder> [--write NAME]` exports in the same format.
+- Tests: `DialogueFileParserTests` and `DialogueImporterTests`, including a round trip of the committed `Maps/dialogue/TEST_dialogue.txt`. Checked in the Editor with a local file that changes the test sign and creates a new dialogue.
 
 ## Recommendations, not yet confirmed
 
-1. **Speakers in dialogue files:** the asset's file name, searched across all `SpeakerSO` assets. An ambiguous name is an error, and a full path also works.
-2. **Dialogue files:** several dialogues per file, so one file can hold an area's text.
-3. **Order:** slices 1 to 4. Slice 2 comes before props, so props get readable cutscenes from the start.
-4. **A Claude-facing workflow skill**, after slice 4, needing its own approval: draft a spec, apply it, place features, write dialogue, preview, and run the load check.
+1. **A Claude-facing workflow skill**, needing its own approval: draft a spec, apply it, place features, write dialogue, preview, and run the load check.
 
 ## Editor steps
 
