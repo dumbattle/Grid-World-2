@@ -55,6 +55,8 @@ namespace GridWorld {
                     }
                     var path = AssetDatabase.GetAssetPath(value);
                     return string.IsNullOrEmpty(path) ? $"scene object '{value.name}'" : path;
+                case SerializedPropertyType.ManagedReference:
+                    return DescribeReference(property);
                 default:
                     return null;
             }
@@ -126,6 +128,12 @@ namespace GridWorld {
                         return null;
                     }
                     return path;
+                case SerializedPropertyType.ManagedReference:
+                    var type = FindReferenceType(property, tokens, out error);
+                    if (error != null) {
+                        return null;
+                    }
+                    return type == null ? None : SerializeReferenceTypes.NameOf(type, SerializeReferenceTypes.Usable(SerializeReferenceTypes.FieldType(property)));
                 default:
                     error = $"fields of type {property.propertyType} can't be edited from text.";
                     return null;
@@ -187,8 +195,43 @@ namespace GridWorld {
                         return $"'{text}' isn't a type this field can hold.";
                     }
                     break;
+                case SerializedPropertyType.ManagedReference:
+                    // A new instance with the class's defaults. Nothing carries over from the old one.
+                    var type = FindReferenceType(property, tokens, out error);
+                    property.managedReferenceValue = type == null ? null : Activator.CreateInstance(type);
+                    break;
             }
             return null;
+        }
+
+        // The class's name, or none. A class the field couldn't hold, such as one renamed since, has no
+        // usable name, so it's described as Unity stores it and can only be replaced.
+        static string DescribeReference(SerializedProperty property) {
+            var fieldType = SerializeReferenceTypes.FieldType(property);
+            var current = SerializeReferenceTypes.CurrentType(property);
+            if (current == null) {
+                var stored = property.managedReferenceFullTypename;
+                return string.IsNullOrEmpty(stored) ? None : $"missing class '{stored}'";
+            }
+            return fieldType == null ? current.FullName : SerializeReferenceTypes.NameOf(current, SerializeReferenceTypes.Usable(fieldType));
+        }
+
+        // The named class, or null for none. Sets error if the tokens don't name a class the field can hold.
+        static Type FindReferenceType(SerializedProperty property, string[] tokens, out string error) {
+            error = null;
+            if (tokens.Length != 1) {
+                error = "expected one class name, or none.";
+                return null;
+            }
+            if (tokens[0].Equals(None, StringComparison.OrdinalIgnoreCase)) {
+                return null;
+            }
+            var fieldType = SerializeReferenceTypes.FieldType(property);
+            if (fieldType == null) {
+                error = $"can't find the field's type, '{property.managedReferenceFieldTypename}'.";
+                return null;
+            }
+            return SerializeReferenceTypes.Find(tokens[0], fieldType, out error);
         }
 
         static string Longs(string[] tokens, int count, out string error) {

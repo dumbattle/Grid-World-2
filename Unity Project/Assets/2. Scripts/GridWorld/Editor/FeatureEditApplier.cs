@@ -276,6 +276,15 @@ namespace GridWorld {
                 Conflict(result, $"another edit in the file already changes {component.GetType().Name}.{fieldPath}.");
                 return;
             }
+            if (property.propertyType == SerializedPropertyType.ManagedReference) {
+                // A new class starts from its defaults, which would undo those earlier edits.
+                foreach (var edited in editedProperties) {
+                    if (edited.Key == component && edited.Value.StartsWith(property.propertyPath + ".")) {
+                        Conflict(result, $"an earlier edit in the file sets a field inside {component.GetType().Name}.{fieldPath}. Change the class first, then set its fields.");
+                        return;
+                    }
+                }
+            }
 
             var current = FeatureEditValues.Describe(property);
             var from = FeatureEditValues.Normalize(property, edit.from, out string fromError);
@@ -320,7 +329,7 @@ namespace GridWorld {
             }
 
             if (property == null) {
-                error = $"has no field '{fieldPath}'. Check the name, and that a list element isn't past the list's size.";
+                error = ReferenceOnPath(serialized, unityPath, fieldPath) ?? $"has no field '{fieldPath}'. Check the name, and that a list element isn't past the list's size.";
                 return null;
             }
             if (property.isArray && property.propertyType != SerializedPropertyType.String) {
@@ -332,6 +341,28 @@ namespace GridWorld {
                 return null;
             }
             return property;
+        }
+
+        // When a missing field is inside a [SerializeReference] field, such as cutscene.dialogue, says
+        // what that field holds, since the class decides which fields exist.
+        static string ReferenceOnPath(SerializedObject serialized, string unityPath, string fieldPath) {
+            int dot = unityPath.LastIndexOf('.');
+            while (dot > 0) {
+                var prefix = serialized.FindProperty(unityPath.Substring(0, dot));
+                if (prefix != null && prefix.propertyType == SerializedPropertyType.ManagedReference) {
+                    var holds = FeatureEditValues.Describe(prefix);
+                    var name = MapreadPath(prefix.propertyPath);
+                    return holds == FeatureEditValues.None
+                        ? $"field '{name}' is none, so it has no '{fieldPath}'. Set '{name}' to a class first."
+                        : $"field '{name}' holds {holds}, which has no '{fieldPath}'.";
+                }
+                dot = unityPath.LastIndexOf('.', dot - 1);
+            }
+            return null;
+        }
+
+        static string MapreadPath(string unityPath) {
+            return unityPath.Replace(".Array.data[", "[");
         }
 
         static bool IsProjectScript(MonoBehaviour behaviour) {

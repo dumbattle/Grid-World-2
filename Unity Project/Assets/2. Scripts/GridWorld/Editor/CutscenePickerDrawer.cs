@@ -7,8 +7,6 @@ namespace GridWorld {
     /// <summary>A class dropdown on the field's first line, then the chosen cutscene's own fields.</summary>
     [CustomPropertyDrawer(typeof(CutscenePickerAttribute))]
     public class CutscenePickerDrawer : PropertyDrawer {
-        static List<Type> cutsceneTypes;
-
         public override float GetPropertyHeight(SerializedProperty property, GUIContent label) {
             return EditorGUI.GetPropertyHeight(property, label, true);
         }
@@ -40,7 +38,7 @@ namespace GridWorld {
             var menu = new GenericMenu();
 
             menu.AddItem(new GUIContent("None"), current == null, () => SetType(serializedObject, path, null));
-            foreach (var type in GetCutsceneTypes()) {
+            foreach (var type in SerializeReferenceTypes.Usable(typeof(ICutscene))) {
                 var chosen = type;
                 bool selected = current != null && current.GetType() == type;
                 menu.AddItem(new GUIContent(ObjectNames.NicifyVariableName(type.Name)), selected, () => SetType(serializedObject, path, chosen));
@@ -53,27 +51,6 @@ namespace GridWorld {
             var property = serializedObject.FindProperty(path);
             property.managedReferenceValue = type == null ? null : Activator.CreateInstance(type);
             serializedObject.ApplyModifiedProperties();
-        }
-
-        static List<Type> GetCutsceneTypes() {
-            if (cutsceneTypes != null) {
-                return cutsceneTypes;
-            }
-
-            cutsceneTypes = new List<Type>();
-            foreach (var type in TypeCache.GetTypesDerivedFrom<ICutscene>()) {
-                bool usable = !type.IsAbstract
-                           && !type.IsInterface
-                           && !type.ContainsGenericParameters
-                           && type.IsSerializable
-                           && !typeof(UnityEngine.Object).IsAssignableFrom(type)
-                           && type.GetConstructor(Type.EmptyTypes) != null;
-                if (usable) {
-                    cutsceneTypes.Add(type);
-                }
-            }
-            cutsceneTypes.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name));
-            return cutsceneTypes;
         }
     }
 }

@@ -57,6 +57,8 @@ Code: `Editor/AreaDeleter`.
 
 ## Drafting areas from specs
 
+> **Who uses the text tools:** map specs, legends, feature edit files, and `mapread.py` are Claude's authoring path, not the developer's. The developer authors in the Editor and doesn't write or change specs or edit files by hand. Claude writes them, and the developer runs the menu command, reviews the result in the Editor, and saves. Keep their formats easy for Claude to read and write, and don't spend effort making them comfortable to hand-edit.
+
 A text spec describes an area as ASCII grids. One Editor command builds a new area from a spec as a painted, baked scene to polish by hand, and another applies an edited spec to an existing area, painting only the cells that changed. The scene stays the source of truth: export a fresh spec from it before editing, since hand edits since the last export would otherwise be overwritten.
 
 Files live in `Maps/` at the repo root, outside `Assets/`, so Unity doesn't import them:
@@ -290,6 +292,13 @@ NPC  Test-A_B
 - **Tile:** area-local, the floor of the object's world position, worked out through its parents' position, rotation, and scale. This matches the bake for a grid with 1x1 cells.
 - **Components:** the feature's own component first, then every other component on the object whose script is in `2. Scripts`. Each field is printed under its SerializedProperty path, such as `points[1].tile` or `points.size`.
 - **Values:** enums print by name, read from the C# source. Asset references print as paths, `none`, or `missing <guid>`. Vectors and rects print as plain numbers. Fields stored relative to the feature, a relative wander or zone region and patrol points, also show their area tiles in brackets. A field the scene was saved without shows as "(not saved yet, so its default)".
+- **Cutscenes**, and any other `[SerializeReference]` field, print their class, then the class's fields under the field's path, or `none` when empty:
+  ```
+  InteractTileBehaviour
+    size               1 1
+    cutscene           ShowDialogueCutscene
+    cutscene.dialogue  "Assets/8. Data/Test/TEST_Dialogue_Sign.asset"
+  ```
 - **Flags**, on lines starting with `!`: a missing ID, a bad format, a clash in the area or with another area in the same world, and an inactive object. Disabled components are marked too.
 
 Any component deriving from `IdentifiedFeatureBehaviour` is listed, so new feature types need no change to the reader. It skips prefab instances and warns when a scene has any.
@@ -298,7 +307,7 @@ Code: `Features/FeatureIds`, `IdentifiedFeatureBehaviour`, `IdentifiedFeatureDat
 
 ### Editing features from text
 
-An edit file changes one area's features by ID. Files go in `Maps/edits/`, and **Grid World → Apply Feature Edits…** applies one:
+An edit file changes one area's features by ID. Like specs, edit files are written by Claude, not by hand: see [Who uses the text tools](#drafting-areas-from-specs). Files go in `Maps/edits/`, and **Grid World → Apply Feature Edits…** applies one:
 
 ```
 area: test_a
@@ -321,6 +330,17 @@ Tiles are scene tiles, as `features` prints them. `#` starts a comment line, and
 
 **Values** use the text `features` prints: whole numbers and decimals, `true` or `false`, enum names, vectors and rects as numbers separated by spaces, and asset references as a path or `none`. A list is changed through `.size` or one element, and a struct through one of its fields. Unity's own `m_` fields and the feature's `id` can't be set; rename IDs in the Fix Feature IDs window.
 
+**Cutscenes** and other `[SerializeReference]` fields:
+
+```
+set  TEST_a_dance_wall  InteractTileBehaviour.cutscene           from TestDanceCutscene  to ShowDialogueCutscene
+set  TEST_a_dance_wall  InteractTileBehaviour.cutscene.dialogue  from none  to "Assets/8. Data/Test/TEST_Dialogue_Sign.asset"
+```
+
+- A field inside one is set by its path, such as `cutscene.dialogue`. If the field holds `none`, or a class without that field, the conflict says what it holds.
+- Setting the field itself changes its class, or clears it with `none`. The new instance starts with its class's defaults, so set its fields after the class change. Setting a field and then changing the class in the same file is a conflict.
+- A class is named as `features` prints it, or as `Namespace.Class` when two usable classes share a short name. It must fit the field's type, be `[Serializable]` and not abstract, and have a parameterless constructor, the same classes the Inspector's cutscene picker offers (`SerializeReferenceTypes`).
+
 **Every edit names the value it expects,** so each is one of:
 
 | Status | Meaning |
@@ -336,7 +356,7 @@ If any edit conflicts, the dialog lists the conflicts and nothing is applied. Ot
 - **Moves warn** when the feature's region is in area tiles and stays behind, when it patrols and its whole route moves with it, and when the new tile is outside the area's bounds.
 - **Applying** opens the area's scene if needed, makes every change as one Undo step, and leaves the scene unsaved. Cancelling closes a scene it opened.
 
-Code: `Editor/FeatureEditParser`, `FeatureEdit`, `FeatureEditKind`, `FeatureEditFile`, `FeatureEditValues`, `FeatureEditApplier`, `FeatureEditPlan`, `FeatureEditResult`, `FeatureEditStatus`, and `FeatureEditMenu`. `FeatureEditApplier.Evaluate` takes the features, grid, and bounds directly, which is what the tests call.
+Code: `Editor/FeatureEditParser`, `FeatureEdit`, `FeatureEditKind`, `FeatureEditFile`, `FeatureEditValues`, `FeatureEditApplier`, `FeatureEditPlan`, `FeatureEditResult`, `FeatureEditStatus`, `FeatureEditMenu`, and `SerializeReferenceTypes`. `FeatureEditApplier.Evaluate` takes the features, grid, and bounds directly, which is what the tests call.
 
 ## Adding a world feature type
 

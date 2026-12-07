@@ -4,7 +4,9 @@ The text authoring tools, [map specs](../authoring-areas.md#drafting-areas-from-
 
 Everything goes in `GridWorld.Editor` and `Tools/mapread.py`. No LPE or runtime changes.
 
-Status: slice 1 is done. Slices 2 to 4 are planned.
+These tools are Claude's authoring path only. The developer doesn't write or change specs, edit files, or dialogue files by hand: Claude writes them, and the developer runs the menu command and reviews the result in the Editor. So formats are designed for Claude to read and write, not for comfortable hand-editing.
+
+Status: slices 1 and 2 are done. Slices 3 and 4 are planned.
 
 ## Slice 1: interiors in specs (done)
 
@@ -15,20 +17,16 @@ The [authoring docs](../authoring-areas.md#specs) describe it as built.
 - `mapread.py` reads local bounds, so `area` and `spec` work on interiors. `overview` marks interiors and leaves them off its map, `edges` ignores them, and `spec` writes the header. `features` already used scene tiles.
 - Tests: the parser with the header, and `MapSpecChecksTests`. `Maps/areas/TEST_cabin.txt` builds a test interior in the Manual WorldData.
 
-## Slice 2: cutscenes readable and editable
+## Slice 2: cutscenes readable and editable (done)
 
-Triggers, interact tiles, and the NPC Interact add-on hold their cutscene with `[SerializeReference]`. Today `features` prints Unity's raw storage (`cutscene.rid`, `references.RefIds[0].type.class`, and so on), and feature edits can't change these fields.
+The [authoring docs](../authoring-areas.md#editing-features-from-text) describe it as built.
 
-- `features` prints the cutscene's class, then its fields under the cutscene field's path:
-  ```
-  InteractTileBehaviour
-    size               1 1
-    cutscene           ShowDialogueCutscene
-    cutscene.dialogue  "Assets/8. Data/Test/TEST_Dialogue_Sign.asset"
-  ```
-- `set` reaches fields inside a cutscene, such as `InteractTileBehaviour.cutscene.dialogue`.
-- `set` on the cutscene field itself changes its class, such as `from TestDanceCutscene to ShowDialogueCutscene`, or `to none`. The new instance starts with its defaults. A class is named as `features` prints it, or as `Namespace.Class` if the short name is ambiguous. It must fit the field's type, be `[Serializable]` and non-abstract, and have a parameterless constructor. Anything else is a conflict.
-- Tests: the parser, and `FeatureEditApplier.Evaluate` with a field inside a cutscene, a class change, `none`, an unknown class, and a class that doesn't fit.
+- `features` prints a `[SerializeReference]` field's class, then its fields under the field's path, or `none`.
+- `set` reaches fields inside a cutscene, such as `InteractTileBehaviour.cutscene.dialogue`, and a missing one says what the field holds.
+- `set` on the field itself changes its class or clears it with `none`, starting from the class's defaults. Setting a field and then changing the class in the same file is a conflict.
+- `SerializeReferenceTypes` lists the classes a field can hold, shared with the Inspector's cutscene picker, and resolves short and `Namespace.Class` names.
+- Tests: `FeatureEditCutsceneTests`. Checked in the Editor by changing the sign and dance wall in `TEST_a`.
+- Known limit: if two usable classes share a short name, C# names them `Namespace.Class` but `features` prints the short name.
 
 ## Slice 3: adding features from text
 

@@ -40,7 +40,7 @@ Design rules are in [architecture.md](../.claude/rules/architecture.md). The doc
 | Area specs and previews | [authoring-areas.md](authoring-areas.md#drafting-areas-from-specs) | `MapSpecParser`, `MapSpecChecks`, `MapSpecBuilder`, `MapSpecDiff`, `MapSpecApplier`, `AreaPreviewExporter`, `Tools/mapread.py` |
 | World features | [authoring-areas.md](authoring-areas.md#adding-a-world-feature-type) | `WorldFeatureBehaviour`, `WorldFeatureType<TData>`, `WorldFeatureCatalogue`, `WorldFeatureTypesSO`, `PlayerSpawnBehaviour` |
 | Feature IDs | [authoring-areas.md](authoring-areas.md#feature-ids) | `FeatureIds`, `IdentifiedFeatureBehaviour`, `IdentifiedFeatureData`, `FeatureIdChecks`, `FeatureIdIndex`, `FeatureIdWindow`, `mapread.py features` |
-| Feature edits | [authoring-areas.md](authoring-areas.md#editing-features-from-text) | `FeatureEditParser`, `FeatureEditValues`, `FeatureEditApplier`, `FeatureEditMenu` |
+| Feature edits | [authoring-areas.md](authoring-areas.md#editing-features-from-text) | `FeatureEditParser`, `FeatureEditValues`, `FeatureEditApplier`, `FeatureEditMenu`, `SerializeReferenceTypes` |
 | Test world | [authoring-areas.md](authoring-areas.md#the-test-world) | `CreateTestWorld` |
 
 ## Plans
@@ -48,7 +48,7 @@ Design rules are in [architecture.md](../.claude/rules/architecture.md). The doc
 - [Doors and interiors milestone](plans/doors.md): done: triggers, interiors, the fade, and doors are built.
 - [NPC dialogue milestone](plans/npc-dialogue.md): done: the three slices, speakers, typewriter text, choices, and box styles are built.
 - [Feature lifecycle milestone](plans/feature-lifecycle.md): done: loaded features with parents, one unload request, cutscene fast forwarding, every feature type loading and unloading, the load check, and features loading and unloading with their areas.
-- [Authoring catch-up milestone](plans/authoring-catch-up.md): interiors in specs are done. Planned: readable and editable cutscenes, adding features from text, and dialogue from text.
+- [Authoring catch-up milestone](plans/authoring-catch-up.md): interiors in specs, and readable and editable cutscenes, are done. Planned: adding features from text, and dialogue from text.
 
 ## Related
 

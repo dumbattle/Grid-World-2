@@ -1114,8 +1114,9 @@ def reference_text(value):
     return quote(path) if path else f"missing {guid}"
 
 
-def format_value(value, type_name, path, out):
-    """Appends (path, text) for a serialized value, using SerializedProperty paths such as points[1].tile."""
+def format_value(value, type_name, path, out, refs=None):
+    """Appends (path, text) for a serialized value, using SerializedProperty paths such as points[1].tile.
+    refs maps a [SerializeReference] rid to its entry in the component's references block."""
     type_name = (type_name or "").replace("global::", "")
     list_type = re.match(r"^List<(.+)>$", type_name)
     element = type_name[:-2] if type_name.endswith("[]") else list_type.group(1) if list_type else None
@@ -1124,13 +1125,15 @@ def format_value(value, type_name, path, out):
         items = value if isinstance(value, list) else []
         out.append((path + ".size", str(len(items))))
         for i, item in enumerate(items):
-            format_value(item, element, f"{path}[{i}]", out)
+            format_value(item, element, f"{path}[{i}]", out, refs)
         return
 
     short_type = type_name.split(".")[-1]
     cs_type = cs_types().get(type_name) or cs_types().get(short_type)
     if isinstance(value, dict):
-        if "fileID" in value:
+        if set(value) == {"rid"}:
+            format_reference(value["rid"], path, out, refs or {})
+        elif "fileID" in value:
             out.append((path, reference_text(value)))
         elif short_type in RECT_TYPES or set(value) == {"x", "y", "width", "height"}:
             out.append((path, " ".join(value.get(k, "0") for k in ("x", "y", "width", "height"))))
@@ -1139,7 +1142,7 @@ def format_value(value, type_name, path, out):
         else:
             nested = field_types(cs_type.name) if cs_type and cs_type.kind != "enum" else {}
             for key, item in value.items():
-                format_value(item, nested.get(key), f"{path}.{key}", out)
+                format_value(item, nested.get(key), f"{path}.{key}", out, refs)
         return
 
     if cs_type and cs_type.kind == "enum" and re.match(r"^-?\d+$", value):
@@ -1154,12 +1157,38 @@ def format_value(value, type_name, path, out):
         out.append((path, value))
 
 
+def format_reference(rid, path, out, refs):
+    """A [SerializeReference] field: its class, then the class's fields under the field's path, which
+    is how 'set' reaches them. An empty field is 'none'."""
+    entry = refs.get(rid)
+    if entry is None:
+        # Unity writes rid -2 for an empty field.
+        out.append((path, "none"))
+        return
+    type_info = entry.get("type") or {}
+    # A nested class is written Outer/Inner, and edits name it by its own name, as C# does.
+    class_name = (type_info.get("class") or "?").split("/")[-1]
+    out.append((path, class_name))
+    data = entry.get("data")
+    data = data if isinstance(data, dict) else {}
+    types = field_types(class_name)
+    for key, value in data.items():
+        format_value(value, types.get(key), f"{path}.{key}", out, refs)
+    for key in types:
+        if key not in data:
+            out.append((f"{path}.{key}", "(not saved yet, so its default)"))
+
+
 def component_lines(behaviour, class_name):
     out = []
     types = field_types(class_name)
+    # Unity keeps [SerializeReference] values in a 'references' block, and each field holds a rid.
+    references = behaviour.get("references")
+    ref_ids = references.get("RefIds") if isinstance(references, dict) else None
+    refs = {e.get("rid"): e for e in ref_ids if isinstance(e, dict)} if isinstance(ref_ids, list) else {}
     for key, value in behaviour.items():
-        if key not in UNITY_FIELDS:
-            format_value(value, types.get(key), key, out)
+        if key not in UNITY_FIELDS and key != "references":
+            format_value(value, types.get(key), key, out, refs)
     # A field added after the scene was last saved isn't in the file until Unity saves it again.
     for key in types:
         if key not in behaviour:
