@@ -15,6 +15,10 @@ namespace GridWorld {
     /// face    guard_1  from down   to left
     /// set     guard_1  PatrolAIBehaviour.points[1].tile  from 0 3  to 0 4
     /// remove  mob_old  at 4 3
+    /// add     guard_2  NpcBehaviour  at 3 4
+    /// attach  guard_2  WanderAIBehaviour
+    /// set     guard_2  NpcBehaviour.definition  to "Assets/8. Data/Guard.asset"
+    /// detach  guard_1  SpinAIBehaviour
     /// </example>
     public static class FeatureEditParser {
         struct Token {
@@ -34,6 +38,11 @@ namespace GridWorld {
             var targets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var id2removeLine = new Dictionary<string, int>(FeatureIds.comparer);
             var id2firstLine = new Dictionary<string, int>(FeatureIds.comparer);
+            // Keyed "<ID>|<Component>": components an add or attach creates, and components detached,
+            // so a set without 'from' or a set on a detached component is caught.
+            var addedComponents = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var component2detachLine = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var component2setLine = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
             for (int i = 0; i < lines.Length; i++) {
                 int lineNumber = i + 1;
@@ -59,9 +68,18 @@ namespace GridWorld {
                 edit.line = lineNumber;
                 edit.text = line;
 
-                var target = $"{edit.id}|{(edit.kind == FeatureEditKind.Set ? edit.path : edit.kind.ToString())}";
-                if (!targets.Add(target)) {
-                    errors.Add($"{where}: '{edit.id}' already has this edit earlier in the file. Combine them into one.");
+                if (!targets.Add(Target(edit))) {
+                    var duplicate = IsComponentEdit(edit)
+                        ? $"'{edit.id}' already attaches or detaches {edit.component} earlier in the file."
+                        : $"'{edit.id}' already has this edit earlier in the file. Combine them into one.";
+                    errors.Add($"{where}: {duplicate}");
+                    continue;
+                }
+                if (edit.kind == FeatureEditKind.Add && id2firstLine.TryGetValue(edit.id, out int editLine)) {
+                    errors.Add($"{where}: '{edit.id}' has an edit on line {editLine}, so its 'add' must come first.");
+                    continue;
+                }
+                if (!CheckComponents(edit, where, errors, addedComponents, component2detachLine, component2setLine)) {
                     continue;
                 }
                 if (id2removeLine.TryGetValue(edit.id, out int removeLine)) {
@@ -123,6 +141,64 @@ namespace GridWorld {
             return true;
         }
 
+        // What an edit changes, so two edits of the same thing are caught. Attaching and detaching the
+        // same component share one target.
+        static string Target(FeatureEdit edit) {
+            if (edit.kind == FeatureEditKind.Set) {
+                return $"{edit.id}|{edit.path}";
+            }
+            if (IsComponentEdit(edit)) {
+                return $"{edit.id}|component:{edit.component}";
+            }
+            return $"{edit.id}|{edit.kind}";
+        }
+
+        static bool IsComponentEdit(FeatureEdit edit) {
+            return edit.kind == FeatureEditKind.Attach || edit.kind == FeatureEditKind.Detach;
+        }
+
+        static string ComponentOf(FeatureEdit edit) {
+            return edit.path.Substring(0, edit.path.IndexOf('.'));
+        }
+
+        // A set without 'from' needs an earlier add or attach of its component, since only something
+        // the file created has no value to check. A detached component can't also be set.
+        static bool CheckComponents(FeatureEdit edit, string where, List<string> errors, HashSet<string> addedComponents,
+                                    Dictionary<string, int> component2detachLine, Dictionary<string, int> component2setLine) {
+            switch (edit.kind) {
+                case FeatureEditKind.Add:
+                case FeatureEditKind.Attach:
+                    addedComponents.Add($"{edit.id}|{edit.component}");
+                    return true;
+                case FeatureEditKind.Detach: {
+                    var key = $"{edit.id}|{edit.component}";
+                    if (component2setLine.TryGetValue(key, out int setLine)) {
+                        errors.Add($"{where}: line {setLine} sets a field on {edit.component}, so it can't also be detached.");
+                        return false;
+                    }
+                    component2detachLine[key] = edit.line;
+                    return true;
+                }
+                case FeatureEditKind.Set: {
+                    var key = $"{edit.id}|{ComponentOf(edit)}";
+                    if (component2detachLine.TryGetValue(key, out int detachLine)) {
+                        errors.Add($"{where}: {ComponentOf(edit)} is detached on line {detachLine}, so it can't be set.");
+                        return false;
+                    }
+                    if (edit.from == null && !addedComponents.Contains(key)) {
+                        errors.Add($"{where}: 'set' without 'from' only works on a component added earlier in the file with 'add' or 'attach'. Give the value it has now with 'from'.");
+                        return false;
+                    }
+                    if (!component2setLine.ContainsKey(key)) {
+                        component2setLine[key] = edit.line;
+                    }
+                    return true;
+                }
+                default:
+                    return true;
+            }
+        }
+
         static FeatureEdit ReadEdit(List<Token> tokens, string where, List<string> errors) {
             var verb = tokens[0].text.ToLowerInvariant();
             FeatureEditKind kind;
@@ -139,8 +215,17 @@ namespace GridWorld {
                 case "remove":
                     kind = FeatureEditKind.Remove;
                     break;
+                case "add":
+                    kind = FeatureEditKind.Add;
+                    break;
+                case "attach":
+                    kind = FeatureEditKind.Attach;
+                    break;
+                case "detach":
+                    kind = FeatureEditKind.Detach;
+                    break;
                 default:
-                    errors.Add($"{where}: unknown edit '{tokens[0].text}'. Edits are move, face, set, and remove.");
+                    errors.Add($"{where}: unknown edit '{tokens[0].text}'. Edits are move, face, set, remove, add, attach, and detach.");
                     return null;
             }
 
@@ -191,9 +276,28 @@ namespace GridWorld {
                         return null;
                     }
                     break;
+                case FeatureEditKind.Add:
+                    if (tokens.Count != 6 || !tokens[3].Is("at")) {
+                        errors.Add($"{where}: expected 'add <ID> <Component> at <x> <y>'.");
+                        return null;
+                    }
+                    edit.component = tokens[2].text;
+                    edit.to = ReadTile(tokens, 4, where, errors);
+                    if (edit.to == null) {
+                        return null;
+                    }
+                    break;
+                case FeatureEditKind.Attach:
+                case FeatureEditKind.Detach:
+                    if (tokens.Count != 3) {
+                        errors.Add($"{where}: expected '{verb} <ID> <Component>'.");
+                        return null;
+                    }
+                    edit.component = tokens[2].text;
+                    break;
             }
 
-            if (kind != FeatureEditKind.Remove && Same(edit.from, edit.to)) {
+            if (edit.from != null && kind != FeatureEditKind.Remove && Same(edit.from, edit.to)) {
                 errors.Add($"{where}: the 'from' and 'to' values are the same.");
                 return null;
             }
@@ -202,7 +306,7 @@ namespace GridWorld {
 
         static bool ReadSet(FeatureEdit edit, List<Token> tokens, string where, List<string> errors) {
             const string Usage = "expected 'set <ID> <Component>.<field> from <value> to <value>'.";
-            if (tokens.Count < 7 || !tokens[3].Is("from")) {
+            if (tokens.Count < 5 || !(tokens[3].Is("from") || tokens[3].Is("to"))) {
                 errors.Add($"{where}: {Usage}");
                 return false;
             }
@@ -210,6 +314,16 @@ namespace GridWorld {
             int dot = edit.path.IndexOf('.');
             if (dot <= 0 || dot == edit.path.Length - 1) {
                 errors.Add($"{where}: '{edit.path}' should start with the component, like PatrolAIBehaviour.mode.");
+                return false;
+            }
+
+            // No 'from': only for a component the file adds, which CheckComponents makes sure of.
+            if (tokens[3].Is("to")) {
+                edit.to = Texts(tokens, 4, tokens.Count);
+                return true;
+            }
+            if (tokens.Count < 7) {
+                errors.Add($"{where}: {Usage}");
                 return false;
             }
 

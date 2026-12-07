@@ -56,8 +56,35 @@ namespace GridWorld {
                 return plan;
             }
 
+            // Read before evaluating, so the index doesn't include the features the file adds.
+            var id2elsewhere = FindAddedIdsElsewhere(plan);
             Evaluate(plan, FeatureIdChecks.InScene(plan.scene), plan.area.grid, plan.area.bounds);
+            foreach (var result in plan.results) {
+                if (result.edit.kind == FeatureEditKind.Add && result.status == FeatureEditStatus.Change
+                    && id2elsewhere.TryGetValue(result.edit.id, out string elsewhere)) {
+                    Conflict(result, elsewhere);
+                }
+            }
             return plan;
+        }
+
+        // Evaluate checks IDs in the area's own scene. This finds an added ID that other areas use.
+        static Dictionary<string, string> FindAddedIdsElsewhere(FeatureEditPlan plan) {
+            var id2elsewhere = new Dictionary<string, string>(FeatureIds.comparer);
+            foreach (var edit in plan.file.edits) {
+                if (edit.kind != FeatureEditKind.Add) {
+                    continue;
+                }
+                foreach (var entry in FeatureIdIndex.Current.WithId(edit.id)) {
+                    bool inThisScene = entry.isOpen ? entry.feature.gameObject.scene == plan.scene : entry.areaId == plan.file.areaId;
+                    if (!inThisScene) {
+                        var where = entry.areaId.Length > 0 ? $"area '{entry.areaId}'" : "no area";
+                        id2elsewhere[edit.id] = $"'{edit.id}' is already used by {entry.label} in {where}. Feature IDs are unique across the world.";
+                        break;
+                    }
+                }
+            }
+            return id2elsewhere;
         }
 
         /// <summary>
@@ -68,16 +95,24 @@ namespace GridWorld {
         public static void Evaluate(FeatureEditPlan plan, IReadOnlyList<IdentifiedFeatureBehaviour> features, Grid grid, RectInt bounds) {
             var component2serialized = new Dictionary<Object, SerializedObject>();
             var editedProperties = new HashSet<KeyValuePair<Object, string>>();
+            // Features grow as the file adds them, and only components made here may be set without 'from'.
+            var allFeatures = new List<IdentifiedFeatureBehaviour>(features);
+            var createdComponents = new HashSet<Object>();
+            plan.featureParent = grid.transform;
 
             foreach (var edit in plan.file.edits) {
                 var result = new FeatureEditResult { edit = edit, status = FeatureEditStatus.Change };
                 plan.results.Add(result);
 
                 var matches = new List<IdentifiedFeatureBehaviour>();
-                foreach (var feature in features) {
+                foreach (var feature in allFeatures) {
                     if (feature != null && FeatureIds.Same(feature.featureId, edit.id)) {
                         matches.Add(feature);
                     }
+                }
+                if (edit.kind == FeatureEditKind.Add) {
+                    EvaluateAdd(plan, result, matches, grid, bounds, allFeatures, createdComponents);
+                    continue;
                 }
                 if (matches.Count == 0) {
                     if (edit.kind == FeatureEditKind.Remove) {
@@ -102,10 +137,16 @@ namespace GridWorld {
                         EvaluateRemove(plan, result, target, grid);
                         break;
                     case FeatureEditKind.Face:
-                        EvaluateField(result, target, "facing", component2serialized, editedProperties);
+                        EvaluateField(result, target, "facing", component2serialized, editedProperties, createdComponents);
                         break;
                     case FeatureEditKind.Set:
-                        EvaluateSet(result, target, component2serialized, editedProperties);
+                        EvaluateSet(result, target, component2serialized, editedProperties, createdComponents);
+                        break;
+                    case FeatureEditKind.Attach:
+                        EvaluateAttach(plan, result, target, createdComponents);
+                        break;
+                    case FeatureEditKind.Detach:
+                        EvaluateDetach(plan, result, target);
                         break;
                 }
             }
@@ -132,6 +173,22 @@ namespace GridWorld {
             Undo.IncrementCurrentGroup();
             Undo.SetCurrentGroupName(UndoName);
             int group = Undo.GetCurrentGroup();
+            // Created objects first, so their field changes below are part of the same Undo step.
+            foreach (var created in plan.createdObjects) {
+                created.hideFlags = HideFlags.None;
+                foreach (var component in created.GetComponents<Component>()) {
+                    component.hideFlags = HideFlags.None;
+                }
+                created.transform.SetParent(plan.featureParent, true);
+                scenes.Add(created.scene);
+                Undo.RegisterCreatedObjectUndo(created, UndoName);
+            }
+            foreach (var attached in plan.attachedComponents) {
+                if (!plan.createdObjects.Contains(attached.gameObject)) {
+                    scenes.Add(attached.gameObject.scene);
+                    Undo.RegisterCreatedObjectUndo(attached, UndoName);
+                }
+            }
             foreach (var serialized in plan.serializedObjects) {
                 scenes.Add(((Component)serialized.targetObject).gameObject.scene);
                 serialized.ApplyModifiedProperties();
@@ -145,6 +202,10 @@ namespace GridWorld {
                 scenes.Add(removal.scene);
                 Undo.DestroyObjectImmediate(removal);
             }
+            foreach (var detached in plan.detachedComponents) {
+                scenes.Add(detached.gameObject.scene);
+                Undo.DestroyObjectImmediate(detached);
+            }
             Undo.CollapseUndoOperations(group);
 
             foreach (var scene in scenes) {
@@ -155,8 +216,25 @@ namespace GridWorld {
             FeatureIdIndex.Invalidate();
         }
 
-        /// <summary>Drops the staged changes, and closes the area's scene if <see cref="Prepare"/> opened it.</summary>
+        /// <summary>
+        /// Drops the staged changes, destroying any added features and attached components, and closes
+        /// the area's scene if <see cref="Prepare"/> opened it.
+        /// </summary>
         public static void Cancel(FeatureEditPlan plan) {
+            if (!plan.committed) {
+                foreach (var attached in plan.attachedComponents) {
+                    if (attached != null) {
+                        Object.DestroyImmediate(attached);
+                    }
+                }
+                foreach (var created in plan.createdObjects) {
+                    if (created != null) {
+                        Object.DestroyImmediate(created);
+                    }
+                }
+                plan.attachedComponents.Clear();
+                plan.createdObjects.Clear();
+            }
             if (plan.openedScene && plan.scene.isLoaded) {
                 EditorSceneManager.CloseScene(plan.scene, true);
             }
@@ -223,7 +301,212 @@ namespace GridWorld {
             plan.removals.Add(gameObject);
         }
 
-        static void EvaluateSet(FeatureEditResult result, IdentifiedFeatureBehaviour target, Dictionary<Object, SerializedObject> component2serialized, HashSet<KeyValuePair<Object, string>> editedProperties) {
+        static void EvaluateAdd(FeatureEditPlan plan, FeatureEditResult result, List<IdentifiedFeatureBehaviour> matches, Grid grid, RectInt bounds,
+                                List<IdentifiedFeatureBehaviour> allFeatures, HashSet<Object> createdComponents) {
+            var edit = result.edit;
+            var type = FindScriptType(edit.component, typeof(IdentifiedFeatureBehaviour), "feature", out string typeError);
+            if (type == null) {
+                Conflict(result, typeError);
+                return;
+            }
+            var tile = Tile(edit.to);
+            if (matches.Count == 1) {
+                var existing = matches[0];
+                var existingTile = Tile(grid, existing.transform.position);
+                if (existing.GetType() == type && existingTile == tile) {
+                    Already(result, $"'{edit.id}' is already a {type.Name} at {Text(tile)}.");
+                }
+                else {
+                    Conflict(result, $"'{edit.id}' already exists, as a {existing.GetType().Name} at {Text(existingTile)}.");
+                }
+                return;
+            }
+            if (matches.Count > 1) {
+                Conflict(result, $"{matches.Count} features have the ID '{edit.id}'. Fix them with Grid World → Fix Feature IDs.");
+                return;
+            }
+
+            // Hidden and unsaved until Commit puts it under the area. Adding the component runs its
+            // Reset, so it starts with the same defaults as one added in the Inspector.
+            var created = EditorUtility.CreateGameObjectWithHideFlags(edit.id, HideFlags.HideInHierarchy | HideFlags.DontSave);
+            created.transform.position = grid.GetCellCenterWorld(new Vector3Int(tile.x, tile.y, 0));
+            var feature = (IdentifiedFeatureBehaviour)created.AddComponent(type);
+            var properties = new SerializedObject(feature);
+            properties.FindProperty("id").stringValue = edit.id;
+            properties.ApplyModifiedPropertiesWithoutUndo();
+
+            plan.createdObjects.Add(created);
+            createdComponents.Add(feature);
+            allFeatures.Add(feature);
+            if (!bounds.Contains(tile)) {
+                result.warnings.Add($"{Text(tile)} is outside area '{plan.file.areaId}', whose bounds are {bounds.x} {bounds.y} {bounds.width} {bounds.height}.");
+            }
+        }
+
+        // Attach takes add-ons: components that require a feature component, such as an NPC's AI or
+        // talk. So a typo can't attach something unrelated, and Unity never adds a missing feature.
+        static void EvaluateAttach(FeatureEditPlan plan, FeatureEditResult result, IdentifiedFeatureBehaviour target, HashSet<Object> createdComponents) {
+            var edit = result.edit;
+            var type = FindScriptType(edit.component, typeof(MonoBehaviour), "component", out string typeError);
+            if (type == null) {
+                Conflict(result, typeError);
+                return;
+            }
+            if (typeof(IdentifiedFeatureBehaviour).IsAssignableFrom(type)) {
+                Conflict(result, $"{type.Name} is a feature, not an add-on. Add it with 'add' and its own ID.");
+                return;
+            }
+            var required = RequiredTypes(type);
+            if (!required.Exists(r => typeof(IdentifiedFeatureBehaviour).IsAssignableFrom(r))) {
+                Conflict(result, $"{type.Name} isn't an add-on. 'attach' takes components that need a feature on the same object, such as {nameof(NpcTalkBehaviour)} or {nameof(WanderAIBehaviour)}.");
+                return;
+            }
+
+            var gameObject = target.gameObject;
+            if (FindExactly(gameObject, type).Count > 0) {
+                Already(result, $"'{edit.id}' already has {type.Name}.");
+                return;
+            }
+            foreach (var requiredType in required) {
+                if (gameObject.GetComponent(requiredType) == null) {
+                    Conflict(result, $"{type.Name} needs a {requiredType.Name}, and '{edit.id}' doesn't have one.");
+                    return;
+                }
+            }
+            if (PrefabUtility.IsPartOfPrefabInstance(gameObject)) {
+                Conflict(result, $"'{gameObject.name}' is part of a prefab instance. Attach {type.Name} by hand.");
+                return;
+            }
+
+            var component = gameObject.AddComponent(type);
+            plan.attachedComponents.Add(component);
+            createdComponents.Add(component);
+        }
+
+        static void EvaluateDetach(FeatureEditPlan plan, FeatureEditResult result, IdentifiedFeatureBehaviour target) {
+            var edit = result.edit;
+            var type = FindScriptType(edit.component, typeof(MonoBehaviour), "component", out string typeError);
+            if (type == null) {
+                Conflict(result, typeError);
+                return;
+            }
+            if (typeof(IdentifiedFeatureBehaviour).IsAssignableFrom(type)) {
+                Conflict(result, $"{type.Name} is the feature itself. Delete the whole feature with 'remove'.");
+                return;
+            }
+
+            var gameObject = target.gameObject;
+            var found = FindExactly(gameObject, type);
+            if (found.Count == 0) {
+                Already(result, $"'{edit.id}' has no {type.Name}, so it's already detached.");
+                return;
+            }
+            if (found.Count > 1) {
+                Conflict(result, $"'{edit.id}' has {found.Count} {type.Name} components, so it's unclear which to detach.");
+                return;
+            }
+            var component = found[0];
+
+            // Unity refuses to destroy a component another one requires, unless something else meets the need.
+            foreach (var other in gameObject.GetComponents<Component>()) {
+                if (other == null || other == component || plan.detachedComponents.Contains(other)) {
+                    continue;
+                }
+                foreach (var requiredType in RequiredTypes(other.GetType())) {
+                    if (requiredType.IsAssignableFrom(type) && !HasOther(gameObject, requiredType, component, plan.detachedComponents)) {
+                        Conflict(result, $"{other.GetType().Name} needs {type.Name}. Detach {other.GetType().Name} first.");
+                        return;
+                    }
+                }
+            }
+            if (PrefabUtility.IsPartOfPrefabInstance(component)) {
+                Conflict(result, $"{type.Name} on '{gameObject.name}' is part of a prefab instance. Detach it by hand.");
+                return;
+            }
+            plan.detachedComponents.Add(component);
+        }
+
+        /// <summary>A class from the project's scripts with this name or full name, or null with an error.</summary>
+        static System.Type FindScriptType(string name, System.Type baseType, string kind, out string error) {
+            error = null;
+            var found = new List<System.Type>();
+            System.Type abstractMatch = null;
+            // The cache leaves out the base class, which may be named too, such as an abstract feature.
+            var candidates = new List<System.Type>(TypeCache.GetTypesDerivedFrom(baseType)) { baseType };
+            foreach (var type in candidates) {
+                if (type.Name != name && type.FullName != name) {
+                    continue;
+                }
+                if (!IsProjectScript(type)) {
+                    continue;
+                }
+                if (type.IsAbstract || type.IsGenericTypeDefinition) {
+                    abstractMatch = type;
+                    continue;
+                }
+                found.Add(type);
+            }
+            if (found.Count == 1) {
+                return found[0];
+            }
+            if (found.Count > 1) {
+                error = $"more than one {kind} class is called '{name}'. Use its full name, like {found[0].FullName}.";
+            }
+            else if (abstractMatch != null) {
+                error = $"{abstractMatch.Name} is abstract. Name one of the classes based on it.";
+            }
+            else {
+                error = $"there's no {kind} class called '{name}' in {ScriptsFolder}.";
+            }
+            return null;
+        }
+
+        static bool IsProjectScript(System.Type type) {
+            foreach (var guid in AssetDatabase.FindAssets($"t:MonoScript {type.Name}")) {
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                var script = AssetDatabase.LoadAssetAtPath<MonoScript>(path);
+                if (script != null && script.GetClass() == type) {
+                    return path.StartsWith(ScriptsFolder);
+                }
+            }
+            return false;
+        }
+
+        // [RequireComponent] on the class and its bases.
+        static List<System.Type> RequiredTypes(System.Type type) {
+            var required = new List<System.Type>();
+            for (var current = type; current != null && current != typeof(MonoBehaviour); current = current.BaseType) {
+                foreach (RequireComponent attribute in current.GetCustomAttributes(typeof(RequireComponent), false)) {
+                    foreach (var requiredType in new[] { attribute.m_Type0, attribute.m_Type1, attribute.m_Type2 }) {
+                        if (requiredType != null && !required.Contains(requiredType)) {
+                            required.Add(requiredType);
+                        }
+                    }
+                }
+            }
+            return required;
+        }
+
+        static List<Component> FindExactly(GameObject gameObject, System.Type type) {
+            var found = new List<Component>();
+            foreach (var component in gameObject.GetComponents(type)) {
+                if (component != null && component.GetType() == type) {
+                    found.Add(component);
+                }
+            }
+            return found;
+        }
+
+        static bool HasOther(GameObject gameObject, System.Type type, Component except, List<Component> detached) {
+            foreach (var component in gameObject.GetComponents(type)) {
+                if (component != except && !detached.Contains(component)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        static void EvaluateSet(FeatureEditResult result, IdentifiedFeatureBehaviour target, Dictionary<Object, SerializedObject> component2serialized, HashSet<KeyValuePair<Object, string>> editedProperties, HashSet<Object> createdComponents) {
             var edit = result.edit;
             int dot = edit.path.IndexOf('.');
             var typeName = edit.path.Substring(0, dot);
@@ -249,18 +532,18 @@ namespace GridWorld {
                 Conflict(result, "rename features with Grid World → Fix Feature IDs, which checks the new ID.");
                 return;
             }
-            EvaluateProperty(result, component, fieldPath, component2serialized, editedProperties);
+            EvaluateProperty(result, component, fieldPath, component2serialized, editedProperties, createdComponents);
         }
 
-        static void EvaluateField(FeatureEditResult result, IdentifiedFeatureBehaviour target, string fieldPath, Dictionary<Object, SerializedObject> component2serialized, HashSet<KeyValuePair<Object, string>> editedProperties) {
+        static void EvaluateField(FeatureEditResult result, IdentifiedFeatureBehaviour target, string fieldPath, Dictionary<Object, SerializedObject> component2serialized, HashSet<KeyValuePair<Object, string>> editedProperties, HashSet<Object> createdComponents) {
             if (result.edit.kind == FeatureEditKind.Face && result.edit.to[0].Equals("none", System.StringComparison.OrdinalIgnoreCase)) {
                 Conflict(result, "a feature must face up, right, down, or left.");
                 return;
             }
-            EvaluateProperty(result, target, fieldPath, component2serialized, editedProperties);
+            EvaluateProperty(result, target, fieldPath, component2serialized, editedProperties, createdComponents);
         }
 
-        static void EvaluateProperty(FeatureEditResult result, MonoBehaviour component, string fieldPath, Dictionary<Object, SerializedObject> component2serialized, HashSet<KeyValuePair<Object, string>> editedProperties) {
+        static void EvaluateProperty(FeatureEditResult result, MonoBehaviour component, string fieldPath, Dictionary<Object, SerializedObject> component2serialized, HashSet<KeyValuePair<Object, string>> editedProperties, HashSet<Object> createdComponents) {
             var edit = result.edit;
             if (!component2serialized.TryGetValue(component, out var serialized)) {
                 serialized = new SerializedObject(component);
@@ -287,9 +570,10 @@ namespace GridWorld {
             }
 
             var current = FeatureEditValues.Describe(property);
-            var from = FeatureEditValues.Normalize(property, edit.from, out string fromError);
+            string fromError = null;
+            var from = edit.from == null ? null : FeatureEditValues.Normalize(property, edit.from, out fromError);
             var to = FeatureEditValues.Normalize(property, edit.to, out string toError);
-            if (current == null || from == null || to == null) {
+            if (current == null || (edit.from != null && from == null) || to == null) {
                 Conflict(result, $"{component.GetType().Name}.{fieldPath}: {fromError ?? toError ?? $"fields of type {property.propertyType} can't be edited from text."}");
                 return;
             }
@@ -297,7 +581,15 @@ namespace GridWorld {
                 Already(result, $"{component.GetType().Name}.{fieldPath} is already {Quote(to)}.");
                 return;
             }
-            if (current != from) {
+            if (edit.from == null) {
+                // Without 'from', only a component made by this run is safe to change. When the file
+                // runs again, its add or attach is already applied, so the value must already match.
+                if (!createdComponents.Contains(component)) {
+                    Conflict(result, $"{component.GetType().Name}.{fieldPath} is {Quote(current)}, not {Quote(to)}. A set without 'from' changes only a component this file adds, and '{edit.id}' already had it, so give its current value with 'from'.");
+                    return;
+                }
+            }
+            else if (current != from) {
                 Conflict(result, $"{component.GetType().Name}.{fieldPath} is {Quote(current)}, not {Quote(from)}.");
                 return;
             }

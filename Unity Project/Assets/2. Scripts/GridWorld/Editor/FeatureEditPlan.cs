@@ -23,6 +23,12 @@ namespace GridWorld {
         internal List<SerializedObject> serializedObjects = new List<SerializedObject>();
         internal List<KeyValuePair<Transform, Vector3>> moves = new List<KeyValuePair<Transform, Vector3>>();
         internal List<GameObject> removals = new List<GameObject>();
+        // Added features and attached components exist from Evaluate, so later edits can set their
+        // fields. New objects stay hidden and unsaved until Commit, and Cancel destroys both.
+        internal List<GameObject> createdObjects = new List<GameObject>();
+        internal List<Component> attachedComponents = new List<Component>();
+        internal List<Component> detachedComponents = new List<Component>();
+        internal Transform featureParent;
         internal bool committed;
 
         public bool hasConflicts => errors.Count > 0 || Count(FeatureEditStatus.Conflict) > 0;

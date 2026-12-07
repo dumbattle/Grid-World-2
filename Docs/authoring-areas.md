@@ -325,6 +325,10 @@ remove  mob_old  at 4 3
 | `face <ID> from <dir> to <dir>` | The feature's `facing`. `none` isn't allowed |
 | `set <ID> <Component>.<field> from <value> to <value>` | Any serialized field on a component in `2. Scripts`, by the path `features` prints |
 | `remove <ID> at <x> <y>` | Deletes the object |
+| `add <ID> <Component> at <x> <y>` | Creates a feature object, named after the ID, at the centre of the tile under the area's root object |
+| `attach <ID> <Component>` | Adds an add-on component to the feature's object |
+| `detach <ID> <Component>` | Removes an add-on component |
+| `set <ID> <Component>.<field> to <value>` | The same as `set`, for a component the file added earlier |
 
 Tiles are scene tiles, as `features` prints them. `#` starts a comment line, and "double quotes" hold a value with spaces, such as an asset path, or the word `to` as a value.
 
@@ -341,19 +345,35 @@ set  TEST_a_dance_wall  InteractTileBehaviour.cutscene.dialogue  from none  to "
 - Setting the field itself changes its class, or clears it with `none`. The new instance starts with its class's defaults, so set its fields after the class change. Setting a field and then changing the class in the same file is a conflict.
 - A class is named as `features` prints it, or as `Namespace.Class` when two usable classes share a short name. It must fit the field's type, be `[Serializable]` and not abstract, and have a parameterless constructor, the same classes the Inspector's cutscene picker offers (`SerializeReferenceTypes`).
 
-**Every edit names the value it expects,** so each is one of:
+**Adding features:**
+
+```
+add     TEST_a_guard  NpcBehaviour  at 3 7
+set     TEST_a_guard  NpcBehaviour.definition  to "Assets/8. Data/Test/TEST_Guard.asset"
+attach  TEST_a_guard  WanderAIBehaviour
+set     TEST_a_guard  WanderAIBehaviour.minWaitTicks  to 10
+detach  TEST_a_spinner  SpinAIBehaviour
+```
+
+- `add` takes any non-abstract `IdentifiedFeatureBehaviour` from `2. Scripts`, by short or full class name, and sets its ID. Adding the component runs its `Reset`, so it starts with the Inspector's defaults, such as a 5×5 wander region. The ID must not be used anywhere in the world.
+- `attach` takes only add-ons: components whose `[RequireComponent]` names a feature type, such as the NPC add-ons and the spawn-zone AIs. Everything they require must already be on the object, so Unity never adds components on its own. Features themselves can't be attached.
+- `detach` refuses the feature component itself (use `remove`), and a component that another one requires.
+- A `set` without `from` is allowed only after an `add` or `attach` of that component in the same file. The parser checks that an `add` comes before any other edit of its ID, and that a detached component isn't also set or attached.
+- Until the dialog's Apply, an added object is hidden and not saved, and attached components are already on their objects, so later edits can set their fields. Cancelling, or any conflict, destroys both.
+
+**Every edit names the value it expects,** or what it creates, so each is one of:
 
 | Status | Meaning |
 |---|---|
-| Change | The feature has the `from` value |
-| Already applied | It has the `to` value. A `remove` whose ID is gone counts as applied |
-| Conflict | Anything else: the ID is missing or on two features, the value matches neither, a field doesn't exist or doesn't take that value, or a removal would also delete child objects, a prefab instance's part, or another feature |
+| Change | The feature has the `from` value. For a `set` without `from`, the component was added by this run |
+| Already applied | It has the `to` value. A `remove` whose ID is gone counts as applied. So does an `add` whose ID is already that class on that tile, an `attach` whose component is there, and a `detach` whose component isn't |
+| Conflict | Anything else: the ID is missing or on two features, the value matches neither, a field doesn't exist or doesn't take that value, or a removal would also delete child objects, a prefab instance's part, or another feature. An `add` whose ID exists otherwise, an `attach` or `detach` the rules above refuse, and a `set` without `from` on a component the feature already had |
 
 If any edit conflicts, the dialog lists the conflicts and nothing is applied. Otherwise it lists the changes, the ones already applied, and warnings, then asks to apply. Applying the same file twice is safe, since the second time everything is already applied.
 
-- **The file is checked first.** The parser reports unknown edits and headers, bad IDs and numbers, `from` equal to `to`, a field edited twice, and a feature that's removed and also edited.
-- **Edits run in file order** against staged values, so a list can grow and then have its new element set. A new element starts as a copy of the last one, so that's its `from` value.
-- **Moves warn** when the feature's region is in area tiles and stays behind, when it patrols and its whole route moves with it, and when the new tile is outside the area's bounds.
+- **The file is checked first.** The parser reports unknown edits and headers, bad IDs and numbers, `from` equal to `to`, a field edited twice, a feature that's removed and also edited, and the ordering rules for added features.
+- **Edits run in file order** against staged values, so a list can grow and then have its new element set, and one file can add a feature, attach its add-ons, and set their fields. A new list element starts as a copy of the last one, so that's its `from` value.
+- **Moves and adds warn** when the new tile is outside the area's bounds. Moves also warn when the feature's region is in area tiles and stays behind, and when it patrols and its whole route moves with it.
 - **Applying** opens the area's scene if needed, makes every change as one Undo step, and leaves the scene unsaved. Cancelling closes a scene it opened.
 
 Code: `Editor/FeatureEditParser`, `FeatureEdit`, `FeatureEditKind`, `FeatureEditFile`, `FeatureEditValues`, `FeatureEditApplier`, `FeatureEditPlan`, `FeatureEditResult`, `FeatureEditStatus`, `FeatureEditMenu`, and `SerializeReferenceTypes`. `FeatureEditApplier.Evaluate` takes the features, grid, and bounds directly, which is what the tests call.

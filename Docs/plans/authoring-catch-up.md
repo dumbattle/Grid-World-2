@@ -6,7 +6,7 @@ Everything goes in `GridWorld.Editor` and `Tools/mapread.py`. No LPE or runtime 
 
 These tools are Claude's authoring path only. The developer doesn't write or change specs, edit files, or dialogue files by hand: Claude writes them, and the developer runs the menu command and reviews the result in the Editor. So formats are designed for Claude to read and write, not for comfortable hand-editing.
 
-Status: slices 1 and 2 are done. Slices 3 and 4 are planned.
+Status: slices 1 to 3 are done. Slice 4 is planned.
 
 ## Slice 1: interiors in specs (done)
 
@@ -28,22 +28,15 @@ The [authoring docs](../authoring-areas.md#editing-features-from-text) describe 
 - Tests: `FeatureEditCutsceneTests`. Checked in the Editor by changing the sign and dance wall in `TEST_a`.
 - Known limit: if two usable classes share a short name, C# names them `Namespace.Class` but `features` prints the short name.
 
-## Slice 3: adding features from text
+## Slice 3: adding features from text (done)
 
-New edits:
+The [authoring docs](../authoring-areas.md#editing-features-from-text) describe it as built.
 
-```
-add     TEST_a_guard  NpcBehaviour        at 12 5
-attach  TEST_a_guard  WanderAIBehaviour
-detach  TEST_a_guard  WanderAIBehaviour
-set     TEST_a_guard  NpcBehaviour.definition  to "Assets/8. Data/Test/TEST_Villager.asset"
-```
-
-- `add` creates an object at the centre of the tile, with any non-abstract `IdentifiedFeatureBehaviour`, and sets its ID. Unity's `Reset` runs, so defaults such as a 5×5 wander region apply. It's already applied if the ID exists with that component on that tile, and a conflict if the ID exists otherwise.
-- `attach` and `detach` add or remove any component from `2. Scripts`, such as an AI profile or the Talk add-on.
-- A `set` may leave out `from` only for a feature or component added in the same file. Applying the file again stays safe: the set is already applied if the value matches, and a conflict otherwise.
-- Edits run in file order, so one file can add, attach, and set.
-- Tests: add, attach, detach, already applied, ID clashes, and a `set` without `from` on a feature the file didn't add.
+- `add <ID> <Component> at x y` creates a feature object named after the ID, under the area's root object, and `Reset` gives it the Inspector's defaults. Its ID must be unused across the world.
+- `attach` and `detach` take only add-ons, components whose `[RequireComponent]` names a feature type. `detach` refuses the feature itself and anything another component requires.
+- A `set` may leave out `from` only after an `add` or `attach` of its component in the same file. Applying the file again stays safe.
+- Added objects stay hidden and unsaved until Apply, and Cancel or a conflict destroys them.
+- Tests: `FeatureEditAddTests` and new `FeatureEditParserTests` cases. Checked in the Editor with a local `Maps/edits/TEST_a_add.txt`, which adds a guard to `TEST_a` and detaches the spinner's AI.
 
 ## Slice 4: dialogue from text
 
@@ -74,11 +67,10 @@ cancel: No
 
 ## Recommendations, not yet confirmed
 
-1. **Where `add` puts objects:** named after the ID, under the area's root object, where features sit today.
-2. **Speakers in dialogue files:** the asset's file name, searched across all `SpeakerSO` assets. An ambiguous name is an error, and a full path also works.
-3. **Dialogue files:** several dialogues per file, so one file can hold an area's text.
-4. **Order:** slices 1 to 4. Slice 2 comes before props, so props get readable cutscenes from the start.
-5. **A Claude-facing workflow skill**, after slice 4, needing its own approval: draft a spec, apply it, place features, write dialogue, preview, and run the load check.
+1. **Speakers in dialogue files:** the asset's file name, searched across all `SpeakerSO` assets. An ambiguous name is an error, and a full path also works.
+2. **Dialogue files:** several dialogues per file, so one file can hold an area's text.
+3. **Order:** slices 1 to 4. Slice 2 comes before props, so props get readable cutscenes from the start.
+4. **A Claude-facing workflow skill**, after slice 4, needing its own approval: draft a spec, apply it, place features, write dialogue, preview, and run the load check.
 
 ## Editor steps
 

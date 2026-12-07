@@ -113,5 +113,54 @@ namespace GridWorld.Tests {
             CollectionAssert.AreEqual(new[] { "to" }, file.edits[0].from);
             CollectionAssert.AreEqual(new[] { "go to town" }, file.edits[0].to);
         }
+
+        [Test]
+        public void Parse_AddAttachDetach_ReadComponentAndTile() {
+            var errors = new List<string>();
+            var file = Parse(Headers +
+                "add guard_2 NpcBehaviour at 3 4\n" +
+                "attach guard_2 WanderAIBehaviour\n" +
+                "detach guard_1 SpinAIBehaviour\n", errors);
+
+            CollectionAssert.IsEmpty(errors);
+            Assert.AreEqual(FeatureEditKind.Add, file.edits[0].kind);
+            Assert.AreEqual("NpcBehaviour", file.edits[0].component);
+            CollectionAssert.AreEqual(new[] { "3", "4" }, file.edits[0].to);
+            Assert.AreEqual(FeatureEditKind.Attach, file.edits[1].kind);
+            Assert.AreEqual("WanderAIBehaviour", file.edits[1].component);
+            Assert.AreEqual(FeatureEditKind.Detach, file.edits[2].kind);
+            Assert.AreEqual("SpinAIBehaviour", file.edits[2].component);
+        }
+
+        [Test]
+        public void Parse_SetWithoutFromOnAddedComponent_HasNoFrom() {
+            var errors = new List<string>();
+            var file = Parse(Headers +
+                "add guard_2 NpcBehaviour at 3 4\n" +
+                "set guard_2 NpcBehaviour.definition to \"Assets/8. Data/Guard.asset\"\n" +
+                "attach guard_2 WanderAIBehaviour\n" +
+                "set guard_2 WanderAIBehaviour.minWaitTicks to 10\n", errors);
+
+            CollectionAssert.IsEmpty(errors);
+            Assert.IsNull(file.edits[1].from);
+            CollectionAssert.AreEqual(new[] { "Assets/8. Data/Guard.asset" }, file.edits[1].to);
+            CollectionAssert.AreEqual(new[] { "10" }, file.edits[3].to);
+        }
+
+        [TestCase("set guard_1 NpcBehaviour.facing to up\n", "without 'from'")]
+        [TestCase("add guard_2 NpcBehaviour at 3 4\nset guard_2 WanderAIBehaviour.minWaitTicks to 10\n", "without 'from'")]
+        [TestCase("face guard_2 from down to up\nadd guard_2 NpcBehaviour at 3 4\n", "must come first")]
+        [TestCase("detach guard_1 WanderAIBehaviour\nset guard_1 WanderAIBehaviour.minWaitTicks from 30 to 10\n", "is detached on line 3")]
+        [TestCase("set guard_1 WanderAIBehaviour.minWaitTicks from 30 to 10\ndetach guard_1 WanderAIBehaviour\n", "can't also be detached")]
+        [TestCase("attach guard_1 WanderAIBehaviour\ndetach guard_1 WanderAIBehaviour\n", "already attaches or detaches")]
+        [TestCase("add guard_2 NpcBehaviour at 3\n", "expected 'add")]
+        [TestCase("attach guard_2\n", "expected 'attach")]
+        public void Parse_BadComponentEdit_ReportsIt(string lines, string message) {
+            var errors = new List<string>();
+            Parse(Headers + lines, errors);
+
+            Assert.AreEqual(1, errors.Count, string.Join("\n", errors));
+            StringAssert.Contains(message, errors[0]);
+        }
     }
 }

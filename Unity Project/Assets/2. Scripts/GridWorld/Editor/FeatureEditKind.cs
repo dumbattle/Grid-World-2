@@ -8,5 +8,11 @@ namespace GridWorld {
         Set,
         // Deletes the feature's object.
         Remove,
+        // Creates a new feature object on a tile.
+        Add,
+        // Adds an add-on component, such as an AI profile, to a feature's object.
+        Attach,
+        // Removes an add-on component from a feature's object.
+        Detach,
     }
 }
