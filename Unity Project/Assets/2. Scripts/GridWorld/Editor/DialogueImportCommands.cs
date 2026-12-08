@@ -6,22 +6,17 @@ using UnityEngine;
 
 namespace GridWorld {
     /// <summary>
-    /// Grid World → Import Dialogue…: reads a dialogue file, lists what it would create and change,
-    /// and writes the <see cref="DialogueSO"/> assets only if confirmed.
+    /// Reads a dialogue file, lists what it would create and change, and writes the
+    /// <see cref="DialogueSO"/> assets only if confirmed. The <see cref="AuthoringWindow"/>'s Import
+    /// buttons run this.
     /// </summary>
-    public static class DialogueImportMenu {
+    public static class DialogueImportCommands {
         const int MaxDialogLines = 12;
         const string Title = "Import Dialogue";
 
-        [MenuItem("Grid World/Import Dialogue…")]
-        static void ImportFromMenu() {
+        public static void Import(string path) {
             if (EditorApplication.isPlayingOrWillChangePlaymode) {
                 EditorUtility.DisplayDialog(Title, "Leave Play mode first.", "OK");
-                return;
-            }
-            var folder = Directory.Exists(MapPaths.dialogue) ? MapPaths.dialogue : MapPaths.root;
-            var path = EditorUtility.OpenFilePanel(Title, folder, "txt");
-            if (string.IsNullOrEmpty(path)) {
                 return;
             }
             var name = Path.GetFileName(path);
@@ -56,6 +51,32 @@ namespace GridWorld {
 
             DialogueImporter.Commit(plan);
             Debug.Log($"Imported {name}: created {created} and updated {updated} dialogues.");
+        }
+
+        /// <summary>What <see cref="Import"/> would create and change, without writing anything.</summary>
+        public static AuthoringCheck Check(string path) {
+            var errors = new List<string>();
+            var file = DialogueFileParser.Parse(File.ReadAllText(path), Path.GetFileName(path), errors);
+            if (errors.Count > 0) {
+                return AuthoringCheck.Failed(errors);
+            }
+            var plan = DialogueImporter.Prepare(file);
+            if (plan.errors.Count > 0) {
+                return AuthoringCheck.Failed(plan.errors);
+            }
+
+            var changes = Describe(plan, out int created, out int updated, out _);
+            if (created + updated == 0) {
+                return AuthoringCheck.Of(AuthoringCheckState.UpToDate, "up to date");
+            }
+            var parts = new List<string>();
+            if (created > 0) {
+                parts.Add($"{created} new");
+            }
+            if (updated > 0) {
+                parts.Add($"{updated} changed");
+            }
+            return AuthoringCheck.Of(AuthoringCheckState.Changes, string.Join(", ", parts), changes);
         }
 
         static List<string> Describe(DialogueImportPlan plan, out int created, out int updated, out int unchanged) {

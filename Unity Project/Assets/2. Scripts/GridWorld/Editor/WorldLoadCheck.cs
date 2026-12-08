@@ -126,7 +126,7 @@ namespace GridWorld {
         }
 
         [MenuItem("Grid World/Check World Loading")]
-        static void CheckAllWorlds() {
+        internal static void CheckAllWorlds() {
             int worlds = 0;
             int problems = 0;
 

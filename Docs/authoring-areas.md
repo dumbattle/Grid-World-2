@@ -55,9 +55,27 @@ To restore an area, put both files and their `.meta` files back from the Recycle
 
 Code: `Editor/AreaDeleter`.
 
+## The Authoring window
+
+**Grid World → Authoring** lists the text files in `Maps/`: specs, edit files, and dialogue files. Each world data asset is a foldout, with its areas inside. A spec or edit file sits under the area its `id:` or `area:` header names, in the world its `world:` header names. A spec for an area that doesn't exist yet shows under a "not built" entry with a **Build** button. Dialogue files have their own section. A file whose header is missing or names an unknown world or area goes under "Files that can't go under an area", with its error.
+
+- **Each area** shows its tags (not built, interior, open) and the buttons **Select** (when its scene is open), **Open**, and **Preview** (when `Maps/previews/` has its PNG).
+- **Each file** has **Build**, **Apply**, or **Import**, which runs the same checks and confirm dialog described below, plus **Edit** (opens it in your text editor) and **Show** (in the file browser). A file whose text has errors shows the first one in a red box under its row.
+- **The toolbar** has **Refresh**, **Check Changes**, **Bake All**, **Check World Loading**, **Export All Previews**, and **Show Maps Folder**. The window also refreshes when it gets focus.
+- **The filter bar** has a search box, which matches area IDs and file names, and two toggles: **Only areas with files**, on by default, and **Only pending**.
+
+**Check Changes** works out what every file would do, without changing anything: it runs each command up to its confirm dialog, then cancels. Each closed area scene is opened once for all of its files and closed again. Each row then shows a status: up to date in green, changes in yellow, conflicts and errors in red, and skipped in grey. Hover it for the details. A failed check shows its first error under the row and logs every error to the Console. After **Build**, **Apply**, or **Import**, a file that was checked is checked again.
+
+- A check is kept with the file's write time, so editing the file shows "file changed since check". Changes made by hand in a scene aren't noticed, which is why the toolbar shows when the last check ran.
+- **Only pending** hides files a check found up to date. Unchecked files, out-of-date checks, files with errors, and specs for areas not built yet always show.
+- While an untitled scene is open, the window shows a notice. Spec and edit files whose scene is closed are skipped, because Unity can't open a scene beside an untitled one. Dialogue files and areas whose scene is already open are checked as usual.
+- Checking an edit file that attaches components, on a scene that's already open, marks the scene changed, the same as cancelling **Apply**.
+
+Code: `Editor/AuthoringWindow`, `AuthoringWindow.Checks`, `AuthoringIndex`, `AuthoringWorld`, `AuthoringArea`, `AuthoringFile`, `AuthoringFileKind`, `AuthoringFilter`, `AuthoringCheck`, `AuthoringCheckState`, and the `Check` methods on `MapSpecCommands`, `FeatureEditCommands`, and `DialogueImportCommands`.
+
 ## Drafting areas from specs
 
-> **Who uses the text tools:** map specs, legends, feature edit files, and `mapread.py` are Claude's authoring path, not the developer's. The developer authors in the Editor and doesn't write or change specs or edit files by hand. Claude writes them, and the developer runs the menu command, reviews the result in the Editor, and saves. Keep their formats easy for Claude to read and write, and don't spend effort making them comfortable to hand-edit.
+> **Who uses the text tools:** map specs, legends, feature edit files, and `mapread.py` are Claude's authoring path, not the developer's. The developer authors in the Editor and doesn't write or change specs or edit files by hand. Claude writes them, and the developer runs it from the [Authoring window](#the-authoring-window), reviews the result in the Editor, and saves. Keep their formats easy for Claude to read and write, and don't spend effort making them comfortable to hand-edit.
 
 A text spec describes an area as ASCII grids. One Editor command builds a new area from a spec as a painted, baked scene to polish by hand, and another applies an edited spec to an existing area, painting only the cells that changed. The scene stays the source of truth: export a fresh spec from it before editing, since hand edits since the last export would otherwise be overwritten.
 
@@ -117,7 +135,7 @@ T.......
 
 ### Building and previewing
 
-**Grid World → Build Area from Spec…** picks a spec, checks it, and lists every problem with its file and line. If it's valid, it creates the area as the New Area window does, opening it additively unless an untitled scene is open. It then gives each spec layer a tilemap on the legend's sorting layer, including the ones New Area made, paints every layer and the Logic layer, and saves, which bakes. Painting works the same way as applying, compared against the empty area. Tilemaps on `Entity On Ground` sort tile by tile. To rebuild an area from its spec, delete it first.
+**Build**, on a spec's row in the [Authoring window](#the-authoring-window), checks the spec and lists every problem with its file and line. If it's valid, it creates the area as the New Area window does, opening it additively unless an untitled scene is open. It then gives each spec layer a tilemap on the legend's sorting layer, including the ones New Area made, paints every layer and the Logic layer, and saves, which bakes. Painting works the same way as applying, compared against the empty area. Tilemaps on `Entity On Ground` sort tile by tile. To rebuild an area from its spec, delete it first.
 
 **Export Preview** in the `AreaBehaviour` three-dot menu, or **Grid World → Export All Area Previews**, writes two PNGs to `Maps/previews/`:
 
@@ -130,7 +148,7 @@ Export All opens each area scene additively and closes it again. It can't run wh
 
 1. Export the area's current spec with `py Tools/mapread.py spec <id>`. It writes `Maps/areas/<id>.txt`, and a legend if the area needs one.
 2. Edit the grids. Use `?` for cells to leave alone, and `region` to edit only part of a large area.
-3. Choose **Grid World → Apply Spec to Area…** and pick the spec.
+3. Press **Apply** on the spec's row in the [Authoring window](#the-authoring-window).
 
 Applying refuses a spec whose area doesn't exist, whose bounds differ from the area's local bounds, whose `interior:` header doesn't match the area, or whose area scene can't be read: no logic layer, a tilemap away from the origin, or two tilemaps with the same name. It opens the scene additively if it isn't open, which it can't do while an untitled scene is open.
 
@@ -182,7 +200,7 @@ Building and applying share one pipeline, so new spec content is added once and 
 
 `MapSpecApplier.Prepare` runs steps 2 to 4 for an existing area, and returns a `MapSpecApplyPlan` to pass to `Commit` or `Cancel`. The menu only picks the file and shows the dialogs. If the format changes, update `Tools/mapread.py` to match. `MapSpecFilesTests` reads every committed spec and legend, so a mismatch shows up as a failed test.
 
-Code: `Editor/MapSpecParser`, `MapSpecChecks`, `MapSpecMode`, `MapSpecLayout`, `MapLogicCover`, `MapSpecBuilder`, `MapSpecDiff`, `MapSpecApplier`, `MapSpecApplyPlan`, `MapAreaSnapshot`, `MapSpecMenu`, `AreaPreviewExporter`, and `Tools/mapread.py`.
+Code: `Editor/MapSpecParser`, `MapSpecChecks`, `MapSpecMode`, `MapSpecLayout`, `MapLogicCover`, `MapSpecBuilder`, `MapSpecDiff`, `MapSpecApplier`, `MapSpecApplyPlan`, `MapAreaSnapshot`, `MapSpecCommands`, `AreaPreviewExporter`, and `Tools/mapread.py`.
 
 ## Making a world
 
@@ -308,7 +326,7 @@ Code: `Features/FeatureIds`, `IdentifiedFeatureBehaviour`, `IdentifiedFeatureDat
 
 ### Editing features from text
 
-An edit file changes one area's features by ID. Like specs, edit files are written by Claude, not by hand: see [Who uses the text tools](#drafting-areas-from-specs). Files go in `Maps/edits/`, and **Grid World → Apply Feature Edits…** applies one:
+An edit file changes one area's features by ID. Like specs, edit files are written by Claude, not by hand: see [Who uses the text tools](#drafting-areas-from-specs). Files go in `Maps/edits/`, and **Apply** on a file's row in the [Authoring window](#the-authoring-window) applies it:
 
 ```
 area: test_a
@@ -377,11 +395,11 @@ If any edit conflicts, the dialog lists the conflicts and nothing is applied. Ot
 - **Moves and adds warn** when the new tile is outside the area's bounds. Moves also warn when the feature's region is in area tiles and stays behind, and when it patrols and its whole route moves with it.
 - **Applying** opens the area's scene if needed, makes every change as one Undo step, and leaves the scene unsaved. Cancelling closes a scene it opened.
 
-Code: `Editor/FeatureEditParser`, `FeatureEdit`, `FeatureEditKind`, `FeatureEditFile`, `FeatureEditValues`, `FeatureEditApplier`, `FeatureEditPlan`, `FeatureEditResult`, `FeatureEditStatus`, `FeatureEditMenu`, and `SerializeReferenceTypes`. `FeatureEditApplier.Evaluate` takes the features, grid, and bounds directly, which is what the tests call.
+Code: `Editor/FeatureEditParser`, `FeatureEdit`, `FeatureEditKind`, `FeatureEditFile`, `FeatureEditValues`, `FeatureEditApplier`, `FeatureEditPlan`, `FeatureEditResult`, `FeatureEditStatus`, `FeatureEditCommands`, and `SerializeReferenceTypes`. `FeatureEditApplier.Evaluate` takes the features, grid, and bounds directly, which is what the tests call.
 
 ## Writing dialogue from text
 
-[Dialogue](dialogue.md) lives in `DialogueSO` assets, which aren't hand-edited as YAML. Dialogue files in `Maps/dialogue/` are the text form: Claude writes them, and **Grid World → Import Dialogue…** writes the assets. Like specs and edit files, the format is for Claude, not for comfortable hand-editing. The folder is gitignored, apart from the round-trip test file.
+[Dialogue](dialogue.md) lives in `DialogueSO` assets, which aren't hand-edited as YAML. Dialogue files in `Maps/dialogue/` are the text form: Claude writes them, and **Import** on a file's row in the [Authoring window](#the-authoring-window) writes the assets. Like specs and edit files, the format is for Claude, not for comfortable hand-editing. The folder is gitignored, apart from the round-trip test file.
 
 ```
 # Comments start with '#'.
@@ -412,7 +430,7 @@ Importing checks the whole file first, then resolves every speaker, icon, and pa
 
 `py Tools/mapread.py dialogue <asset or folder>` prints existing dialogue in this format, and `--write NAME` writes `Maps/dialogue/NAME.txt`. It writes a speaker by file name when no other speaker shares it, and escapes text lines that need it. `Maps/dialogue/TEST_dialogue.txt` is its export of the test dialogues, and `DialogueImporterTests` checks that it imports with no changes, so a format change made on one side only fails a test.
 
-Code: `Editor/DialogueFileParser`, `DialogueFile`, `DialogueEntry`, `DialogueEntryPage`, `DialogueImporter`, `DialogueImportPlan`, `DialogueImportItem`, `DialogueContent`, `DialoguePageContent`, `DialogueChanges`, `DialogueImportMenu`, and `Tools/mapread.py`.
+Code: `Editor/DialogueFileParser`, `DialogueFile`, `DialogueEntry`, `DialogueEntryPage`, `DialogueImporter`, `DialogueImportPlan`, `DialogueImportItem`, `DialogueContent`, `DialoguePageContent`, `DialogueChanges`, `DialogueImportCommands`, and `Tools/mapread.py`.
 
 ## Adding a world feature type
 

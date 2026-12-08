@@ -25,7 +25,7 @@ namespace GridWorld.Tests {
             var errors = new List<string>();
             foreach (var path in Files(MapPaths.areas, "*.txt")) {
                 // Building or applying depends on which areas exist, so only the file itself is checked.
-                MapSpecMenu.Read(path, errors, out _);
+                MapSpecCommands.Read(path, errors, out _);
             }
             CollectionAssert.IsEmpty(errors);
         }

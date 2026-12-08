@@ -665,7 +665,7 @@ def cmd_spec(args):
 
     # The spec.
     lines = comments or [f"# Exported from {area.scene}."]
-    lines.append("# Edit, then apply with Grid World > Apply Spec to Area. '?' keeps a cell as it is, and '.' clears it.")
+    lines.append("# Edit, then apply with the spec's Apply button in Grid World > Authoring. '?' keeps a cell as it is, and '.' clears it.")
     lines += [f"id: {area.id}", f"world: {world}", f"bounds: {area.x} {area.y} {area.w} {area.h}"]
     if area.interior:
         lines.append("interior: true")
@@ -1519,7 +1519,7 @@ def cmd_dialogue(args):
     if not paths:
         sys.exit(f"No dialogues at '{args.target}'.")
     labels = DialogueLabels()
-    out = [f"# Exported by 'py Tools/mapread.py dialogue {args.target}'. Import with Grid World > Import Dialogue."]
+    out = [f"# Exported by 'py Tools/mapread.py dialogue {args.target}'. Import with its Import button in Grid World > Authoring."]
     for path in paths:
         out.append("")
         out += dialogue_lines(path, read_asset_fields(read(path)), labels)

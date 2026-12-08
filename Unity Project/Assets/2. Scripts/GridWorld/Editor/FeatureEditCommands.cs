@@ -6,22 +6,16 @@ using UnityEngine;
 
 namespace GridWorld {
     /// <summary>
-    /// Grid World → Apply Feature Edits…: reads an edit file, shows what it would do, and applies it
-    /// only if no edit conflicts.
+    /// Reads a feature edit file, shows what it would do, and applies it only if no edit conflicts.
+    /// The <see cref="AuthoringWindow"/>'s Apply buttons for edit files run this.
     /// </summary>
-    public static class FeatureEditMenu {
+    public static class FeatureEditCommands {
         const int MaxDialogLines = 10;
         const string Title = "Apply Feature Edits";
 
-        [MenuItem("Grid World/Apply Feature Edits…")]
-        static void ApplyFromMenu() {
+        public static void Apply(string path) {
             if (EditorApplication.isPlayingOrWillChangePlaymode) {
                 EditorUtility.DisplayDialog(Title, "Leave Play mode first.", "OK");
-                return;
-            }
-            var folder = Directory.Exists(MapPaths.edits) ? MapPaths.edits : MapPaths.root;
-            var path = EditorUtility.OpenFilePanel(Title, folder, "txt");
-            if (string.IsNullOrEmpty(path)) {
                 return;
             }
             var name = Path.GetFileName(path);
@@ -79,6 +73,36 @@ namespace GridWorld {
             FeatureEditApplier.Commit(plan);
             Selection.activeGameObject = plan.area.gameObject;
             Debug.Log($"Applied {changes.Count} edits from {name} to '{file.areaId}'. Save the scene to bake them.");
+        }
+
+        /// <summary>
+        /// What <see cref="Apply"/> would do, without doing it. Opens the area's scene only for the
+        /// check. Attaching a component to an object in an open scene marks the scene changed, even
+        /// though the check removes it again, as cancelling Apply does.
+        /// </summary>
+        public static AuthoringCheck Check(string path) {
+            var errors = new List<string>();
+            var file = FeatureEditParser.Parse(File.ReadAllText(path), Path.GetFileName(path), errors);
+            if (errors.Count > 0) {
+                return AuthoringCheck.Failed(errors);
+            }
+            var plan = FeatureEditApplier.Prepare(file);
+            FeatureEditApplier.Cancel(plan);
+            if (plan.errors.Count > 0) {
+                return AuthoringCheck.Failed(plan.errors);
+            }
+
+            var conflicts = Describe(plan, FeatureEditStatus.Conflict);
+            if (conflicts.Count > 0) {
+                var summary = conflicts.Count == 1 ? "1 conflict" : $"{conflicts.Count} conflicts";
+                return AuthoringCheck.Of(AuthoringCheckState.Conflict, summary, conflicts);
+            }
+            var changes = Describe(plan, FeatureEditStatus.Change);
+            if (changes.Count > 0) {
+                var summary = changes.Count == 1 ? "1 edit to apply" : $"{changes.Count} edits to apply";
+                return AuthoringCheck.Of(AuthoringCheckState.Changes, summary, changes);
+            }
+            return AuthoringCheck.Of(AuthoringCheckState.UpToDate, "up to date", Describe(plan, FeatureEditStatus.AlreadyApplied));
         }
 
         static List<string> Describe(FeatureEditPlan plan, FeatureEditStatus status) {

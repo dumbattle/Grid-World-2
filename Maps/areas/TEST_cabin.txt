@@ -1,6 +1,6 @@
-# Test interior for checking 'interior: true'. Build it with Grid World > Build Area from Spec: the new
+# Test interior for checking 'interior: true'. Build it with its Build button in Grid World > Authoring: the new
 # area should have Interior ticked, and baking places it away from the outdoor areas. Then delete the
-# 'interior: true' line and run Apply Spec to Area: it should be refused, because the area is an interior.
+# 'interior: true' line and press Apply: it should be refused, because the area is an interior.
 id: TEST_cabin
 world: Assets/8. Data/Manual Test/Manual WorldData.asset
 bounds: 0 0 6 6

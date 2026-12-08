@@ -25,7 +25,7 @@ namespace GridWorld {
         }
 
         [MenuItem("Grid World/Bake All")]
-        static void BakeAllMenu() {
+        internal static void BakeAllAndReport() {
             if (AreaBaker.BakeAll()) {
                 Debug.Log("Grid World: baked all areas.");
             }

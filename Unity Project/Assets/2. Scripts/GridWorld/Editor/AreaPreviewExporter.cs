@@ -31,7 +31,7 @@ namespace GridWorld {
         }
 
         [MenuItem("Grid World/Export All Area Previews")]
-        static void ExportAllFromMenu() {
+        internal static void ExportAll() {
             if (NewAreaCreator.HasUntitledScene()) {
                 EditorUtility.DisplayDialog("Export All Area Previews", "Unity can't open area scenes next to an untitled one. Save it first.", "OK");
                 return;

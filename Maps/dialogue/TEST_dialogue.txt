@@ -1,4 +1,4 @@
-# Exported by 'py Tools/mapread.py dialogue Assets/8. Data/Test'. Import with Grid World > Import Dialogue.
+# Exported by 'py Tools/mapread.py dialogue Assets/8. Data/Test'. Import with its Import button in Grid World > Authoring.
 
 == Assets/8. Data/Test/TEST_Dialogue_No.asset
 position: bottom

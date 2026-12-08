@@ -7,18 +7,17 @@ using UnityEngine;
 
 namespace GridWorld {
     /// <summary>
-    /// Grid World → Build Area from Spec… and Apply Spec to Area…: read a spec and its legend, then
-    /// build a new area or change an existing one.
+    /// Builds a new area from a spec, or applies a spec to an existing area, after reading the spec
+    /// and its legend. Problems, and the changes to confirm, show in dialogs. The
+    /// <see cref="AuthoringWindow"/>'s Build and Apply buttons run these.
     /// </summary>
-    public static class MapSpecMenu {
+    public static class MapSpecCommands {
         const int MaxDialogLines = 8;
         const string BuildTitle = "Build Area from Spec";
         const string ApplyTitle = "Apply Spec to Area";
 
-        [MenuItem("Grid World/Build Area from Spec…")]
-        static void BuildFromMenu() {
-            var path = PickSpec(BuildTitle);
-            if (path == null) {
+        public static void Build(string path) {
+            if (IsPlaying(BuildTitle)) {
                 return;
             }
 
@@ -43,10 +42,8 @@ namespace GridWorld {
             ShowErrors(BuildTitle, "Can't build area from spec", errors);
         }
 
-        [MenuItem("Grid World/Apply Spec to Area…")]
-        static void ApplyFromMenu() {
-            var path = PickSpec(ApplyTitle);
-            if (path == null) {
+        public static void Apply(string path) {
+            if (IsPlaying(ApplyTitle)) {
                 return;
             }
 
@@ -90,6 +87,31 @@ namespace GridWorld {
             Debug.Log($"Applied {Path.GetFileName(path)} to '{spec.id}': {changes.changes.Count} cells changed. Save the scene to bake them.");
         }
 
+        /// <summary>What <see cref="Apply"/> would change, without changing it. Opens the area's scene only for the check.</summary>
+        public static AuthoringCheck Check(string path) {
+            var errors = new List<string>();
+            var spec = Read(path, errors, out var legend);
+            if (errors.Count > 0) {
+                return AuthoringCheck.Failed(errors);
+            }
+            var plan = MapSpecApplier.Prepare(spec, legend);
+            if (plan.errors.Count > 0) {
+                return AuthoringCheck.Failed(plan.errors);
+            }
+            MapSpecApplier.Cancel(plan);
+
+            var details = new List<string>();
+            if (!plan.hasChanges) {
+                details.AddRange(plan.warnings);
+                return AuthoringCheck.Of(AuthoringCheckState.UpToDate, "up to date", details);
+            }
+            foreach (var layer in LayersChanged(plan.changes)) {
+                details.Add($"{layer}: {plan.changes.CountOn(layer)} cells");
+            }
+            details.AddRange(plan.warnings);
+            return AuthoringCheck.Of(AuthoringCheckState.Changes, $"{plan.changes.changes.Count} cells change", details);
+        }
+
         /// <summary>Parses a spec file and the legend it names, adding every problem to the list.</summary>
         public static MapSpec Read(string specPath, List<string> errors, out MapLegend legend) {
             legend = null;
@@ -110,14 +132,12 @@ namespace GridWorld {
             return spec;
         }
 
-        static string PickSpec(string title) {
+        static bool IsPlaying(string title) {
             if (EditorApplication.isPlayingOrWillChangePlaymode) {
                 EditorUtility.DisplayDialog(title, "Leave Play mode first.", "OK");
-                return null;
+                return true;
             }
-            var folder = Directory.Exists(MapPaths.areas) ? MapPaths.areas : "";
-            var path = EditorUtility.OpenFilePanel(title, folder, "txt");
-            return string.IsNullOrEmpty(path) ? null : path;
+            return false;
         }
 
         static List<string> LayersChanged(MapSpecChanges changes) {

@@ -77,7 +77,7 @@ namespace GridWorld {
             var source = spec.source;
             var data = FindArea(world, spec.id);
             if (data == null) {
-                errors.Add($"{source}: world '{Path.GetFileNameWithoutExtension(spec.world)}' has no area '{spec.id}'. Use Build Area from Spec for a new area.");
+                errors.Add($"{source}: world '{Path.GetFileNameWithoutExtension(spec.world)}' has no area '{spec.id}'. Build a new area with the spec's Build button in Grid World → Authoring.");
                 return;
             }
             errors.AddRange(FindMismatches(spec, data));
