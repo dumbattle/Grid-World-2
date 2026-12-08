@@ -8,7 +8,7 @@ Settled design is in [architecture.md](../.claude/rules/architecture.md).
 
 | Decision | The question | Current lean |
 |---|---|---|
-| **Flags and conditions** | How do story flags work, and how do NPCs and triggers change based on them, including single-use triggers? | Simple keyed flags on world state |
+| **Flags and conditions** | How do story flags work, and how do NPCs and triggers change based on them, including single-use triggers? | Planned in the [progression milestone](plans/progression.md): progress keys that never decrease, and load conditions checked when an area loads |
 | **Saving** | What's saved, in what format, how is it versioned, and when can the player save? Running cutscenes hold live sequences that can't easily be saved. | A plain data format with a version number from day one. Saving probably waits until no cutscene is running |
 | **Audio** | How do music changes work across areas, and do tracks crossfade? | Per-area music, with a crossfade at borders since there's no screen transition to hide a change |
 | **Reuse** | How do other games consume the framework: a Unity package, a copy, or a shared folder like LPE? | Follow how LPE is shared, unless that's been a problem |
