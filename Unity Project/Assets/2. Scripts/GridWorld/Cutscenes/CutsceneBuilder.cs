@@ -117,6 +117,27 @@ namespace GridWorld {
         }
 
         /// <summary>
+        /// Adds <paramref name="amount"/> to the key's value, and goes straight on to the next step.
+        /// Features with load conditions change the next time their area loads, so show anything that
+        /// must change at once in this cutscene.
+        /// </summary>
+        public void AdvanceProgress(ProgressKeySO key, int amount = 1) {
+            ProgressFunctions.CheckKey(key);
+            ProgressFunctions.CheckNotNegative(key, amount, nameof(amount));
+            Add(new LambdaSequence(() => ctx.AdvanceProgress(key, amount)));
+        }
+
+        /// <summary>
+        /// Raises the key's value to <paramref name="n"/>, leaving a higher value as it is, and goes
+        /// straight on to the next step.
+        /// </summary>
+        public void RaiseProgress(ProgressKeySO key, int n) {
+            ProgressFunctions.CheckKey(key);
+            ProgressFunctions.CheckNotNegative(key, n, nameof(n));
+            Add(new LambdaSequence(() => ctx.RaiseProgress(key, n)));
+        }
+
+        /// <summary>
         /// Fades the screen to black, and waits until it's black. The cutscene holds the fade, so it
         /// doesn't start while another cutscene does. The screen stays black until <see cref="FadeIn"/>,
         /// or until the cutscene ends, which clears it with a warning.

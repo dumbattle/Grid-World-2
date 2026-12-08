@@ -30,6 +30,8 @@ The framework's default root, and the only holder of `WorldInstance`. A game tha
 5. Update the scene loader.
 6. Render sprites, then the camera, using the clock's `alpha`.
 
+**Inspector in Play mode:** `WorldRootBehaviourEditor` adds a read-only **Progress** foldout listing every [progress](world-and-areas.md#progress) value, sorted by ID. It reads them through `GetProgressForDebug()`, which returns them read-only and is null outside Play mode. It applies to subclassed roots too.
+
 A game can subclass the root instead of writing its own. `world` is protected, and `OnEnable`, `StoreInput`, and `TickWorld` are virtual. `Game/TestWorldRootBehaviour` is the example: it adds debug keys that ask for the entity the player faces to be removed (`despawnAction`) or play the test cutscene with it (`cutsceneAction`).
 
 ## `TickClock`

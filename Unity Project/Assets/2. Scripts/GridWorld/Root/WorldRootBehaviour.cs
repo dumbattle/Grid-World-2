@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using LPE;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -115,6 +116,11 @@ namespace GridWorld {
                 Debug.LogWarning($"Grid World: '{name}' has no screen fade, so a fade to {fadeUI.GetFadeTarget()} finished at once.", this);
                 fadeUI.MarkFadeReached();
             }
+        }
+
+        /// <summary>The progress values, by key ID, for the Inspector's read-only view. Null outside Play mode.</summary>
+        public IReadOnlyDictionary<string, int> GetProgressForDebug() {
+            return world?.progress.id2value;
         }
 
         void OnDestroy() {

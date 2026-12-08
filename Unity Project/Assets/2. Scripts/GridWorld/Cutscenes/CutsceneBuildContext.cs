@@ -4,5 +4,6 @@ namespace GridWorld {
                                       , IPerm_ReadEntityDefinitions
                                       , IPerm_ReadEntities
                                       , IPerm_QueryEntities
-                                      , IPerm_ReadAreas { }
+                                      , IPerm_ReadAreas
+                                      , IPerm_ReadProgress { }
 }

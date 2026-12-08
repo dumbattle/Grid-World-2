@@ -33,6 +33,7 @@ Owns all overworld state as public fields. Only the root holds it.
 | `areaId2loadedArea`, `globalParent` | Each area's `LoadedArea`, holding its data asset, and the `GlobalFeatureParent` | Startup |
 | `nextGeneratedFeatureId` | The counter behind generated feature IDs | Startup, spawn phase |
 | `unloadRequests` | Feature IDs to unload, Anyone → next tick's Despawn | Anything with RequestUnloads |
+| `progress` | A `WorldProgress`: every progress value by key ID, ignoring case. See [Progress](#progress) | Cutscene phase |
 
 ## Contexts and permissions
 
@@ -50,8 +51,8 @@ A system gets a context from `world.GetContext<T>()`, which creates it once and 
 | `TriggerContext` | ReadStepsCompleted, ReadTriggers, ReadEntities, QueryEntities, RequestCutscenes | `TriggerSystem` |
 | `AIContext` | ReadTileAccess, ReadEntities, QueryEntities, ReadAreas, RequestMove | `AISystem` and every `EntityAI` |
 | `CutsceneSystemContext` | ReadEntities, ManageCutscenes | `CutsceneSystem`. It hands out the other two cutscene contexts |
-| `CutsceneContext` | ReadEntities, RequestMove, Teleport, PlayDialogue, PlayFade, RequestUnloads | `CutsceneBuilder` and every cutscene step |
-| `CutsceneBuildContext` | ReadEntityDefinitions, ReadEntities, QueryEntities, ReadAreas | `ICutscene.Build` and `Extend` functions |
+| `CutsceneContext` | ReadEntities, RequestMove, Teleport, PlayDialogue, PlayFade, RequestUnloads, AdvanceProgress | `CutsceneBuilder` and every cutscene step |
+| `CutsceneBuildContext` | ReadEntityDefinitions, ReadEntities, QueryEntities, ReadAreas, ReadProgress | `ICutscene.Build` and `Extend` functions |
 | `MovementPhaseContext` | ReadTileAccess, ReadEntities, QueryEntities, ReadEntityDefinitions, ResolveMovement | `MovementSystem` |
 | `AreaActivationContext` | ReadAreas, QueryAreas, UpdateAreas | `AreaActivationSystem` |
 | `DialogueUIContext` | DialogueUI | `DialogueBox`, and the root when it has no box |
@@ -131,6 +132,24 @@ Each area has a loaded flag next to its active flag. `IsAreaLoaded(index)` reads
 - `RequestRemoveEntity(id)` posts the same request for the entity's feature, read from its `featureId` component. For an entity that's already gone, it logs and queues nothing.
 - `FeatureLifecycleSystem.RunDespawnPhase`, the first phase of each tick, unloads inactive areas, then takes the requests in order (`TakeUnloadRequests`, under ManageUnloads) and asks each feature's parent to unload it. A request for a feature that isn't loaded, including one in an area that just unloaded, logs, and one whose parent refuses warns, naming the parent.
 - A cutscene that locks a removed entity fast forwards to its end at the start of the cutscene phase. See [Cutscenes](cutscenes.md#removed-entities).
+
+## Progress
+
+Story flags and counters, as integers that only go up. A flag is a key that reaches 1, and a counter is the same key raised further. Part of the [progression milestone](plans/progression.md): nothing reacts to the values yet.
+
+- **`ProgressKeySO`** (Create → Grid World/Progress Key) names one value. Its `id` follows the [feature ID](authoring-areas.md#feature-ids) format and is the save key, so renaming the asset keeps the value. Two keys whose IDs differ only by case share a value.
+- **`WorldProgress`** on `world.progress` holds `id2value`. A key never set reads 0. Saving isn't built yet.
+- **Functions** in `ProgressFunctions`:
+
+| Function | Permission | What it does |
+|---|---|---|
+| `GetProgress(key)` | ReadProgress | The value, or 0 |
+| `AdvanceProgress(key, amount)` | AdvanceProgress | Adds `amount`. Zero does nothing |
+| `RaiseProgress(key, n)` | AdvanceProgress | Sets the value to `n` if that's higher, and otherwise leaves it |
+
+A negative amount or `n`, a null key, and a key with an empty or badly formed ID all throw, naming the key asset. `IPerm_RemoveProgress` is for lowering values. No context holds it, and it has no functions yet.
+
+Cutscenes advance progress with the [builder steps](cutscenes.md#cutscenebuilder) `AdvanceProgress` and `RaiseProgress`, and an `Extend` reads it with `GetProgress` to branch. The root's Inspector lists the values in Play mode. See [`WorldRootBehaviour`](root-view-camera.md#worldrootbehaviour).
 
 ## Startup
 

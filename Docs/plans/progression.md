@@ -4,7 +4,7 @@ The world changes as the player advances. Cutscenes advance progress keys, autho
 
 Everything goes in `GridWorld` (`GridWorld.Editor` and `Tools/mapread.py` for slice 4), with test content in `Game`. No LPE changes.
 
-Status: planned. No slice is built yet.
+Status: in progress. Slice 1 is built; see [Progress](../world-and-areas.md#progress).
 
 ## Design
 
@@ -15,7 +15,7 @@ Status: planned. No slice is built yet.
 - **Conditional dialogue is chosen at talk time.** It's read on demand, so nothing loads or swaps, and the usual case, an NPC thanking the player straight after helping them, works without an area reload. This is the one exception to applying changes on load.
 - **Saving is left out.** Values are a plain map keyed by ID, so saving them later is simple.
 
-## Slice 1: progress state
+## Slice 1: progress state (built)
 
 - `ProgressKeySO`: an asset with a typed ID that follows the feature ID rules. The ID is the save key, so renaming the asset doesn't break saves.
 - `WorldProgress` on `WorldInstance`: a map from ID to `int`, comparing IDs ignoring case.

@@ -33,6 +33,9 @@ namespace GridWorld {
         // Tiles that start a cutscene when the player finishes a step onto them
         public readonly WorldTriggers triggers = new WorldTriggers();
 
+        // Progress values, which only go up
+        public readonly WorldProgress progress = new WorldProgress();
+
         // Areas, with active flags updated once per tick after the phases
         public readonly WorldAreas areas = new WorldAreas();
 

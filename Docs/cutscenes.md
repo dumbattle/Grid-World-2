@@ -15,7 +15,7 @@ public interface ICutscene {
 ```
 
 - **Fields hold its settings,** such as the entities it acts on. There are no parameters: whoever creates the cutscene gives it what it needs. The same instance can be started many times, so it must not change while running. Anything that changes belongs in its sequences.
-- **`CutsceneBuildContext`** can only read (ReadEntityDefinitions, ReadEntities, QueryEntities, ReadAreas), so a build function describes what happens but can't act. Its steps do the writing.
+- **`CutsceneBuildContext`** can only read (ReadEntityDefinitions, ReadEntities, QueryEntities, ReadAreas, ReadProgress), so a build function describes what happens but can't act. Its steps do the writing.
 - **Requesting:** anything with RequestCutscenes calls `RequestCutscene(cutscene)`, which queues it on `cutsceneRequests`. A null cutscene throws.
 - **Building:** in the next cutscene phase, `CutsceneSystem` calls `Build` with a fresh `CutsceneBuilder`, so every start gets new sequences built from the state at that moment.
 
@@ -23,7 +23,7 @@ Logs name a cutscene by its type name.
 
 ## `CutsceneSystem`
 
-Runs between Spawn and Decision with a `CutsceneSystemContext` (ReadEntities, ManageCutscenes). It doesn't act on the world itself. It hands the steps a `CutsceneContext` (ReadEntities, RequestMove, Teleport, PlayDialogue, PlayFade, RequestUnloads) from `GetStepContext()`, and the build functions the `CutsceneBuildContext` from `GetBuildContext()`. Both are under ManageCutscenes, so that permission grants everything the two contexts allow. Each tick:
+Runs between Spawn and Decision with a `CutsceneSystemContext` (ReadEntities, ManageCutscenes). It doesn't act on the world itself. It hands the steps a `CutsceneContext` (ReadEntities, RequestMove, Teleport, PlayDialogue, PlayFade, RequestUnloads, AdvanceProgress) from `GetStepContext()`, and the build functions the `CutsceneBuildContext` from `GetBuildContext()`. Both are under ManageCutscenes, so that permission grants everything the two contexts allow. Each tick:
 
 1. **Fast forwards cutscenes whose entities were removed,** and ends them. See [Removed entities](#removed-entities).
 2. **Starts requests in order.** A request is dropped if:
@@ -66,6 +66,8 @@ A list of steps over an LPE `SequenceQueue`. Every step is added with `playNextI
 | `Extend((ctx, b) => ...)` | Runs the function with the build context and a new builder when it's reached, so its steps read up-to-date state, then runs them. Its reads are `TryGet`s, which return false for an entity that's been removed |
 | `RequestRemoveEntity(id)` | Asks for the entity to be removed at the start of the next tick, with no gap. It doesn't lock the entity. If this cutscene locks it anyway, the removal doesn't fast forward this cutscene |
 | `RequestUnloadFeature(featureId)` | The same for any feature. If the feature is an entity this cutscene locks, its removal doesn't fast forward this cutscene either |
+| `AdvanceProgress(key, amount = 1)` | Adds to a [progress](world-and-areas.md#progress) value, with no gap. It locks nothing. A bad key or a negative amount throws when the cutscene is built |
+| `RaiseProgress(key, n)` | Raises a progress value to `n`, leaving a higher value as it is, with no gap |
 | `Lock(id)` | Adds an entity to the lock without a step |
 | `Add(sequence)` | Adds any `ISequence`. Call `Lock` for the entities it acts on |
 
