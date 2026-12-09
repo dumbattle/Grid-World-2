@@ -1,0 +1,65 @@
+# Exported by 'py Tools/mapread.py assets Assets/8. Data/Test'. Import with its Import button in Grid World > Authoring.
+
+== Assets/8. Data/Test/TEST_Guard.asset
+type: EntityDefinitionSO
+walkTicksPerTile: 20
+runTicksPerTile: 8
+animationSet: none
+placeholderColor: 0.65882355 0.3764706 0.84705883 1
+speaker: none
+
+== Assets/8. Data/Test/TEST_Key_MetElder.asset
+type: ProgressKeySO
+id: TEST_met_elder
+
+== Assets/8. Data/Test/TEST_Key_TriggerSeen.asset
+type: ProgressKeySO
+id: TEST_trigger_seen
+
+== Assets/8. Data/Test/TEST_Player.asset
+type: EntityDefinitionSO
+walkTicksPerTile: 16
+runTicksPerTile: 8
+animationSet: none
+placeholderColor: 0.9098039 0.4392157 0.28235295 1
+speaker: none
+
+== Assets/8. Data/Test/TEST_Slime.asset
+type: EntityDefinitionSO
+walkTicksPerTile: 24
+runTicksPerTile: 8
+animationSet: none
+placeholderColor: 0.8627451 0.28235295 0.47058824 1
+speaker: none
+
+== Assets/8. Data/Test/TEST_Speaker_Talker.asset
+type: SpeakerSO
+displayName: Test Talker
+defaultIcon: Assets/3. Sprites/Test/TEST_Icon_Talker.png
+expressions.size: 1
+expressions[0].name: happy
+expressions[0].icon: Assets/3. Sprites/Test/TEST_Icon_Talker_Happy.png
+textBlip: Assets/7. Audio/Test/TEST_Blip_Talker.wav
+
+== Assets/8. Data/Test/TEST_Speaker_Visitor.asset
+type: SpeakerSO
+displayName: Test Visitor
+defaultIcon: Assets/3. Sprites/Test/TEST_Icon_Visitor.png
+expressions.size: 0
+textBlip: none
+
+== Assets/8. Data/Test/TEST_Talker.asset
+type: EntityDefinitionSO
+walkTicksPerTile: 16
+runTicksPerTile: 8
+animationSet: none
+placeholderColor: 0.34509805 0.5803922 0.9098039 1
+speaker: Assets/8. Data/Test/TEST_Speaker_Talker.asset
+
+== Assets/8. Data/Test/TEST_Villager.asset
+type: EntityDefinitionSO
+walkTicksPerTile: 16
+runTicksPerTile: 8
+animationSet: none
+placeholderColor: 0.34509805 0.5803922 0.9098039 1
+speaker: none

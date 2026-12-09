@@ -91,5 +91,18 @@ namespace GridWorld.Tests {
             Assert.AreEqual(2, file.dialogueCount);
             Assert.AreEqual(1, index.dialogue.Count);
         }
+
+        [Test]
+        public void Read_AssetFile_CountsAssets() {
+            var text = "== Assets/TEST_One.asset\ntype: ProgressKeySO\nid: one\n\n== Assets/TEST_Two.asset\ntype: SpeakerSO\n";
+
+            var file = AuthoringIndex.Read(AuthoringFileKind.Asset, "Maps/assets/x.txt", text);
+            var index = AuthoringIndex.Build(OneWorld(), new[] { file });
+
+            Assert.IsNull(file.error);
+            Assert.AreEqual(2, file.assetCount);
+            Assert.AreEqual(1, index.assets.Count);
+            CollectionAssert.IsEmpty(index.problems);
+        }
     }
 }

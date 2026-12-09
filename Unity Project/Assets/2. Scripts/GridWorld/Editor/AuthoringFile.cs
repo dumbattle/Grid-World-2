@@ -11,7 +11,8 @@ namespace GridWorld {
         public string world;
         public string areaId;
         public int dialogueCount;
-        /// <summary>Null if the file can be listed under its area or with the dialogue files.</summary>
+        public int assetCount;
+        /// <summary>Null if the file can be listed under its area, or with the dialogue or asset files.</summary>
         public string error;
     }
 }

@@ -25,6 +25,7 @@ namespace GridWorld {
         readonly HashSet<string> foldedWorlds = new HashSet<string>();
         bool problemsFolded;
         bool dialogueFolded;
+        bool assetsFolded;
 
         [MenuItem("Grid World/Authoring")]
         static void Open() {
@@ -72,7 +73,7 @@ namespace GridWorld {
                 }
                 worlds.Add(world);
             }
-            index = AuthoringIndex.Build(worlds, AuthoringIndex.ReadFolders(MapPaths.areas, MapPaths.edits, MapPaths.dialogue));
+            index = AuthoringIndex.Build(worlds, AuthoringIndex.ReadFolders(MapPaths.areas, MapPaths.edits, MapPaths.dialogue, MapPaths.assets));
             Repaint();
         }
 
@@ -84,7 +85,7 @@ namespace GridWorld {
             }
 
             if (NewAreaCreator.HasUntitledScene()) {
-                EditorGUILayout.HelpBox("An untitled scene is open. Save it before checking or applying specs and edit files, unless the area's scene is already open, because Unity can't open another scene beside it. Dialogue files work as usual.", MessageType.Warning);
+                EditorGUILayout.HelpBox("An untitled scene is open. Save it before checking or applying specs and edit files, unless the area's scene is already open, because Unity can't open another scene beside it. Dialogue and asset files work as usual.", MessageType.Warning);
             }
             scroll = EditorGUILayout.BeginScrollView(scroll);
             if (index.worlds.Count == 0) {
@@ -94,6 +95,8 @@ namespace GridWorld {
                 DrawWorld(world);
             }
             DrawFileSection(index.problems, "Files that can't go under an area", ref problemsFolded, null, null);
+            // Before dialogue, since dialogues name speakers.
+            DrawFileSection(index.assets, "Asset files", ref assetsFolded, "Import", file => AssetFileImportCommands.Import(file.path));
             DrawFileSection(index.dialogue, "Dialogue", ref dialogueFolded, "Import", file => DialogueImportCommands.Import(file.path));
             EditorGUILayout.EndScrollView();
         }
@@ -225,7 +228,10 @@ namespace GridWorld {
         void DrawFileRow(AuthoringFile file, string actionLabel, Action action) {
             EditorGUILayout.BeginHorizontal();
             GUILayout.Label(KindLabel(file.kind), EditorStyles.miniLabel, GUILayout.Width(KindWidth));
-            var detail = file.kind == AuthoringFileKind.Dialogue && file.error == null ? $"  ({file.dialogueCount} dialogues)" : "";
+            var detail = file.error != null ? ""
+                : file.kind == AuthoringFileKind.Dialogue ? $"  ({file.dialogueCount} dialogues)"
+                : file.kind == AuthoringFileKind.Asset ? $"  ({file.assetCount} assets)"
+                : "";
             GUILayout.Label(new GUIContent(file.name + detail, file.path));
             DrawStatus(file);
             GUILayout.FlexibleSpace();
@@ -255,6 +261,8 @@ namespace GridWorld {
                     return "Spec";
                 case AuthoringFileKind.Edit:
                     return "Edits";
+                case AuthoringFileKind.Asset:
+                    return "Assets";
                 default:
                     return "Dialogue";
             }

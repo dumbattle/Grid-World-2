@@ -1,7 +1,7 @@
 """Views of Grid World areas, for drafting and editing map specs without the Unity Editor.
 
-Reads the project's text-serialized assets and scenes, and never writes to them. Only 'spec' and
-'dialogue --write' write files, and only under Maps/.
+Reads the project's text-serialized assets and scenes, and never writes to them. Only 'spec',
+'dialogue --write', and 'assets --write' write files, and only under Maps/.
 
     py Tools/mapread.py overview
     py Tools/mapread.py area <id> [--legend NAME]
@@ -10,6 +10,7 @@ Reads the project's text-serialized assets and scenes, and never writes to them.
     py Tools/mapread.py spec <id> [--legend NAME] [--write-legend] [--region X Y W H]
     py Tools/mapread.py features <id>
     py Tools/mapread.py dialogue <asset or folder> [--write NAME]
+    py Tools/mapread.py assets <asset or folder> [--write NAME]
 
 Grids print top row first (highest y), matching map specs. '.' is an empty cell.
 """
@@ -1108,11 +1109,34 @@ def quote(text):
 def reference_text(value):
     if value.get("fileID") == "0":
         return "none"
-    guid = value.get("guid")
-    if not guid:
+    if not value.get("guid"):
         return f"scene object {value.get('fileID')}"
-    path = guid_to_path().get(guid)
-    return quote(path) if path else f"missing {guid}"
+    return quote(asset_reference(value))
+
+
+def asset_reference(ref):
+    """An asset reference as edit, dialogue, and asset files write it: its path, path#Name for a
+    sub-asset such as one sprite of a sheet, or None for none. A texture imported as one sprite is
+    named by its path alone, since its sprite is the only one there."""
+    if not isinstance(ref, dict) or ref.get("fileID", "0") == "0":
+        return None
+    path = guid_to_path().get(ref.get("guid"))
+    if not path:
+        return f"missing {ref.get('guid')}"
+    file_id = ref.get("fileID")
+    if file_id == SINGLE_SPRITE_FILE_ID:
+        return path
+    try:
+        meta = read(path + ".meta")
+    except OSError:
+        return path
+    for chunk in meta.split("\n    - serializedVersion: ")[1:]:
+        if re.search(r"internalID: " + re.escape(file_id) + r"\b", chunk):
+            name = re.search(r"^\s+name: (.+)$", chunk, re.M)
+            if name:
+                return f"{path}#{unquote(name.group(1).strip())}"
+    name = re.search(r"^\s+(\S+): " + re.escape(file_id) + r"$", meta, re.M)
+    return f"{path}#{name.group(1)}" if name and name.group(1) != "mainObjectFileID" else path
 
 
 def format_value(value, type_name, path, out, refs=None):
@@ -1136,6 +1160,8 @@ def format_value(value, type_name, path, out, refs=None):
             format_reference(value["rid"], path, out, refs or {})
         elif "fileID" in value:
             out.append((path, reference_text(value)))
+        elif short_type == "Color" or set(value) == {"r", "g", "b", "a"}:
+            out.append((path, " ".join(value.get(k, "0") for k in ("r", "g", "b", "a"))))
         elif short_type in RECT_TYPES or set(value) == {"x", "y", "width", "height"}:
             out.append((path, " ".join(value.get(k, "0") for k in ("x", "y", "width", "height"))))
         elif short_type in VECTOR_TYPES or (value and set(value) <= {"x", "y", "z", "w"}):
@@ -1355,6 +1381,9 @@ def decode_yaml_escapes(text):
 
 
 def yaml_value(lines):
+    # Blank lines after the value, such as the end of the file, aren't part of it.
+    while len(lines) > 1 and not lines[-1].strip():
+        lines = lines[:-1]
     first = lines[0].strip()
     if len(lines) == 1 and (first == "[]" or (first.startswith("{") and first.endswith("}"))):
         return parse_scalar(first)
@@ -1444,25 +1473,7 @@ class DialogueLabels:
         return name if self.speaker_names.get(name.lower(), 0) == 1 else path
 
     def icon(self, ref):
-        if not isinstance(ref, dict) or ref.get("fileID", "0") == "0":
-            return None
-        path = guid_to_path().get(ref.get("guid"))
-        if not path:
-            return f"missing {ref.get('guid')}"
-        file_id = ref.get("fileID")
-        if file_id == SINGLE_SPRITE_FILE_ID:
-            return path
-        try:
-            meta = read(path + ".meta")
-        except OSError:
-            return path
-        for chunk in meta.split("\n    - serializedVersion: ")[1:]:
-            if re.search(r"internalID: " + re.escape(file_id) + r"\b", chunk):
-                name = re.search(r"^\s+name: (.+)$", chunk, re.M)
-                if name:
-                    return f"{path}#{unquote(name.group(1).strip())}"
-        name = re.search(r"^\s+(\S+): " + re.escape(file_id) + r"$", meta, re.M)
-        return f"{path}#{name.group(1)}" if name else path
+        return asset_reference(ref)
 
 
 def dialogue_setting(value):
@@ -1535,6 +1546,77 @@ def cmd_dialogue(args):
         sys.stdout.write(text)
 
 
+# ---------- Asset files ----------
+
+ASSET_FILES = os.path.join(REPO, "Maps", "assets")
+# The classes asset files write, as AssetFileImporter lists them.
+ASSET_FILE_TYPES = ("EntityDefinitionSO", "SpeakerSO", "ProgressKeySO")
+
+
+def asset_file_assets(target):
+    """(path, class name) of the assets at an asset path or under a folder that asset files write."""
+    candidates = [target, os.path.join(PROJECT, target), os.path.join(REPO, target)]
+    full = next((c for c in candidates if os.path.exists(c)), None)
+    if full is None:
+        sys.exit(f"No asset or folder at '{target}'.")
+    files = [full] if os.path.isfile(full) else sorted(
+        os.path.join(folder, name) for folder, _, names in os.walk(full) for name in names if name.endswith(".asset"))
+    found = []
+    for path in files:
+        relative = os.path.relpath(path, PROJECT).replace("\\", "/")
+        class_name = class_id(read(relative)).split(".")[-1]
+        if class_name in ASSET_FILE_TYPES:
+            found.append((relative, class_name))
+        elif os.path.isfile(full):
+            sys.exit(f"'{relative}' is a {class_name or 'file'}, and asset files write {', '.join(ASSET_FILE_TYPES)}.")
+    return found
+
+
+def asset_file_value(text):
+    """Values are the rest of the line, so quotes are kept only where they're needed: empty text,
+    or spaces or quotes at its ends."""
+    inner = unquote(text) if text.startswith('"') else text
+    if inner == "" or inner != inner.strip() or inner[:1] == '"' or inner[-1:] == '"':
+        return f'"{inner}"'
+    return inner
+
+
+def asset_file_lines(path, class_name):
+    out = [f"== {path}", f"type: {class_name}"]
+    fields = read_asset_fields(read(path))
+    types = field_types(class_name)
+    values = []
+    for key, value in fields.items():
+        if key not in UNITY_FIELDS and not key.startswith("m_"):
+            format_value(value, types.get(key), key, values)
+    for key, text in values:
+        if "\n" in text:
+            out.append(f"# {key} has more than one line, which asset files can't hold. Set it in the Inspector.")
+        else:
+            out.append(f"{key}: {asset_file_value(text)}")
+    return out
+
+
+def cmd_assets(args):
+    assets = asset_file_assets(args.target)
+    if not assets:
+        sys.exit(f"No {', '.join(ASSET_FILE_TYPES)} assets at '{args.target}'.")
+    out = [f"# Exported by 'py Tools/mapread.py assets {args.target}'. Import with its Import button in Grid World > Authoring."]
+    for path, class_name in assets:
+        out.append("")
+        out += asset_file_lines(path, class_name)
+    text = "\n".join(out) + "\n"
+    if args.write:
+        os.makedirs(ASSET_FILES, exist_ok=True)
+        file_path = os.path.join(ASSET_FILES, args.write + ".txt")
+        with open(file_path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+        print(f"Wrote {len(assets)} assets to {os.path.relpath(file_path, REPO)}")
+    else:
+        sys.stdout.reconfigure(encoding="utf-8")
+        sys.stdout.write(text)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -1566,8 +1648,12 @@ def main():
     dialogue.add_argument("target", help="a DialogueSO asset, or a folder of them, under the Unity project")
     dialogue.add_argument("--write", metavar="NAME", help="write Maps/dialogue/NAME.txt instead of printing")
 
+    assets = commands.add_parser("assets", help="entity definitions, speakers, and progress keys in the asset file format, to edit and import again")
+    assets.add_argument("target", help="an asset, or a folder of them, under the Unity project")
+    assets.add_argument("--write", metavar="NAME", help="write Maps/assets/NAME.txt instead of printing")
+
     args = parser.parse_args()
-    handlers = {"overview": cmd_overview, "area": cmd_area, "edges": cmd_edges, "tiles": cmd_tiles, "spec": cmd_spec, "features": cmd_features, "dialogue": cmd_dialogue}
+    handlers = {"overview": cmd_overview, "area": cmd_area, "edges": cmd_edges, "tiles": cmd_tiles, "spec": cmd_spec, "features": cmd_features, "dialogue": cmd_dialogue, "assets": cmd_assets}
     handlers[args.command](args)
 
 

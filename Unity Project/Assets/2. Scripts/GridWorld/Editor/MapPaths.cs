@@ -13,6 +13,7 @@ namespace GridWorld {
         public static string previews => Path.Combine(root, "previews");
         public static string edits => Path.Combine(root, "edits");
         public static string dialogue => Path.Combine(root, "dialogue");
+        public static string assets => Path.Combine(root, "assets");
 
         public static string Legend(string name) {
             return Path.Combine(legends, name + ".json");

@@ -57,7 +57,7 @@ Code: `Editor/AreaDeleter`.
 
 ## The Authoring window
 
-**Grid World → Authoring** lists the text files in `Maps/`: specs, edit files, and dialogue files. Each world data asset is a foldout, with its areas inside. A spec or edit file sits under the area its `id:` or `area:` header names, in the world its `world:` header names. A spec for an area that doesn't exist yet shows under a "not built" entry with a **Build** button. Dialogue files have their own section. A file whose header is missing or names an unknown world or area goes under "Files that can't go under an area", with its error.
+**Grid World → Authoring** lists the text files in `Maps/`: specs, edit files, asset files, and dialogue files. Each world data asset is a foldout, with its areas inside. A spec or edit file sits under the area its `id:` or `area:` header names, in the world its `world:` header names. A spec for an area that doesn't exist yet shows under a "not built" entry with a **Build** button. Asset files and dialogue files have their own sections, asset files first, since dialogues name speakers. A file whose header is missing or names an unknown world or area goes under "Files that can't go under an area", with its error.
 
 - **Each area** shows its tags (not built, interior, open) and the buttons **Select** (when its scene is open), **Open**, and **Preview** (when `Maps/previews/` has its PNG).
 - **Each file** has **Build**, **Apply**, or **Import**, which runs the same checks and confirm dialog described below, plus **Edit** (opens it in your text editor) and **Show** (in the file browser). A file whose text has errors shows the first one in a red box under its row.
@@ -68,10 +68,10 @@ Code: `Editor/AreaDeleter`.
 
 - A check is kept with the file's write time, so editing the file shows "file changed since check". Changes made by hand in a scene aren't noticed, which is why the toolbar shows when the last check ran.
 - **Only pending** hides files a check found up to date. Unchecked files, out-of-date checks, files with errors, and specs for areas not built yet always show.
-- While an untitled scene is open, the window shows a notice. Spec and edit files whose scene is closed are skipped, because Unity can't open a scene beside an untitled one. Dialogue files and areas whose scene is already open are checked as usual.
+- While an untitled scene is open, the window shows a notice. Spec and edit files whose scene is closed are skipped, because Unity can't open a scene beside an untitled one. Asset files, dialogue files, and areas whose scene is already open are checked as usual.
 - Checking an edit file that attaches components, on a scene that's already open, marks the scene changed, the same as cancelling **Apply**.
 
-Code: `Editor/AuthoringWindow`, `AuthoringWindow.Checks`, `AuthoringIndex`, `AuthoringWorld`, `AuthoringArea`, `AuthoringFile`, `AuthoringFileKind`, `AuthoringFilter`, `AuthoringCheck`, `AuthoringCheckState`, and the `Check` methods on `MapSpecCommands`, `FeatureEditCommands`, and `DialogueImportCommands`.
+Code: `Editor/AuthoringWindow`, `AuthoringWindow.Checks`, `AuthoringIndex`, `AuthoringWorld`, `AuthoringArea`, `AuthoringFile`, `AuthoringFileKind`, `AuthoringFilter`, `AuthoringCheck`, `AuthoringCheckState`, and the `Check` methods on `MapSpecCommands`, `FeatureEditCommands`, `AssetFileImportCommands`, and `DialogueImportCommands`.
 
 ## Drafting areas from specs
 
@@ -174,7 +174,7 @@ Unchanged cells keep their logic, so hand-painted logic elsewhere is never touch
 
 ### Reading the world from Python
 
-`Tools/mapread.py` reads the project's text assets without the Editor, and never writes them. Only `spec` and `dialogue --write` write files, and only under `Maps/`. It needs only Python's standard library. Run it with `py`:
+`Tools/mapread.py` reads the project's text assets without the Editor, and never writes them. Only `spec`, `dialogue --write`, and `assets --write` write files, and only under `Maps/`. It needs only Python's standard library. Run it with `py`:
 
 | Command | Prints |
 |---|---|
@@ -185,6 +185,7 @@ Unchanged cells keep their logic, so hand-painted logic elsewhere is never touch
 | `spec <id> [--legend NAME] [--write-legend] [--region X Y W H]` | Writes an area's spec, and a legend if needed. See [Exporting specs](#exporting-specs) |
 | `features <id>` | An area's identified features, with their tiles, components, and fields. See [Reading features](#reading-features) |
 | `dialogue <asset or folder> [--write NAME]` | Dialogue assets in the dialogue file format. See [Writing dialogue from text](#writing-dialogue-from-text) |
+| `assets <asset or folder> [--write NAME]` | Entity definitions, speakers, and progress keys in the asset file format. See [Writing assets from text](#writing-assets-from-text) |
 
 Bounds and tiles are always local, as in the scene, so an interior reads at its own origin. Grids use the legend's symbols where it has them, and made-up letters with a key for other tiles. The reader assumes tilemaps sit at the area's origin, and skips tiles placed through prefabs.
 
@@ -362,7 +363,7 @@ remove  mob_old  at 4 3
 
 Tiles are scene tiles, as `features` prints them. `#` starts a comment line, and "double quotes" hold a value with spaces, such as an asset path, or the word `to` as a value.
 
-**Values** use the text `features` prints: whole numbers and decimals, `true` or `false`, enum names, vectors and rects as numbers separated by spaces, and asset references as a path or `none`. A list is changed through `.size` or one element, and a struct through one of its fields. Unity's own `m_` fields and the feature's `id` can't be set; rename IDs in the Fix Feature IDs window.
+**Values** use the text `features` prints: whole numbers and decimals, `true` or `false`, enum names, vectors and rects as numbers separated by spaces, colours as `r g b a` from 0 to 1 (alpha can be left out), and asset references as a path or `none`. A sub-asset, such as one sprite cut from a sheet, is `path#Name`. A path alone also works when only one object there fits the field, such as a texture imported as one sprite. A list is changed through `.size` or one element, and a struct through one of its fields. Unity's own `m_` fields and the feature's `id` can't be set; rename IDs in the Fix Feature IDs window.
 
 **Cutscenes** and other `[SerializeReference]` fields:
 
@@ -422,6 +423,42 @@ If any edit conflicts, the dialog lists the conflicts and nothing is applied. Ot
 - **Applying** opens the area's scene if needed, makes every change as one Undo step, and leaves the scene unsaved. Cancelling closes a scene it opened.
 
 Code: `Editor/FeatureEditParser`, `FeatureEdit`, `FeatureEditKind`, `FeatureEditFile`, `FeatureEditValues`, `FeatureEditApplier`, `FeatureEditPlan`, `FeatureEditResult`, `FeatureEditStatus`, `FeatureEditCommands`, and `SerializeReferenceTypes`. `FeatureEditApplier.Evaluate` takes the features, grid, and bounds directly, which is what the tests call.
+
+## Writing assets from text
+
+Entity definitions, speakers, and progress keys are ScriptableObjects, which aren't hand-edited as YAML. Asset files in `Maps/assets/` are their text form: Claude writes them, and **Import** on a file's row in the [Authoring window](#the-authoring-window) creates and updates the assets. Like the other text files, the format is for Claude, not for comfortable hand-editing. The folder is gitignored, apart from the round-trip test file.
+
+```
+# Comments start with '#'.
+== Assets/8. Data/Demo/DEMO_Speaker_Elder.asset
+type: SpeakerSO
+displayName: Elder
+defaultIcon: Assets/3. Sprites/Demo/Faces.png#Elder
+expressions.size: 1
+expressions[0].name: worried
+expressions[0].icon: Assets/3. Sprites/Demo/Faces.png#Elder_Worried
+
+== Assets/8. Data/Demo/DEMO_Elder.asset
+type: EntityDefinitionSO
+walkTicksPerTile: 20
+placeholderColor: 0.4 0.6 0.9
+speaker: Assets/8. Data/Demo/DEMO_Speaker_Elder.asset
+
+== Assets/8. Data/Demo/DEMO_Key_GoatsFound.asset
+type: ProgressKeySO
+id: demo_goats_found
+```
+
+- **`== <asset path>`** starts each asset, and one file can hold several, of any of the types. A new asset's path is under `Assets/` and ends in `.asset`, and its folder must exist.
+- **`type:`** names the class: `EntityDefinitionSO`, `SpeakerSO`, or `ProgressKeySO`. The list is in `AssetFileImporter`, and a game's own class is added there when one needs it. Animation sets and other one-time setup assets have no text form.
+- **`field: value`** lines set serialized fields by the same paths and values as [edit files](#editing-features-from-text), such as `expressions.size` and `expressions[0].icon`. They're written in file order, so set a list's size before its elements. A value is the rest of the line, so paths and text hold spaces without quotes. "Double quotes" are needed only for empty text, or text with spaces at its ends.
+- **Fields the file doesn't list keep their values**, so a field set in the Inspector, such as an animation set, survives an import. A new asset starts with its defaults. This differs from dialogue files, which replace the whole asset.
+
+Importing checks the whole file against scratch copies of the assets, and nothing is written if anything fails: an unknown type or field, a bad value, a missing asset or folder, a path that holds another type, a field set twice, and a progress key ID that's badly formed or shared with any other key in the project. Every new asset is created before any field is set, so assets in one file can refer to each other in any order. The dialog lists new assets and every changed field, and warns when an existing key's `id` changes, since progress is saved under it. Assets are saved as they're written. Undo reverts updates, but not new assets. Importing the same file twice is safe.
+
+`py Tools/mapread.py assets <asset or folder>` prints existing assets in this format, skipping other types in a folder, and `--write NAME` writes `Maps/assets/NAME.txt`. `Maps/assets/TEST_assets.txt` is its export of the test assets, and `AssetFileImporterTests` checks that it imports with no changes.
+
+Code: `Editor/AssetFileParser`, `AssetFile`, `AssetFileEntry`, `AssetFileField`, `AssetFileImporter`, `AssetFileImportPlan`, `AssetFileImportItem`, `AssetFileImportCommands`, `FeatureEditValues`, and `Tools/mapread.py`.
 
 ## Writing dialogue from text
 

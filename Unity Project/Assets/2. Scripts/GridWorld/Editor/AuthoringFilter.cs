@@ -40,7 +40,7 @@ namespace GridWorld {
             return showEmpty ? shown : null;
         }
 
-        /// <summary>For files outside an area: dialogue files and files that can't go under one.</summary>
+        /// <summary>For files outside an area: dialogue and asset files, and files that can't go under one.</summary>
         public bool Shows(AuthoringFile file, Func<AuthoringFile, bool> isPending) {
             return Shows(file, false, isPending);
         }

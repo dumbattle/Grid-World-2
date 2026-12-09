@@ -50,3 +50,7 @@ Maps/edits/
 # Dialogue files, drafted and imported by Claude. The test file is kept for the round-trip test.
 Maps/dialogue/*
 !Maps/dialogue/TEST_dialogue.txt
+
+# Asset files for entity definitions, speakers, and progress keys. The test file is kept for the round-trip test.
+Maps/assets/*
+!Maps/assets/TEST_assets.txt

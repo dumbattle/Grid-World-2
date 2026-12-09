@@ -5,11 +5,12 @@ using System.IO;
 namespace GridWorld {
     /// <summary>
     /// What the <see cref="AuthoringWindow"/> shows: each world's areas with the spec and edit files
-    /// whose headers name them, the dialogue files, and the files that can't go under an area.
+    /// whose headers name them, the dialogue and asset files, and the files that can't go under an area.
     /// </summary>
     public class AuthoringIndex {
         public List<AuthoringWorld> worlds = new List<AuthoringWorld>();
         public List<AuthoringFile> dialogue = new List<AuthoringFile>();
+        public List<AuthoringFile> assets = new List<AuthoringFile>();
         /// <summary>Spec and edit files with no usable header, an unknown world, or an unknown area.</summary>
         public List<AuthoringFile> problems = new List<AuthoringFile>();
 
@@ -28,6 +29,10 @@ namespace GridWorld {
             foreach (var file in files) {
                 if (file.kind == AuthoringFileKind.Dialogue) {
                     index.dialogue.Add(file);
+                    continue;
+                }
+                if (file.kind == AuthoringFileKind.Asset) {
+                    index.assets.Add(file);
                     continue;
                 }
                 if (file.world == null || file.areaId == null) {
@@ -63,6 +68,7 @@ namespace GridWorld {
                 }
             }
             index.dialogue.Sort(byName);
+            index.assets.Sort(byName);
             index.problems.Sort(byName);
             return index;
         }
@@ -81,9 +87,12 @@ namespace GridWorld {
                 file.world = edits?.world;
                 file.areaId = edits?.areaId;
             }
-            else {
+            else if (kind == AuthoringFileKind.Dialogue) {
                 var dialogues = DialogueFileParser.Parse(text, file.name, errors);
                 file.dialogueCount = dialogues?.dialogues.Count ?? 0;
+            }
+            else {
+                file.assetCount = AssetFileParser.Parse(text, file.name, errors).assets.Count;
             }
             if (errors.Count > 0) {
                 file.error = errors.Count > 1 ? $"{errors[0]} (and {errors.Count - 1} more)" : errors[0];
@@ -91,12 +100,13 @@ namespace GridWorld {
             return file;
         }
 
-        /// <summary>Every <c>.txt</c> file in the three folders that exist, read with <see cref="Read"/>.</summary>
-        public static List<AuthoringFile> ReadFolders(string specs, string edits, string dialogue) {
+        /// <summary>Every <c>.txt</c> file in the four folders that exist, read with <see cref="Read"/>.</summary>
+        public static List<AuthoringFile> ReadFolders(string specs, string edits, string dialogue, string assets) {
             var files = new List<AuthoringFile>();
             ReadFolder(files, AuthoringFileKind.Spec, specs);
             ReadFolder(files, AuthoringFileKind.Edit, edits);
             ReadFolder(files, AuthoringFileKind.Dialogue, dialogue);
+            ReadFolder(files, AuthoringFileKind.Asset, assets);
             return files;
         }
 

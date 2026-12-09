@@ -28,7 +28,7 @@ namespace GridWorld {
         void CheckAll() {
             path2check.Clear();
             var jobs = new List<KeyValuePair<AuthoringArea, List<AuthoringFile>>>();
-            int total = index.dialogue.Count;
+            int total = index.dialogue.Count + index.assets.Count;
             foreach (var world in index.worlds) {
                 foreach (var area in world.areas) {
                     if (area.exists && area.specs.Count + area.edits.Count > 0) {
@@ -57,6 +57,11 @@ namespace GridWorld {
                         }
                     }
                 }
+                // Asset files first, as Import runs them first.
+                foreach (var file in index.assets) {
+                    EditorUtility.DisplayProgressBar("Check Changes", file.name, (float)done++ / total);
+                    Store(file, RunCheck(file));
+                }
                 foreach (var file in index.dialogue) {
                     EditorUtility.DisplayProgressBar("Check Changes", file.name, (float)done++ / total);
                     Store(file, RunCheck(file));
@@ -83,7 +88,7 @@ namespace GridWorld {
         }
 
         // Specs for areas that aren't built and files that can't go under an area have nothing to
-        // check. The area is null for a dialogue file.
+        // check. The area is null for a dialogue or asset file.
         AuthoringFile FindCheckable(string path, out AuthoringArea area) {
             foreach (var world in index.worlds) {
                 foreach (var candidate in world.areas) {
@@ -98,7 +103,7 @@ namespace GridWorld {
                 }
             }
             area = null;
-            return index.dialogue.Find(f => f.path == path);
+            return index.dialogue.Find(f => f.path == path) ?? index.assets.Find(f => f.path == path);
         }
 
         static Scene SceneOf(string scenePath) {
@@ -134,6 +139,8 @@ namespace GridWorld {
                         return MapSpecCommands.Check(file.path);
                     case AuthoringFileKind.Edit:
                         return FeatureEditCommands.Check(file.path);
+                    case AuthoringFileKind.Asset:
+                        return AssetFileImportCommands.Check(file.path);
                     default:
                         return DialogueImportCommands.Check(file.path);
                 }

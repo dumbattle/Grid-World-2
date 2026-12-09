@@ -600,8 +600,11 @@ namespace GridWorld {
             }
         }
 
-        // Turns mapread's paths, points[1].tile and points.size, into Unity's property paths.
-        static SerializedProperty FindProperty(SerializedObject serialized, string fieldPath, out string error) {
+        /// <summary>
+        /// Turns mapread's paths, points[1].tile and points.size, into a property. Returns null and sets
+        /// <paramref name="error"/>, which reads after the object's type name, if there's no such field.
+        /// </summary>
+        internal static SerializedProperty FindProperty(SerializedObject serialized, string fieldPath, out string error) {
             error = null;
             if (fieldPath.StartsWith("m_")) {
                 error = $"field '{fieldPath}' belongs to Unity, and edits only change the component's own fields.";
