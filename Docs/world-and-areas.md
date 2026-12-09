@@ -42,7 +42,7 @@ A system gets a context from `world.GetContext<T>()`, which creates it once and 
 | Context | Permissions | Used by |
 |---|---|---|
 | `WorldSetupContext` | InitializeWorld | Startup: areas, the random seed, and the view size |
-| `FeatureLoadContext` | ReadTileAccess, ReadEntities, QueryEntities, QueryFeatures, ReadAreas, ReadCamera, SpawnEntities, QuerySpawnZones, LoadFeatures | Feature types' `Load`, `SpawnSystem`, and every `SpawnZone` |
+| `FeatureLoadContext` | ReadTileAccess, ReadEntities, QueryEntities, QueryFeatures, ReadAreas, ReadCamera, SpawnEntities, QuerySpawnZones, ReadProgress, LoadFeatures | Feature types' `Load`, `SpawnSystem`, and every `SpawnZone` |
 | `FeatureUnloadContext` | ReadEntities, QueryFeatures, UnloadFeatures, DespawnEntities | Every parent's `TryUnloadChild` and every feature's `Unload` |
 | `AreaLoadingContext` | ReadAreas, QueryAreas, QueryFeatures, MarkAreasLoaded, ManageLoads | `FeatureLifecycleSystem` in the spawn phase. It hands out `FeatureLoadContext` |
 | `AreaUnloadingContext` | ReadAreas, QueryAreas, QueryFeatures, MarkAreasUnloaded, ManageUnloads | `FeatureLifecycleSystem` in the despawn phase. It hands out `FeatureUnloadContext` |
@@ -119,7 +119,7 @@ Each area has a loaded flag next to its active flag. `IsAreaLoaded(index)` reads
 `FeatureLifecycleSystem` takes the feature type catalogue in its constructor, through `PhaseExecutionManager(catalogue)`, and holds no state.
 
 - **Despawn phase** (`RunDespawnPhase`, with `AreaUnloadingContext`): first, every area that's loaded but no longer active unloads its features (`UnloadAll`) and is marked unloaded. Then unload requests resolve (below).
-- **Spawn phase** (`LoadActiveAreas`, with `AreaLoadingContext`): every active area that isn't loaded loads its features (`LoadAll`) and is marked loaded, before spawn zones tick.
+- **Spawn phase** (`LoadActiveAreas`, with `AreaLoadingContext`): every active area that isn't loaded loads its features (`LoadAll`), skipping records whose [load condition](#load-conditions) doesn't hold, and is marked loaded, before spawn zones tick.
 - The lifecycle's contexts hand out `FeatureLoadContext` and `FeatureUnloadContext` with `GetFeatureLoadContext` and `GetFeatureUnloadContext`, under ManageLoads and ManageUnloads, and pass them to the areas and parents. They never add or remove features themselves.
 - An area activated in one tick loads in the next tick's spawn phase, and one deactivated unloads in the next tick's despawn phase. An area deactivated and reactivated between two ticks stays loaded.
 - Each area load and unload logs its count and time: `Grid World: loaded 7 features in area 'TEST_a' in 0.4 ms.`
@@ -135,7 +135,7 @@ Each area has a loaded flag next to its active flag. `IsAreaLoaded(index)` reads
 
 ## Progress
 
-Story flags and counters, as integers that only go up. A flag is a key that reaches 1, and a counter is the same key raised further. Part of the [progression milestone](plans/progression.md): nothing reacts to the values yet.
+Story flags and counters, as integers that only go up. A flag is a key that reaches 1, and a counter is the same key raised further. Part of the [progression milestone](plans/progression.md).
 
 - **`ProgressKeySO`** (Create → Grid World/Progress Key) names one value. Its `id` follows the [feature ID](authoring-areas.md#feature-ids) format and is the save key, so renaming the asset keeps the value. Two keys whose IDs differ only by case share a value.
 - **`WorldProgress`** on `world.progress` holds `id2value`. A key never set reads 0. Saving isn't built yet.
@@ -151,6 +151,22 @@ A negative amount or `n`, a null key, and a key with an empty or badly formed ID
 
 Cutscenes advance progress with the [builder steps](cutscenes.md#cutscenebuilder) `AdvanceProgress` and `RaiseProgress`, and an `Extend` reads it with `GetProgress` to branch. The root's Inspector lists the values in Play mode. See [`WorldRootBehaviour`](root-view-camera.md#worldrootbehaviour).
 
+### Load conditions
+
+A `ProgressCondition` is a yes or no question about progress, stored with `[SerializeReference]` so conditions nest:
+
+| Class | Holds when |
+|---|---|
+| `ProgressAtLeast(key, n = 1)` | The key's value is at least `n`. With 1, the flag is set |
+| `ProgressNot(condition)` | Its condition doesn't |
+| `ProgressAll(conditions)` | Every one of its conditions does |
+| `ProgressAny(conditions)` | At least one of its conditions does |
+
+- `Holds(ctx)` needs ReadProgress. `FindError()` returns what's wrong, or null: a missing key, a key with a bad ID, a negative `n`, an empty child, or an empty `All` or `Any` list. It looks inside nested conditions.
+- Every feature with an ID has an optional **Load When** condition, and the bake copies it onto the record's `loadWhen`. See [Load conditions](authoring-areas.md#load-conditions).
+- `LoadedArea.LoadRecord` first throws if the condition has an error, naming the area and the record. Then, if the condition doesn't hold, it returns false and leaves the record's slot empty, which isn't an error and isn't counted by `LoadAll`. `ignoreConditions: true` loads it anyway, as [the load check](authoring-areas.md#the-load-check) does.
+- Conditions are read only when an area loads. A feature already loaded stays, and one skipped stays away, until its area unloads and loads again. A cutscene that should change the world at once removes a feature itself with `RequestUnloadFeature`.
+
 ## Startup
 
 `WorldStartup.Load(setup, load, worldData, catalogue)`, called by the root, runs two steps:
@@ -158,7 +174,7 @@ Cutscenes advance progress with the [builder steps](cutscenes.md#cutscenebuilder
 1. `AddAreas(setup, areas)`, with `WorldSetupContext`:
    - `WorldValidation.FindError` checks for missing areas, empty or duplicate IDs, and overlapping bounds. Any error throws before anything is added.
    - Every area's tiles are added, with `AddArea(id, tiles, offset)`, which also registers the area and its offset in `areas`, and each area gets its `LoadedArea` with its data.
-2. `LoadGlobalFeatures(load, areas, catalogue)`, with `FeatureLoadContext`: every record whose type loads with the world is loaded once, under the global parent. Bad data throws, naming the area. Records with a missing class or an unknown type are skipped here, and logged when their area loads.
+2. `LoadGlobalFeatures(load, areas, catalogue)`, with `FeatureLoadContext`: every record whose type loads with the world is loaded once, under the global parent. Bad data throws, naming the area, and so does a load condition on one of these records, since they never load again. Records with a missing class or an unknown type are skipped here, and logged when their area loads.
 
 No area loads at startup. The root activates the starting areas, then loads them: see [Root](root-view-camera.md#worldrootbehaviour).
 

@@ -40,6 +40,7 @@ namespace GridWorld {
         /// Loads the records of <paramref name="areas"/> whose type loads with the world, such as the
         /// player spawn, after <see cref="AddAreas"/>. Throws on bad data, naming the area. Records
         /// with a missing class or an unknown type are skipped here, and reported when their area loads.
+        /// One with a load condition is an error, because these load once and never check it again.
         /// </summary>
         public static void LoadGlobalFeatures(FeatureLoadContext load, IReadOnlyList<AreaDataSO> areas, WorldFeatureCatalogue catalogue) {
             for (int i = 0; i < areas.Count; i++) {
@@ -53,6 +54,10 @@ namespace GridWorld {
                     var record = records[r];
                     if (record == null || !catalogue.TryGet(record.GetType(), out var loader) || !loader.loadsWithWorld) {
                         continue;
+                    }
+                    if (record is IdentifiedFeatureData identified && identified.loadWhen != null) {
+                        var name = identified.id.Length > 0 ? $"'{identified.id}'" : record.GetType().Name;
+                        throw new InvalidOperationException($"Area '{area.areaId}': {name} loads with the world, so it can't have a load condition.");
                     }
                     loader.LoadRecord(load, parent, area, record);
                 }

@@ -4,7 +4,7 @@ The world changes as the player advances. Cutscenes advance progress keys, autho
 
 Everything goes in `GridWorld` (`GridWorld.Editor` and `Tools/mapread.py` for slice 4), with test content in `Game`. No LPE changes.
 
-Status: in progress. Slice 1 is built; see [Progress](../world-and-areas.md#progress).
+Status: in progress. Slices 1 and 2 are built; see [Progress](../world-and-areas.md#progress) and [Load conditions](../world-and-areas.md#load-conditions).
 
 ## Design
 
@@ -27,13 +27,13 @@ Status: in progress. Slice 1 is built; see [Progress](../world-and-areas.md#prog
 - A read-only list of progress values on the root's Inspector in Play mode.
 - Tests: values never decrease, keys compare ignoring case, a missing key reads 0.
 
-## Slice 2: load conditions
+## Slice 2: load conditions (built)
 
-- `ProgressCondition`, stored with `[SerializeReference]`: `AtLeast(key, n)`, `Not`, `All`, and `Any`.
-- `IdentifiedFeatureBehaviour` gets an optional `loadWhen`, and the bake copies it onto `IdentifiedFeatureData`, so every feature type has it.
+- `ProgressCondition`, stored with `[SerializeReference]`: `ProgressAtLeast(key, n)`, `ProgressNot`, `ProgressAll`, and `ProgressAny`, with an Inspector dropdown that shares its code with the cutscene picker. An empty `All` or `Any` list is an error.
+- `IdentifiedFeatureBehaviour` gets an optional `loadWhen`, and the bake copies it onto `IdentifiedFeatureData` as a separate instance, so every feature type has it.
 - `LoadedArea.LoadRecord` checks it. A failed condition leaves the slot empty and isn't an error. `FeatureLoadContext` gets ReadProgress.
-- The load check reports bad conditions, such as a null key or a negative `n`, and loads each area with conditions ignored, so features that load only later in the game are still checked. It also reports duplicate `ProgressKeySO` IDs.
-- A `loadWhen` on a feature that loads with the world, such as the player spawn, is a bake error.
+- The load check reports bad conditions, such as a null key or a negative `n`, and loads each area with conditions ignored, so features that load only later in the game are still checked. **Check World Loading** also reports bad and duplicate `ProgressKeySO` IDs, and so does the key's Inspector.
+- A `loadWhen` on a feature that loads with the world, such as the player spawn, throws at startup, so the bake's load check reports it.
 - Tests: a record loads, is skipped, and loads again after progress advances and the area reloads.
 
 ## Slice 3: conditional talk
@@ -51,14 +51,14 @@ Status: in progress. Slice 1 is built; see [Progress](../world-and-areas.md#prog
 In `Game`, prefixed `TEST_`, built by Create Test World:
 
 - Talking to an NPC advances `TEST_met_elder`, and its dialogue changes at once.
-- A second NPC with `loadWhen: AtLeast(TEST_met_elder, 1)` appears after walking away and back.
+- A second NPC with `loadWhen: AtLeast(TEST_met_elder, 1)` appears after going into the house and back out.
 - A single-use trigger with `loadWhen: Not(AtLeast(TEST_trigger_seen, 1))`, whose cutscene advances that key and removes the trigger with `RequestUnloadFeature`.
 
-## Recommendations, not yet confirmed
+## Recommendations
 
-1. **Single-use triggers** use `loadWhen` plus a cutscene that removes the trigger, rather than an `enabledWhen` each system checks when firing, so the logic stays in one place. Add a helper if the extra line gets repetitive.
-2. **Game-defined conditions,** such as "has item", wait until the game extension pattern is proven and a real case needs one.
-3. **Naming rules:** add "Advance" and "Remove" to [naming-rules.md](../../.claude/skills/capability-review/naming-rules.md). This changes a skill file, so it needs its own approval.
+1. **Single-use triggers** (confirmed, built in slice 2) use `loadWhen` plus a cutscene that removes the trigger, rather than an `enabledWhen` each system checks when firing, so the logic stays in one place. Add a helper if the extra line gets repetitive.
+2. **Game-defined conditions** (not yet confirmed), such as "has item", wait until the game extension pattern is proven and a real case needs one.
+3. **Naming rules** (not yet confirmed): add "Advance" and "Remove" to [naming-rules.md](../../.claude/skills/capability-review/naming-rules.md). This changes a skill file, so it needs its own approval.
 
 ## Not in this milestone
 
@@ -66,4 +66,4 @@ Saving, conditions on spawn zone mobs, swapping features live without an area re
 
 ## Editor steps
 
-None for slices 1 and 2. Create Test World builds the test content.
+None for slices 1 and 2. Create Test World builds the test content. Slice 2 built the elder, the friend, and the single-use trigger; the elder's dialogue changing at once waits for slice 3.

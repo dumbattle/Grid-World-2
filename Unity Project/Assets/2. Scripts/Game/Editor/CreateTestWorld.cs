@@ -118,6 +118,11 @@ namespace Game {
                 cancelChoice: 1, choices: new[] { "Yes", "No" }, position: DialogueBoxPosition.Top);
             CreateDialogue("TEST_Dialogue_Yes", "You picked Yes, the first choice.");
             CreateDialogue("TEST_Dialogue_No", "You picked No, the second choice.");
+            CreateDialogue("TEST_Dialogue_Elder", "A test elder. Talking to me advances TEST_met_elder. Go into the house and come back out, and a friend stands to my right.");
+            CreateDialogue("TEST_Dialogue_Friend", "I load only once TEST_met_elder is at least 1.");
+            CreateDialogue("TEST_Dialogue_Once", "A single-use trigger. It advances TEST_trigger_seen and removes itself, and doesn't come back when the area reloads.");
+            CreateProgressKey("TEST_Key_MetElder", "TEST_met_elder");
+            CreateProgressKey("TEST_Key_TriggerSeen", "TEST_trigger_seen");
             CreatePanelSettings();
             var defaultBlip = CreateBlip("TEST_Blip_Default", 440);
             var lastIndicator = CreateSquareIndicator("TEST_Indicator_Last");
@@ -157,6 +162,11 @@ namespace Game {
             var signDialogue = Load<DialogueSO>(DataFolder, "TEST_Dialogue_Sign");
             var questionCutscene = new TestQuestionCutscene(Load<DialogueSO>(DataFolder, "TEST_Dialogue_Question"),
                 Load<DialogueSO>(DataFolder, "TEST_Dialogue_Yes"), Load<DialogueSO>(DataFolder, "TEST_Dialogue_No"));
+            var metElder = Load<ProgressKeySO>(DataFolder, "TEST_Key_MetElder");
+            var triggerSeen = Load<ProgressKeySO>(DataFolder, "TEST_Key_TriggerSeen");
+            var elderCutscene = new TestProgressCutscene(Load<DialogueSO>(DataFolder, "TEST_Dialogue_Elder"), metElder);
+            var friendDialogue = Load<DialogueSO>(DataFolder, "TEST_Dialogue_Friend");
+            var onceCutscene = new TestProgressCutscene(Load<DialogueSO>(DataFolder, "TEST_Dialogue_Once"), triggerSeen, "TEST_a_once_trigger");
             var dataA = Load<AreaDataSO>(DataFolder, "TEST_AreaA");
             var dataB = Load<AreaDataSO>(DataFolder, "TEST_AreaB");
             var dataC = Load<AreaDataSO>(DataFolder, "TEST_AreaC");
@@ -195,6 +205,14 @@ namespace Game {
                     AddInteractTile(root, "TEST_a_unload_trigger", new Vector2Int(9, 8), Vector2Int.one, new TestUnloadFeatureCutscene("TEST_a_dance_trigger"));
                     // The gap in the house's bottom wall: walk up into it.
                     AddDoor(root, "TEST_a_house_door", HouseDoorTile, HouseId, HouseArrivalTile, Direction4.Enum.up);
+                    // Up near the top wall, left of the patrol: talk to the elder, go into the house so
+                    // TEST_a unloads, come back out, and the friend appears on the elder's right.
+                    AddNpcWithInteraction(root, "TEST_Elder", "TEST_a_elder", villager, new Vector2Int(6, 12), elderCutscene);
+                    var friend = AddTalker(root, "TEST_a_elder_friend", villager, new Vector2Int(7, 12), friendDialogue);
+                    SetLoadWhen(friend.GetComponent<NpcBehaviour>(), new ProgressAtLeast(metElder));
+                    // Near the bottom-left corner: walk onto it once. It's gone at once, and stays gone.
+                    var once = AddTrigger(root, "TEST_a_once_trigger", new Vector2Int(2, 2), Vector2Int.one, onceCutscene);
+                    SetLoadWhen(once, new ProgressNot(new ProgressAtLeast(triggerSeen)));
                     AddWanderer(root, "TEST_a_wanderer", villager, new Vector2Int(15, 4), new RectInt(12, 2, 7, 5));
                     AddPatroller(root, "TEST_a_patroller", guard, PatrolMode.PingPong,
                         new PatrolPointSettings(new Vector2Int(12, 12), Direction4.Enum.left, 60),
@@ -488,11 +506,33 @@ namespace Game {
             properties.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        static void AddTalker(Transform root, string id, EntityDefinitionSO definition, Vector2Int tile, DialogueSO dialogue) {
+        static GameObject AddTalker(Transform root, string id, EntityDefinitionSO definition, Vector2Int tile, DialogueSO dialogue) {
             var talk = AddNpc(root, "TEST_Talker", id, definition, tile).AddComponent<NpcTalkBehaviour>();
             var properties = new SerializedObject(talk);
             properties.FindProperty("dialogue").objectReferenceValue = dialogue;
             properties.ApplyModifiedPropertiesWithoutUndo();
+            return talk.gameObject;
+        }
+
+        static void AddNpcWithInteraction(Transform root, string name, string id, EntityDefinitionSO definition, Vector2Int tile, ICutscene cutscene) {
+            var interact = AddNpc(root, name, id, definition, tile).AddComponent<NpcInteractBehaviour>();
+            var properties = new SerializedObject(interact);
+            properties.FindProperty("cutscene").managedReferenceValue = cutscene;
+            properties.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void SetLoadWhen(IdentifiedFeatureBehaviour feature, ProgressCondition condition) {
+            var properties = new SerializedObject(feature);
+            properties.FindProperty("loadWhen").managedReferenceValue = condition;
+            properties.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void CreateProgressKey(string name, string id) {
+            CreateAsset<ProgressKeySO>(name, key => {
+                var properties = new SerializedObject(key);
+                properties.FindProperty("id").stringValue = id;
+                properties.ApplyModifiedPropertiesWithoutUndo();
+            });
         }
 
         static void AddInteractTile(Transform root, string id, Vector2Int tile, Vector2Int size, ICutscene cutscene) {
@@ -507,16 +547,18 @@ namespace Game {
             properties.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        static void AddTrigger(Transform root, string id, Vector2Int tile, Vector2Int size, ICutscene cutscene) {
+        static TriggerBehaviour AddTrigger(Transform root, string id, Vector2Int tile, Vector2Int size, ICutscene cutscene) {
             var triggerObject = new GameObject("TEST_Trigger");
             triggerObject.transform.SetParent(root, false);
             triggerObject.transform.position = new Vector3(tile.x + 0.5f, tile.y + 0.5f);
 
-            var properties = new SerializedObject(triggerObject.AddComponent<TriggerBehaviour>());
+            var trigger = triggerObject.AddComponent<TriggerBehaviour>();
+            var properties = new SerializedObject(trigger);
             properties.FindProperty("id").stringValue = id;
             properties.FindProperty("size").vector2IntValue = size;
             properties.FindProperty("cutscene").managedReferenceValue = cutscene;
             properties.ApplyModifiedPropertiesWithoutUndo();
+            return trigger;
         }
 
         static void AddDoor(Transform root, string id, Vector2Int tile, string destinationArea, Vector2Int destinationTile, Direction4.Enum facing) {

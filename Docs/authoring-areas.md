@@ -234,16 +234,17 @@ It:
 | Two features in the scene with the same ID, or an ID with characters that aren't allowed | Error naming them, no bake |
 | A feature ID also used in another area | Error naming both areas |
 | A record that fails to load, or something left behind after its area unloads | Error naming the area and record; the bake fails |
+| A bad load condition, or a load condition on the player spawn | Error naming the area and record, from the load check; the bake fails |
 
 ### The load check
 
 `WorldLoadCheck`, in the Editor assembly, catches bad baked data before play. For one area it builds a scratch world with every area's tiles, so a door into another area can be checked, then:
 
-1. Loads the area's records that load with the world, such as the player spawn, with `WorldStartup.LoadGlobalFeatures`, as startup does. An error there is reported and stops the check.
-2. Loads the area's other records one at a time through the catalogue from `BuildFeatureCatalogue()`, and reports every error a feature type's `Load` throws, naming the area, the record's index, its type, and its ID. A missing record class and an unregistered type are reported the same way.
+1. Loads the area's records that load with the world, such as the player spawn, with `WorldStartup.LoadGlobalFeatures`, as startup does. An error there, including a load condition on one of these records, is reported and stops the check.
+2. Loads the area's other records one at a time through the catalogue from `BuildFeatureCatalogue()`, ignoring [load conditions](#load-conditions) so features that load only later in the game are checked too, and reports every error a feature type's `Load` throws, naming the area, the record's index, its type, and its ID. A missing record class, an unregistered type, and a bad load condition are reported the same way.
 3. If every record loaded, unloads the area with `LoadedArea.UnloadAll`, and reports anything left besides the player: loaded features, entities, trigger and interaction tiles, and spawn zones. That catches a feature that forgets to remove what it added. After a load error it skips this step, since a half-loaded record would show up as leftovers.
 
-`CheckArea(areas, areaId, catalogue)` and `CheckWorld(areas, catalogue)` return the errors as a list, so tests can call them. The bake runs `CheckArea` for the area it baked, and **Grid World → Check World Loading** runs `CheckWorld` over every world data asset, logging each error, or a success message if there are none. Startup doesn't run it.
+`CheckArea(areas, areaId, catalogue)` and `CheckWorld(areas, catalogue)` return the errors as a list, so tests can call them. The bake runs `CheckArea` for the area it baked, and **Grid World → Check World Loading** runs `CheckWorld` over every world data asset, then checks every `ProgressKeySO` in the project with `ProgressKeyChecks`, logging each error, or a success message if there are none. Startup doesn't run it.
 
 ### Interiors
 
@@ -288,6 +289,16 @@ The checks cover the open scenes and the baked data of every other area in the s
 - Double-click an ID to edit it in place. Enter sets it, and Escape cancels.
 - Filter with the search box, which matches IDs and names, and **Problems only**. Sort by area, kind, ID, or name.
 - **Show unopened areas** adds the baked features of areas whose scenes are closed, greyed out with an **Open Scene** button.
+
+### Load conditions
+
+Every feature with an ID field also has an optional **Load When**. While it doesn't hold, the feature doesn't load with its area, and it's checked again each time the area loads. See [Load conditions](world-and-areas.md#load-conditions) for the classes and when they're read.
+
+- The field has a dropdown of condition classes (`ProgressConditionPicker`), and so does each entry in an **All** or **Any** list. **At Least** takes a progress key and a value, 1 by default.
+- The bake copies the condition onto the record with `ProgressConditionCopy`, so the scene and the baked asset never share one instance.
+- The player spawn loads with the world, so a condition on it is a load check error.
+- A **Progress Key** asset (*Create → Grid World → Progress Key*) shows a red box in its Inspector when its ID is badly formed or another key has it, since two keys with one ID would share a value. **Check World Loading** reports the same for every key in the project.
+- Feature edit files and `mapread.py features` don't handle conditions yet. Set them in the Inspector.
 
 ### Reading features
 
@@ -362,7 +373,7 @@ set  TEST_a_dance_wall  InteractTileBehaviour.cutscene.dialogue  from none  to "
 
 - A field inside one is set by its path, such as `cutscene.dialogue`. If the field holds `none`, or a class without that field, the conflict says what it holds.
 - Setting the field itself changes its class, or clears it with `none`. The new instance starts with its class's defaults, so set its fields after the class change. Setting a field and then changing the class in the same file is a conflict.
-- A class is named as `features` prints it, or as `Namespace.Class` when two usable classes share a short name. It must fit the field's type, be `[Serializable]` and not abstract, and have a parameterless constructor, the same classes the Inspector's cutscene picker offers (`SerializeReferenceTypes`).
+- A class is named as `features` prints it, or as `Namespace.Class` when two usable classes share a short name. It must fit the field's type, be `[Serializable]` and not abstract, and have a parameterless constructor, the same classes the Inspector's pickers offer (`SerializeReferenceTypes`).
 
 **Adding features:**
 
@@ -453,7 +464,7 @@ For a feature that needs an ID, derive from `IdentifiedFeatureBehaviour` and `Id
 - Four 16 px placeholder tiles: `TEST_GroundA`, `TEST_GroundB`, `TEST_Floor`, and `TEST_Wall`.
 - `TEST_TilePropertyTable`, `TEST_WorldSettings`, `TEST_WorldData`, and `TEST_AreaA`, `TEST_AreaB`, `TEST_AreaC`, and `TEST_AreaHouse` data.
 - Definitions: `TEST_Player` (orange), `TEST_Villager` (blue), `TEST_Guard` (purple, walking at 20 ticks a tile), and `TEST_Slime` (pink, walking at 24), and `TEST_Talker` (blue, with a speaker).
-- Dialogue: `TEST_Dialogue_Talker`, `TEST_Dialogue_Sign`, and `TEST_Dialogue_Question` with its answers `TEST_Dialogue_Yes` and `TEST_Dialogue_No`, the speakers `TEST_Speaker_Talker` and `TEST_Speaker_Visitor` with their `TEST_Icon_*` sprites, `TEST_DialogueBoxSettings` with its `TEST_Indicator_Last` sprite, the generated `TEST_Blip_*` sounds in `7. Audio/Test`, plus `TEST_PanelSettings` and its `TEST_UITheme.tss`, and the `TEST_DialogueBox.uss` overrides, for the text box.
+- Dialogue: `TEST_Dialogue_Talker`, `TEST_Dialogue_Sign`, and `TEST_Dialogue_Question` with its answers `TEST_Dialogue_Yes` and `TEST_Dialogue_No`, `TEST_Dialogue_Elder`, `TEST_Dialogue_Friend`, and `TEST_Dialogue_Once`, the speakers `TEST_Speaker_Talker` and `TEST_Speaker_Visitor` with their `TEST_Icon_*` sprites, `TEST_DialogueBoxSettings` with its `TEST_Indicator_Last` sprite, the generated `TEST_Blip_*` sounds in `7. Audio/Test`, plus `TEST_PanelSettings` and its `TEST_UITheme.tss`, and the `TEST_DialogueBox.uss` overrides, for the text box.
 - `TEST_Main`: the camera with an audio listener, a `TEST_Dialogue Box` with an audio source, a `TEST_Screen Fade` sorted above the box, and a `TEST_World Root`, which is a `TestWorldRootBehaviour` with `UI/Cancel` as its cancel action. Pressing `Player/Attack` (Enter or left click) asks for the entity the player faces to be removed, and logs it. Pressing `Player/Jump` (Space) plays [the test cutscene](cutscenes.md#the-test-cutscene) with it.
 - Three areas in a row, with walls on the outer edges and one block each: `TEST_Area_c`, area `TEST_c` (-24,0 to 0,16); `TEST_Area_a`, area `TEST_a` (0,0 to 24,16); and `TEST_Area_b`, area `TEST_b` (24,0 to 48,16). C touches A but not B, so standing in C deactivates B. The player spawns in `TEST_a` at (5, 5), facing down.
 - NPCs:
@@ -465,8 +476,11 @@ For a feature that needs an ID, derive from `IdentifiedFeatureBehaviour` and `Id
 - In `TEST_a`, a talking `TEST_Talker` at (2,5), three tiles left of the spawn, a sign at (10,7), on the right of the wall block, and a question with choices at (8,7), on its left; see [Dialogue](dialogue.md#test-content).
 - In `TEST_a`, a fader villager at (7,3), two tiles right of and below the spawn, whose interaction fades the screen out and back in. Pressing `Player/Attack` at it while the screen is black shows a cutscene fast forwarding; see [Cutscenes](cutscenes.md#the-test-cutscene).
 - In `TEST_a`, a trigger at (5,2), three tiles below the spawn, that spins the player; see [Triggers](triggers.md#test-content). An interact tile at (9,8), the middle of the wall block's top row, unloads that trigger by its feature ID through `TestUnloadFeatureCutscene`: face it from above and press `Player/Interact`, and the trigger stops working until `TEST_a` reloads or the next Play.
+- In `TEST_a`, [progress](world-and-areas.md#progress) content, using the keys `TEST_Key_MetElder` (`TEST_met_elder`) and `TEST_Key_TriggerSeen` (`TEST_trigger_seen`) and `TestProgressCutscene`, which shows a dialogue, advances a key, and can unload a feature:
+  - An elder villager at (6,12) whose interaction shows `TEST_Dialogue_Elder` and advances `TEST_met_elder`. A friend at (7,12), talking with `TEST_Dialogue_Friend`, loads only once that key is at least 1. `TEST_a` touches both other outdoor areas, so to see the friend appear, go into the house and come back out.
+  - A single-use trigger at (2,2), loading only while `TEST_trigger_seen` is 0. Stepping on it shows `TEST_Dialogue_Once`, advances the key, and unloads the trigger, which doesn't come back when `TEST_a` reloads.
 - In `TEST_a`, a walled house from (19,8) to (21,10) with a door at (20,8), leading to the `TEST_house` interior in `TEST_Area_house`, which has a mat back out; see [Doors](doors.md#test-content).
-- Every feature has an ID: `TEST_player_spawn`, `TEST_a_spinner`, `TEST_a_wanderer`, `TEST_a_patroller`, `TEST_a_greeter`, `TEST_a_fader`, `TEST_a_dance_wall`, `TEST_a_talker`, `TEST_a_sign`, `TEST_a_question`, `TEST_a_dance_trigger`, `TEST_a_unload_trigger`, `TEST_a_house_door`, `TEST_house_exit`, `TEST_b_patroller`, `TEST_b_wanderer`, `TEST_b_slime_zone`, and `TEST_c_wanderer`.
+- Every feature has an ID: `TEST_player_spawn`, `TEST_a_spinner`, `TEST_a_wanderer`, `TEST_a_patroller`, `TEST_a_greeter`, `TEST_a_fader`, `TEST_a_dance_wall`, `TEST_a_talker`, `TEST_a_sign`, `TEST_a_question`, `TEST_a_dance_trigger`, `TEST_a_unload_trigger`, `TEST_a_elder`, `TEST_a_elder_friend`, `TEST_a_once_trigger`, `TEST_a_house_door`, `TEST_house_exit`, `TEST_b_patroller`, `TEST_b_wanderer`, `TEST_b_slime_zone`, and `TEST_c_wanderer`.
 
 Each asset gets its settings before it's first written, because values set after `CreateAsset` were sometimes lost when an asset was recreated at the same path. At the end, the tool checks that `TEST_WorldData` has its settings, its tile table, and all four areas, and logs an error instead of the success message if not. One bake warning is expected: `TEST_a` bakes before the house, so its door warns that `TEST_house` isn't in the world yet.
 

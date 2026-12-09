@@ -6,7 +6,7 @@ namespace GridWorld {
     /// <summary>
     /// The classes a <c>[SerializeReference]</c> field can hold, and their names in edit files: the
     /// short class name, or <c>Namespace.Class</c> when another usable class shares the short name.
-    /// The cutscene picker and feature edits share it, so both offer the same classes.
+    /// The pickers and feature edits share it, so they offer the same classes.
     /// </summary>
     public static class SerializeReferenceTypes {
         static readonly Dictionary<Type, List<Type>> baseType2usable = new Dictionary<Type, List<Type>>();

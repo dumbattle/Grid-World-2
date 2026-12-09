@@ -6,7 +6,8 @@ namespace GridWorld {
     /// The parent of the features loaded from one area's records. It keeps one slot per record,
     /// holding the record's feature while it's loaded. Unloading a child empties its slot, and
     /// unloading the area skips slots already empty. Records whose type loads with the world, such
-    /// as the player spawn, are never loaded here.
+    /// as the player spawn, are never loaded here, and a record whose load condition doesn't hold
+    /// leaves its slot empty until the area loads again.
     /// </summary>
     public class LoadedArea : IFeatureParent {
         LoadedFeature[] slots = Array.Empty<LoadedFeature>();
@@ -57,10 +58,11 @@ namespace GridWorld {
 
         /// <summary>
         /// Loads one record through its feature type, and keeps the feature in the record's slot.
-        /// Returns false without loading anything if the record's type loads with the world instead.
-        /// Throws on bad data, naming the area.
+        /// Returns false without loading anything if the record's type loads with the world instead,
+        /// or if its load condition doesn't hold, unless <paramref name="ignoreConditions"/> is set,
+        /// as the load check does. Throws on bad data, including a bad load condition, naming the area.
         /// </summary>
-        public bool LoadRecord(FeatureLoadContext ctx, int index, WorldFeatureCatalogue catalogue) {
+        public bool LoadRecord(FeatureLoadContext ctx, int index, WorldFeatureCatalogue catalogue, bool ignoreConditions = false) {
             if (data == null) {
                 throw new InvalidOperationException($"Area '{areaId}' has no data to load records from.");
             }
@@ -85,6 +87,16 @@ namespace GridWorld {
             var loader = catalogue.Get(record.GetType(), areaId);
             if (loader.loadsWithWorld) {
                 return false;
+            }
+            if (record is IdentifiedFeatureData identified && identified.loadWhen != null) {
+                string error = identified.loadWhen.FindError();
+                if (error != null) {
+                    var name = identified.id.Length > 0 ? $"'{identified.id}'" : $"record {index}";
+                    throw new InvalidOperationException($"Area '{areaId}': {name} has a bad load condition. {error}");
+                }
+                if (!ignoreConditions && !identified.loadWhen.Holds(ctx)) {
+                    return false;
+                }
             }
             slots[index] = loader.LoadRecord(ctx, this, data, record);
             return true;

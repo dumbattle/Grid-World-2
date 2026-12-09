@@ -23,14 +23,18 @@ MonoBehaviour:
   interior: 1
   tiles: 000000000000000000000f00000000000000000000000f000f000f000f000f000f000f000f00000000000f000f000f000f000f000f000f000f00000000000f000f000f000f000f000f000f000f00000000000f000f000f000f000f000f000f000f00000000000f000f000f000f000f000f000f000f00000000000f000f000f000f000f000f000f000f0000000000000000000000000000000000000000000000
   features:
-  - rid: 8094317790376230953
+  - rid: 8094317813777039519
   references:
     version: 2
     RefIds:
-    - rid: 8094317790376230953
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 8094317813777039519
       type: {class: DoorData, ns: GridWorld, asm: GridWorld}
       data:
         featureId: TEST_house_exit
+        loadCondition:
+          rid: -2
         localTile: {x: 5, y: 0}
         tileCount: {x: 1, y: 1}
         destinationAreaId: TEST_a

@@ -1,6 +1,5 @@
 using System;
 using NUnit.Framework;
-using UnityEditor;
 
 namespace GridWorld.Tests {
     public class ProgressTests {
@@ -27,12 +26,7 @@ namespace GridWorld.Tests {
         }
 
         ProgressKeySO Key(string id) {
-            var key = assets.Create<ProgressKeySO>();
-            key.name = $"TEST_{id}";
-            var serialized = new SerializedObject(key);
-            serialized.FindProperty("id").stringValue = id;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-            return key;
+            return assets.ProgressKey(id);
         }
 
         // --- Functions ---

@@ -15,6 +15,16 @@ namespace GridWorld.Tests {
             return asset;
         }
 
+        /// <summary>A progress key with the given ID, named <c>TEST_</c> plus the ID.</summary>
+        public ProgressKeySO ProgressKey(string id) {
+            var key = Create<ProgressKeySO>();
+            key.name = $"TEST_{id}";
+            var serialized = new UnityEditor.SerializedObject(key);
+            serialized.FindProperty("id").stringValue = id;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return key;
+        }
+
         public AreaDataSO Area(string id, RectInt localBounds, Vector2Int offset, ushort fill = TileBits.EnterAll, params WorldFeatureData[] features) {
             var tiles = new ushort[localBounds.width * localBounds.height];
             for (int i = 0; i < tiles.Length; i++) {

@@ -7,8 +7,10 @@ namespace GridWorld {
     /// <summary>
     /// Loads an area's baked records into a scratch world, unloads the area, and reports every error
     /// a feature type's Load threw, then anything the unload left behind besides the player. Records
-    /// that load with the world, such as the player spawn, load first, as at startup. The
-    /// bake runs it for the area just baked, and a menu command runs it over every world.
+    /// that load with the world, such as the player spawn, load first, as at startup. Load conditions
+    /// are checked for errors but ignored, so features that load only later in the game are checked
+    /// too. The bake runs it for the area just baked, and a menu command runs it over every world
+    /// and checks every progress key's ID.
     /// </summary>
     public static class WorldLoadCheck {
         /// <summary>Checks every area in turn, each in its own scratch world. Empty if nothing is wrong.</summary>
@@ -66,7 +68,7 @@ namespace GridWorld {
             var records = area.featureRecords;
             for (int i = 0; i < records.Count; i++) {
                 try {
-                    loadedArea.LoadRecord(load, i, catalogue);
+                    loadedArea.LoadRecord(load, i, catalogue, ignoreConditions: true);
                 }
                 catch (Exception e) {
                     errors.Add($"Area '{area.areaId}', record {i}{Describe(records[i])}: {e.Message}");
@@ -139,8 +141,14 @@ namespace GridWorld {
                 }
             }
 
+            var keys = ProgressKeyChecks.FindAllInProject();
+            foreach (var error in ProgressKeyChecks.FindProblems(keys)) {
+                Debug.LogError($"Grid World: {error}");
+                problems++;
+            }
+
             if (problems == 0) {
-                Debug.Log($"Grid World: checked loading in {worlds} world data assets. Every area loads and unloads cleanly.");
+                Debug.Log($"Grid World: checked loading in {worlds} world data assets and {keys.Count} progress keys. Every area loads and unloads cleanly.");
             }
         }
     }
