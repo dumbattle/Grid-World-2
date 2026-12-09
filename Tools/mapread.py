@@ -1162,11 +1162,11 @@ def format_reference(rid, path, out, refs):
     """A [SerializeReference] field: its class, then the class's fields under the field's path, which
     is how 'set' reaches them. An empty field is 'none'."""
     entry = refs.get(rid)
-    if entry is None:
-        # Unity writes rid -2 for an empty field.
+    type_info = (entry.get("type") or {}) if entry else {}
+    if entry is None or rid == "-2" or not type_info.get("class"):
+        # Unity writes rid -2 for an empty field, and may list it with an empty class.
         out.append((path, "none"))
         return
-    type_info = entry.get("type") or {}
     # A nested class is written Outer/Inner, and edits name it by its own name, as C# does.
     class_name = (type_info.get("class") or "?").split("/")[-1]
     out.append((path, class_name))

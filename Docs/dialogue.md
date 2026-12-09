@@ -96,6 +96,7 @@ The add-on's optional **Variants** list holds `TalkVariant`s, each a [progress c
 
 - A variant with no condition, a bad condition, no dialogue, or a dialogue with no pages is a bake error naming the variant's number, and `NpcTalkData` checks the same when the area loads. The load check runs whatever the progress, so a variant that can't hold yet is still checked. A variant with no condition is an error rather than "always", because the usual dialogue already covers that.
 - The bake copies each condition, as it does `loadWhen`, so editing the scene afterward doesn't change the baked record.
+- The Inspector's **+** duplicates the last variant, and the add-on's `OnValidate` gives the duplicate its own copy of the condition, so editing one variant never changes another.
 - The expression warnings above cover every variant's dialogue too.
 - Variants are held by the `TalkCutscene`, not a component. The `dialogue` component holds only the usual dialogue.
 

@@ -238,6 +238,25 @@ namespace GridWorld.Tests {
             Assert.AreEqual(2, ((ProgressAtLeast)baked[1].condition).value);
         }
 
+        // The Inspector's + grows the list the same way, duplicating the last variant.
+        [Test]
+        public void OnValidate_GrowVariants_NewConditionIsItsOwn() {
+            var met = Dialogue("met", "hi");
+            var talk = TalkBehaviour(Dialogue("fallback", "hello"), (new ProgressAtLeast(metElder), met));
+
+            talk.Update();
+            talk.FindProperty("variants").arraySize = 2;
+            talk.ApplyModifiedProperties();
+            talk.Update();
+            talk.FindProperty("variants.Array.data[1].when.n").intValue = 5;
+            talk.ApplyModifiedProperties();
+            talk.Update();
+
+            Assert.AreEqual(1, talk.FindProperty("variants.Array.data[0].when.n").intValue);
+            Assert.AreEqual(5, talk.FindProperty("variants.Array.data[1].when.n").intValue);
+            Assert.AreSame(met, talk.FindProperty("variants.Array.data[1].dialogue").objectReferenceValue);
+        }
+
         [Test]
         public void Bake_VariantWithNoCondition_LogsErrorAndAddsNothing() {
             TalkBehaviour(Dialogue("fallback", "hello"), (null, Dialogue("met", "hi")));

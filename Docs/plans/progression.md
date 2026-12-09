@@ -4,7 +4,7 @@ The world changes as the player advances. Cutscenes advance progress keys, autho
 
 Everything goes in `GridWorld` (`GridWorld.Editor` and `Tools/mapread.py` for slice 4), with test content in `Game`. No LPE changes.
 
-Status: in progress. Slices 1 to 3 are built; see [Progress](../world-and-areas.md#progress), [Load conditions](../world-and-areas.md#load-conditions), and [Talk variants](../dialogue.md#talk-variants).
+Status: done. All four slices are built; see [Progress](../world-and-areas.md#progress), [Load conditions](../world-and-areas.md#load-conditions), [Talk variants](../dialogue.md#talk-variants), and [Conditions and talk variants](../authoring-areas.md#editing-features-from-text) in edit files.
 
 ## Design
 
@@ -42,10 +42,12 @@ Status: in progress. Slices 1 to 3 are built; see [Progress](../world-and-areas.
 - `TalkCutscene` holds the variants and picks the dialogue when it's built, so the line changes straight after progress advances.
 - Tests: the fallback, the first true variant winning, a change after advancing with no reload, and the bake and load errors.
 
-## Slice 4: authoring from text
+## Slice 4: authoring from text (built)
 
-- Feature edit files can set and clear `loadWhen` and talk variants.
-- `mapread.py features` exports them.
+- Feature edit files set and clear `loadWhen` and talk variants with the existing `set` edit, which already handles `[SerializeReference]` fields. No new syntax.
+- Growing a list with a `.size` edit gives each `[SerializeReference]` value inside a new element its own deep copy, so a new talk variant doesn't share its condition with the one above.
+- `mapread.py features` exports them, and prints an empty `[SerializeReference]` field as `none`.
+- Tests: setting, nesting, and clearing conditions, adding and clearing talk variants, applying a file twice, a class that isn't a condition, and growing both kinds of list.
 
 ## Test content
 

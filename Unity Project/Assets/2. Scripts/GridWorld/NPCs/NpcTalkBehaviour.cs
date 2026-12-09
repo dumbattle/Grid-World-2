@@ -14,6 +14,23 @@ namespace GridWorld {
         [Tooltip("Optional. The NPC says the first variant whose condition holds, or the dialogue above if none does. Checked each time the player talks.")]
         [SerializeField] List<TalkVariant> variants = new();
 
+        // The Inspector's + duplicates the last variant, and the duplicate still points at that
+        // variant's condition, so editing one would change both. Gives it its own copy.
+        void OnValidate() {
+            for (int i = 1; i < variants.Count; i++) {
+                var condition = variants[i]?.condition;
+                if (condition == null) {
+                    continue;
+                }
+                for (int j = 0; j < i; j++) {
+                    if (ReferenceEquals(variants[j]?.condition, condition)) {
+                        variants[i] = new TalkVariant(ProgressConditionCopy.Of(condition), variants[i].variantDialogue);
+                        break;
+                    }
+                }
+            }
+        }
+
         public override NpcAddonData Bake(WorldFeatureBaker baker, Vector2Int localTile) {
             if (dialogue == null) {
                 baker.LogError(this, $"NPC '{name}' has a talk add-on with no dialogue.");

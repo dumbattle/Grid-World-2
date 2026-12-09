@@ -298,7 +298,7 @@ Every feature with an ID field also has an optional **Load When**. While it does
 - The bake copies the condition onto the record with `ProgressConditionCopy`, so the scene and the baked asset never share one instance.
 - The player spawn loads with the world, so a condition on it is a load check error.
 - A **Progress Key** asset (*Create → Grid World → Progress Key*) shows a red box in its Inspector when its ID is badly formed or another key has it, since two keys with one ID would share a value. **Check World Loading** reports the same for every key in the project.
-- Feature edit files and `mapread.py features` don't handle conditions yet. Set them in the Inspector.
+- `mapread.py features` prints conditions like any `[SerializeReference]` field, and feature edit files set them with `set`. See [Conditions and talk variants](#editing-features-from-text).
 
 ### Reading features
 
@@ -322,7 +322,7 @@ NPC  Test-A_B
 - **Tile:** area-local, the floor of the object's world position, worked out through its parents' position, rotation, and scale. This matches the bake for a grid with 1x1 cells.
 - **Components:** the feature's own component first, then every other component on the object whose script is in `2. Scripts`. Each field is printed under its SerializedProperty path, such as `points[1].tile` or `points.size`.
 - **Values:** enums print by name, read from the C# source. Asset references print as paths, `none`, or `missing <guid>`. Vectors and rects print as plain numbers. Fields stored relative to the feature, a relative wander or zone region and patrol points, also show their area tiles in brackets. A field the scene was saved without shows as "(not saved yet, so its default)".
-- **Cutscenes**, and any other `[SerializeReference]` field, print their class, then the class's fields under the field's path, or `none` when empty:
+- **Cutscenes**, and any other `[SerializeReference]` field, print their class, then the class's fields under the field's path, or `none` when empty. Load conditions and talk variants print the same way:
   ```
   InteractTileBehaviour
     size               1 1
@@ -375,6 +375,21 @@ set  TEST_a_dance_wall  InteractTileBehaviour.cutscene.dialogue  from none  to "
 - Setting the field itself changes its class, or clears it with `none`. The new instance starts with its class's defaults, so set its fields after the class change. Setting a field and then changing the class in the same file is a conflict.
 - A class is named as `features` prints it, or as `Namespace.Class` when two usable classes share a short name. It must fit the field's type, be `[Serializable]` and not abstract, and have a parameterless constructor, the same classes the Inspector's pickers offer (`SerializeReferenceTypes`).
 
+**Conditions and talk variants** are `[SerializeReference]` fields too, so they use the same edits:
+
+```
+set  TEST_a_spinner NpcBehaviour.loadWhen                from none  to ProgressNot
+set  TEST_a_spinner NpcBehaviour.loadWhen.condition      from none  to ProgressAtLeast
+set  TEST_a_spinner NpcBehaviour.loadWhen.condition.key  from none  to "Assets/8. Data/Test/TEST_Key_MetElder.asset"
+set  TEST_a_talker  NpcTalkBehaviour.variants.size         from 1     to 2
+set  TEST_a_talker  NpcTalkBehaviour.variants[1].when.key  from "Assets/8. Data/Test/TEST_Key_MetElder.asset"  to "Assets/8. Data/Test/TEST_Key_TriggerSeen.asset"
+set  TEST_a_talker  NpcTalkBehaviour.variants[1].dialogue  from "Assets/8. Data/Test/TEST_Dialogue_Talker_MetElder.asset"  to "Assets/8. Data/Test/TEST_Dialogue_Sign.asset"
+```
+
+- A class just set starts with its defaults, so the `from` of its fields is the default: `none` for a key or nested condition, and `1` for `n`.
+- Clear a condition by setting the field to `none`, and remove talk variants by lowering `variants.size`. Only the last element can be dropped this way.
+- A new talk variant starts as a copy of the last one, but with its own condition instance: growing a list gives each `[SerializeReference]` value inside a new element a deep copy, so editing it never changes the element above. A new element of a list that holds conditions directly, such as an `All`'s `conditions`, starts as `none`.
+
 **Adding features:**
 
 ```
@@ -402,7 +417,7 @@ detach  TEST_a_spinner  SpinAIBehaviour
 If any edit conflicts, the dialog lists the conflicts and nothing is applied. Otherwise it lists the changes, the ones already applied, and warnings, then asks to apply. Applying the same file twice is safe, since the second time everything is already applied.
 
 - **The file is checked first.** The parser reports unknown edits and headers, bad IDs and numbers, `from` equal to `to`, a field edited twice, a feature that's removed and also edited, and the ordering rules for added features.
-- **Edits run in file order** against staged values, so a list can grow and then have its new element set, and one file can add a feature, attach its add-ons, and set their fields. A new list element starts as a copy of the last one, so that's its `from` value.
+- **Edits run in file order** against staged values, so a list can grow and then have its new element set, and one file can add a feature, attach its add-ons, and set their fields. A new list element starts as a copy of the last one, so that's its `from` value, except in a list that holds `[SerializeReference]` values directly, where it starts as `none`.
 - **Moves and adds warn** when the new tile is outside the area's bounds. Moves also warn when the feature's region is in area tiles and stays behind, and when it patrols and its whole route moves with it.
 - **Applying** opens the area's scene if needed, makes every change as one Undo step, and leaves the scene unsaved. Cancelling closes a scene it opened.
 

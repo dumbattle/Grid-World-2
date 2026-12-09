@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using UnityEditor;
 using UnityEngine;
@@ -155,7 +156,9 @@ namespace GridWorld {
                     property.longValue = long.Parse(text, invariant);
                     break;
                 case SerializedPropertyType.ArraySize:
+                    int oldSize = property.intValue;
                     property.intValue = int.Parse(text, invariant);
+                    UnshareNewElements(property, oldSize);
                     break;
                 case SerializedPropertyType.Boolean:
                     property.boolValue = text == "true";
@@ -202,6 +205,35 @@ namespace GridWorld {
                     break;
             }
             return null;
+        }
+
+        // A new list element starts as a copy of the last one, but a [SerializeReference] field inside
+        // it, such as a talk variant's condition, still points at the last element's instance, so
+        // editing one would change both. Gives each such field in the new elements its own copy.
+        static void UnshareNewElements(SerializedProperty sizeProperty, int oldSize) {
+            var serialized = sizeProperty.serializedObject;
+            var arrayPath = sizeProperty.propertyPath.Substring(0, sizeProperty.propertyPath.Length - ".Array.size".Length);
+            int newSize = sizeProperty.intValue;
+            for (int i = oldSize; i < newSize; i++) {
+                var element = serialized.FindProperty($"{arrayPath}.Array.data[{i}]");
+                // Only the outermost references: copying one copies everything nested inside it.
+                var paths = new List<string>();
+                var end = element.GetEndProperty();
+                var iterator = element.Copy();
+                bool enterChildren = true;
+                while (iterator.Next(enterChildren) && !SerializedProperty.EqualContents(iterator, end)) {
+                    bool isReference = iterator.propertyType == SerializedPropertyType.ManagedReference;
+                    if (isReference && iterator.managedReferenceValue != null) {
+                        paths.Add(iterator.propertyPath);
+                    }
+                    enterChildren = !isReference;
+                }
+                foreach (var path in paths) {
+                    var reference = serialized.FindProperty(path);
+                    var value = reference.managedReferenceValue;
+                    reference.managedReferenceValue = JsonUtility.FromJson(JsonUtility.ToJson(value), value.GetType());
+                }
+            }
         }
 
         // The class's name, or none. A class the field couldn't hold, such as one renamed since, has no
