@@ -1,24 +1,31 @@
 using System;
+using System.Collections.Generic;
 using LPE;
 
 namespace GridWorld {
     /// <summary>
-    /// A talking NPC's interaction: it turns to the player, then plays its <c>dialogue</c> component,
-    /// spoken by the NPC.
-    /// The dialogue is read when the cutscene is built, so changing the component changes what it says.
+    /// A talking NPC's interaction: it turns to the player, then plays the first of its variants whose
+    /// condition holds, or its <c>dialogue</c> component if none does, spoken by the NPC.
+    /// The dialogue is chosen when the cutscene is built, so it changes as soon as progress or the
+    /// component does.
     /// </summary>
     public class TalkCutscene : ICutscene {
-        readonly EntityID npc;
+        static readonly TalkVariant[] noVariants = new TalkVariant[0];
 
-        public TalkCutscene(EntityID npc) {
+        readonly EntityID npc;
+        readonly IReadOnlyList<TalkVariant> variants;
+
+        /// <param name="variants">Checked first, in order. Every condition must be valid.</param>
+        public TalkCutscene(EntityID npc, IReadOnlyList<TalkVariant> variants = null) {
             this.npc = npc;
+            this.variants = variants ?? noVariants;
         }
 
         public void Build(CutsceneBuildContext ctx, CutsceneBuilder b) {
             if (!ctx.TryGetTile(npc, out var npcTile)) {
                 throw new InvalidOperationException($"{npc} doesn't exist.");
             }
-            if (!ctx.TryGetEntityDialogue(npc, out var dialogue)) {
+            if (!TryChooseVariant(ctx, out var dialogue) && !ctx.TryGetEntityDialogue(npc, out dialogue)) {
                 throw new InvalidOperationException($"{npc} has no dialogue.");
             }
             var player = ctx.GetPlayer();
@@ -30,6 +37,17 @@ namespace GridWorld {
             var toPlayer = Direction4.FromVector2Int(playerTile - npcTile) ?? playerFacing.Reverse();
             b.Face(npc, toPlayer);
             b.PlayDialogue(dialogue, npc);
+        }
+
+        bool TryChooseVariant(CutsceneBuildContext ctx, out DialogueSO dialogue) {
+            foreach (var variant in variants) {
+                if (variant.condition.Holds(ctx)) {
+                    dialogue = variant.variantDialogue;
+                    return true;
+                }
+            }
+            dialogue = null;
+            return false;
         }
     }
 }

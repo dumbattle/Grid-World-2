@@ -118,8 +118,9 @@ namespace Game {
                 cancelChoice: 1, choices: new[] { "Yes", "No" }, position: DialogueBoxPosition.Top);
             CreateDialogue("TEST_Dialogue_Yes", "You picked Yes, the first choice.");
             CreateDialogue("TEST_Dialogue_No", "You picked No, the second choice.");
-            CreateDialogue("TEST_Dialogue_Elder", "A test elder. Talking to me advances TEST_met_elder. Go into the house and come back out, and a friend stands to my right.");
-            CreateDialogue("TEST_Dialogue_Friend", "I load only once TEST_met_elder is at least 1.");
+            CreateDialogue("TEST_Dialogue_Elder", "A test elder. Talking to me advances TEST_met_elder. The test talker by the spawn now says something new, and if you go into the house and come back out, a friend stands to my right.");
+            CreateDialogue("TEST_Dialogue_Talker_MetElder", "You've met the elder! This is my talk variant for TEST_met_elder at least 1. It replaced my usual pages straight away.");
+            CreateDialogue("TEST_Dialogue_Friend","I load only once TEST_met_elder is at least 1.");
             CreateDialogue("TEST_Dialogue_Once", "A single-use trigger. It advances TEST_trigger_seen and removes itself, and doesn't come back when the area reloads.");
             CreateProgressKey("TEST_Key_MetElder", "TEST_met_elder");
             CreateProgressKey("TEST_Key_TriggerSeen", "TEST_trigger_seen");
@@ -166,6 +167,7 @@ namespace Game {
             var triggerSeen = Load<ProgressKeySO>(DataFolder, "TEST_Key_TriggerSeen");
             var elderCutscene = new TestProgressCutscene(Load<DialogueSO>(DataFolder, "TEST_Dialogue_Elder"), metElder);
             var friendDialogue = Load<DialogueSO>(DataFolder, "TEST_Dialogue_Friend");
+            var talkerMetElderDialogue = Load<DialogueSO>(DataFolder, "TEST_Dialogue_Talker_MetElder");
             var onceCutscene = new TestProgressCutscene(Load<DialogueSO>(DataFolder, "TEST_Dialogue_Once"), triggerSeen, "TEST_a_once_trigger");
             var dataA = Load<AreaDataSO>(DataFolder, "TEST_AreaA");
             var dataB = Load<AreaDataSO>(DataFolder, "TEST_AreaB");
@@ -193,7 +195,9 @@ namespace Game {
                     // The bottom row of the wall block: face it from below and press interact.
                     AddInteractTile(root, "TEST_a_dance_wall", new Vector2Int(8, 6), new Vector2Int(3, 1), new TestDanceCutscene());
                     // Three tiles left of the spawn: walk left two and press interact.
-                    AddTalker(root, "TEST_a_talker", talker,new Vector2Int(spawnTile.x - 3, spawnTile.y), talkerDialogue);
+                    // Says its variant once the elder has been met, with no reload.
+                    var testTalker = AddTalker(root, "TEST_a_talker", talker, new Vector2Int(spawnTile.x - 3, spawnTile.y), talkerDialogue);
+                    AddTalkVariant(testTalker, new ProgressAtLeast(metElder), talkerMetElderDialogue);
                     // The middle of the wall block's right side: face it from the right and press interact.
                     AddInteractTile(root, "TEST_a_sign", new Vector2Int(10, 7), Vector2Int.one, new ShowDialogueCutscene(signDialogue));
                     // The middle of the wall block's left side: face it from the left and press interact.
@@ -518,6 +522,16 @@ namespace Game {
             var interact = AddNpc(root, name, id, definition, tile).AddComponent<NpcInteractBehaviour>();
             var properties = new SerializedObject(interact);
             properties.FindProperty("cutscene").managedReferenceValue = cutscene;
+            properties.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void AddTalkVariant(GameObject npc, ProgressCondition condition, DialogueSO dialogue) {
+            var properties = new SerializedObject(npc.GetComponent<NpcTalkBehaviour>());
+            var variants = properties.FindProperty("variants");
+            variants.arraySize++;
+            var variant = variants.GetArrayElementAtIndex(variants.arraySize - 1);
+            variant.FindPropertyRelative("when").managedReferenceValue = condition;
+            variant.FindPropertyRelative("dialogue").objectReferenceValue = dialogue;
             properties.ApplyModifiedPropertiesWithoutUndo();
         }
 

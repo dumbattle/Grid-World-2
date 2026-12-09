@@ -4,7 +4,7 @@ The world changes as the player advances. Cutscenes advance progress keys, autho
 
 Everything goes in `GridWorld` (`GridWorld.Editor` and `Tools/mapread.py` for slice 4), with test content in `Game`. No LPE changes.
 
-Status: in progress. Slices 1 and 2 are built; see [Progress](../world-and-areas.md#progress) and [Load conditions](../world-and-areas.md#load-conditions).
+Status: in progress. Slices 1 to 3 are built; see [Progress](../world-and-areas.md#progress), [Load conditions](../world-and-areas.md#load-conditions), and [Talk variants](../dialogue.md#talk-variants).
 
 ## Design
 
@@ -36,10 +36,11 @@ Status: in progress. Slices 1 and 2 are built; see [Progress](../world-and-areas
 - A `loadWhen` on a feature that loads with the world, such as the player spawn, throws at startup, so the bake's load check reports it.
 - Tests: a record loads, is skipped, and loads again after progress advances and the area reloads.
 
-## Slice 3: conditional talk
+## Slice 3: conditional talk (built)
 
-- `NpcTalkData` gets an optional list of (condition, dialogue) variants. The first whose condition holds wins, and the existing dialogue is the fallback.
-- `TalkCutscene` picks the dialogue when it's built.
+- The Talk add-on and `NpcTalkData` get an optional list of `TalkVariant`s, each a condition and a dialogue. The first whose condition holds wins, and the existing dialogue is the fallback. A variant with no condition, a bad condition, or no usable dialogue is a bake and load error, and the bake copies each condition.
+- `TalkCutscene` holds the variants and picks the dialogue when it's built, so the line changes straight after progress advances.
+- Tests: the fallback, the first true variant winning, a change after advancing with no reload, and the bake and load errors.
 
 ## Slice 4: authoring from text
 
@@ -50,7 +51,7 @@ Status: in progress. Slices 1 and 2 are built; see [Progress](../world-and-areas
 
 In `Game`, prefixed `TEST_`, built by Create Test World:
 
-- Talking to an NPC advances `TEST_met_elder`, and its dialogue changes at once.
+- Talking to the elder advances `TEST_met_elder`, and the talker by the spawn says its variant at once. The elder itself uses a custom cutscene to advance the key, and an NPC has only one interaction.
 - A second NPC with `loadWhen: AtLeast(TEST_met_elder, 1)` appears after going into the house and back out.
 - A single-use trigger with `loadWhen: Not(AtLeast(TEST_trigger_seen, 1))`, whose cutscene advances that key and removes the trigger with `RequestUnloadFeature`.
 
@@ -66,4 +67,4 @@ Saving, conditions on spawn zone mobs, swapping features live without an area re
 
 ## Editor steps
 
-None for slices 1 and 2. Create Test World builds the test content. Slice 2 built the elder, the friend, and the single-use trigger; the elder's dialogue changing at once waits for slice 3.
+None. Create Test World builds the test content.

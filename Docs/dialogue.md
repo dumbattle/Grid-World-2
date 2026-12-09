@@ -2,7 +2,7 @@
 
 Text shown in a box at the bottom or top of the screen, one page at a time and letter by letter, by a cutscene step, optionally ending with choices the cutscene branches on. Talking to an NPC and reading a sign are both small cutscenes. The design rules are in [architecture.md](../.claude/rules/architecture.md#cutscenes-and-dialogue). Cutscenes are in [cutscenes.md](cutscenes.md), and the interact press that starts them is in [interaction.md](interaction.md).
 
-Code: `GridWorld/Dialogue/`, `Functions/DialogueFunctions.cs`, `NPCs/NpcTalkBehaviour.cs`, `NPCs/NpcTalkData.cs`.
+Code: `GridWorld/Dialogue/`, `Functions/DialogueFunctions.cs`, `NPCs/NpcTalkBehaviour.cs`, `NPCs/NpcTalkData.cs`, `NPCs/TalkVariant.cs`.
 
 ## `DialogueSO`
 
@@ -85,12 +85,23 @@ b.Extend((ctx, next) => {
 
 ## Talking NPCs
 
-The **Talk add-on** (`NpcTalkBehaviour`) holds a `DialogueSO`. A missing dialogue or one with no pages is a bake error, and `NpcTalkData` checks the same when the area loads. The bake also warns about a page whose expression its speaker doesn't have, or that picks an expression with no speaker at all, working the speaker out from the NPC's definition. These are only warnings, because the box falls back to the default icon. When the area loads, it:
+The **Talk add-on** (`NpcTalkBehaviour`) holds a `DialogueSO`, and optional [variants](#talk-variants). A missing dialogue or one with no pages is a bake error, and `NpcTalkData` checks the same when the area loads. The bake also warns about a page whose expression its speaker doesn't have, or that picks an expression with no speaker at all, working the speaker out from the NPC's definition. These are only warnings, because the box falls back to the default icon. When the area loads, it:
 
-- adds a `TalkCutscene(npc)` as the NPC's interaction. An NPC that also has an Interact add-on gets a second interaction, which is an error naming the area when it loads.
+- adds a `TalkCutscene(npc, variants)` as the NPC's interaction. An NPC that also has an Interact add-on gets a second interaction, which is an error naming the area when it loads.
 - gives the NPC a `dialogue` component, which is in the cleanup registry, so a despawn removes it.
 
-`TalkCutscene` reads the NPC's `dialogue` component when it's built, so a game that changes the component changes what the NPC says. It turns the NPC to face the player, then plays the dialogue with the NPC as the speaking entity. When the two aren't side by side, such as across a counter, the NPC faces the opposite of the player's facing. The NPC keeps facing the player afterwards, until its AI turns it. An NPC with no `dialogue` component, or one that's been despawned, drops the cutscene with an error.
+### Talk variants
+
+The add-on's optional **Variants** list holds `TalkVariant`s, each a [progress condition](world-and-areas.md#load-conditions) and a `DialogueSO`. The NPC says the first variant whose condition holds, or its usual dialogue if none does. It's checked each time the player talks, so the line changes as soon as progress advances, with no area reload: the usual case of an NPC thanking the player right after a cutscene.
+
+- A variant with no condition, a bad condition, no dialogue, or a dialogue with no pages is a bake error naming the variant's number, and `NpcTalkData` checks the same when the area loads. The load check runs whatever the progress, so a variant that can't hold yet is still checked. A variant with no condition is an error rather than "always", because the usual dialogue already covers that.
+- The bake copies each condition, as it does `loadWhen`, so editing the scene afterward doesn't change the baked record.
+- The expression warnings above cover every variant's dialogue too.
+- Variants are held by the `TalkCutscene`, not a component. The `dialogue` component holds only the usual dialogue.
+
+### The talk cutscene
+
+`TalkCutscene(npc, variants)` chooses its dialogue when it's built: the first variant that holds, otherwise the NPC's `dialogue` component, so a game that changes the component changes what the NPC says. The variants are optional. It turns the NPC to face the player, then plays the dialogue with the NPC as the speaking entity. When the two aren't side by side, such as across a counter, the NPC faces the opposite of the player's facing. The NPC keeps facing the player afterwards, until its AI turns it. An NPC with no `dialogue` component, or one that's been despawned, drops the cutscene with an error.
 
 ## Signs
 
@@ -178,6 +189,6 @@ Made by Create Test World:
 - `TEST_DialogueBox.uss`, which overrides the default sheet: light blue borders and triangles, a blue name tab, and yellow text on the highlighted choice.
 - In `TEST_Main`, an audio listener on the camera, and a `TEST_Dialogue Box` object with the `UIDocument`, an `AudioSource`, and `DialogueBoxBehaviour` using the test settings and `TEST_DialogueBox.uss`, assigned to the root. The root's Cancel Action is `UI/Cancel` (Esc).
 - In `TEST_a`:
-  - **`TEST_a_talker`:** a `TEST_Talker` with the Talk add-on, three tiles left of the player spawn, at (2,5).
+  - **`TEST_a_talker`:** a `TEST_Talker` with the Talk add-on, three tiles left of the player spawn, at (2,5). Its variant `AtLeast(TEST_met_elder)` plays `TEST_Dialogue_Talker_MetElder` once the player has talked to the elder; see [the test world](authoring-areas.md#the-test-world).
   - **`TEST_a_sign`:** an interact tile on the middle of the wall block's right side, at (10,7). Face it from the right.
   - **`TEST_a_question`:** an interact tile on the middle of the wall block's left side, at (8,7), playing `TestQuestionCutscene`. Face it from the left.

@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: GridWorld::GridWorld.DialogueSO
   speaker: {fileID: 0}
   pages:
-  - text: A test elder. Talking to me advances TEST_met_elder. Go into the house
-      and come back out, and a friend stands to my right.
+  - text: A test elder. Talking to me advances TEST_met_elder. The test talker by
+      the spawn now says something new, and if you go into the house and come back
+      out, a friend stands to my right.
     speaker: {fileID: 0}
     expression: 
     nameOverride: 

@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &131089457
+--- !u!1 &138126847
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,68 +127,58 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 131089458}
-  - component: {fileID: 131089459}
+  - component: {fileID: 138126848}
+  - component: {fileID: 138126849}
   m_Layer: 0
-  m_Name: TEST_Trigger
+  m_Name: TEST_Interact Tile
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &131089458
+--- !u!4 &138126848
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 131089457}
+  m_GameObject: {fileID: 138126847}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2.5, y: 2.5, z: 0}
+  m_LocalPosition: {x: 9.5, y: 8.5, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 666784381}
+  m_Father: {fileID: 580062996}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &131089459
+--- !u!114 &138126849
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 131089457}
+  m_GameObject: {fileID: 138126847}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 36f8a50c17796ac4abf643a66ae2a2e9, type: 3}
+  m_Script: {fileID: 11500000, guid: 9e11686dd94fe994e9f67573c863149d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: GridWorld::GridWorld.TriggerBehaviour
-  id: TEST_a_once_trigger
+  m_EditorClassIdentifier: GridWorld::GridWorld.InteractTileBehaviour
+  id: TEST_a_unload_trigger
   loadWhen:
-    rid: 8094317813777039473
+    rid: -2
   size: {x: 1, y: 1}
   cutscene:
-    rid: 8094317813777039472
+    rid: 8094317834747248761
   references:
     version: 2
     RefIds:
-    - rid: 8094317813777039472
-      type: {class: TestProgressCutscene, ns: Game, asm: Game}
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 8094317834747248761
+      type: {class: TestUnloadFeatureCutscene, ns: Game, asm: Game}
       data:
-        dialogue: {fileID: 11400000, guid: 47a8b7c4bc23807429a97b09a48069f3, type: 2}
-        key: {fileID: 11400000, guid: 3894a79a7e9840c42a8297fbb72bb627, type: 2}
-        unloadFeatureId: TEST_a_once_trigger
-    - rid: 8094317813777039473
-      type: {class: ProgressNot, ns: GridWorld, asm: GridWorld}
-      data:
-        condition:
-          rid: 8094317813777039474
-    - rid: 8094317813777039474
-      type: {class: ProgressAtLeast, ns: GridWorld, asm: GridWorld}
-      data:
-        key: {fileID: 11400000, guid: 3894a79a7e9840c42a8297fbb72bb627, type: 2}
-        n: 1
---- !u!1 &201196271
+        featureId: TEST_a_dance_trigger
+--- !u!1 &229992068
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -196,9 +186,67 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 201196272}
-  - component: {fileID: 201196274}
-  - component: {fileID: 201196273}
+  - component: {fileID: 229992069}
+  - component: {fileID: 229992070}
+  m_Layer: 0
+  m_Name: TEST_Interact Tile
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &229992069
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 229992068}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 8.5, y: 6.5, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 580062996}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &229992070
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 229992068}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e11686dd94fe994e9f67573c863149d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GridWorld::GridWorld.InteractTileBehaviour
+  id: TEST_a_dance_wall
+  loadWhen:
+    rid: -2
+  size: {x: 3, y: 1}
+  cutscene:
+    rid: 8094317834747248756
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 8094317834747248756
+      type: {class: TestDanceCutscene, ns: Game, asm: Game}
+      data: 
+--- !u!1 &272760534
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 272760535}
+  - component: {fileID: 272760537}
+  - component: {fileID: 272760536}
   m_Layer: 0
   m_Name: TEST_Talker
   m_TagString: Untagged
@@ -206,41 +254,53 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &201196272
+--- !u!4 &272760535
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 201196271}
+  m_GameObject: {fileID: 272760534}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 2.5, y: 5.5, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 666784381}
+  m_Father: {fileID: 580062996}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &201196273
+--- !u!114 &272760536
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 201196271}
+  m_GameObject: {fileID: 272760534}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 25089d15e6f63fa43aa727a6d9ba6ba6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: GridWorld::GridWorld.NpcTalkBehaviour
   dialogue: {fileID: 11400000, guid: 735e0317e1354a643b1505cabd16d60c, type: 2}
---- !u!114 &201196274
+  variants:
+  - when:
+      rid: 8094317834747248757
+    dialogue: {fileID: 11400000, guid: 6dae73431216b59409b0596a8cbcbc25, type: 2}
+  references:
+    version: 2
+    RefIds:
+    - rid: 8094317834747248757
+      type: {class: ProgressAtLeast, ns: GridWorld, asm: GridWorld}
+      data:
+        key: {fileID: 11400000, guid: 5b2265ed5dd61774281241384cba4019, type: 2}
+        n: 1
+--- !u!114 &272760537
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 201196271}
+  m_GameObject: {fileID: 272760534}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2a31d4299bfbef0448848c093d0102bc, type: 3}
@@ -256,7 +316,7 @@ MonoBehaviour:
     RefIds:
     - rid: -2
       type: {class: , ns: , asm: }
---- !u!1 &307605248
+--- !u!1 &472922921
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -264,10 +324,829 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 307605249}
-  - component: {fileID: 307605252}
-  - component: {fileID: 307605251}
-  - component: {fileID: 307605250}
+  - component: {fileID: 472922922}
+  - component: {fileID: 472922923}
+  m_Layer: 0
+  m_Name: TEST_Trigger
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &472922922
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 472922921}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 5.5, y: 2.5, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 580062996}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &472922923
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 472922921}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36f8a50c17796ac4abf643a66ae2a2e9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GridWorld::GridWorld.TriggerBehaviour
+  id: TEST_a_dance_trigger
+  loadWhen:
+    rid: -2
+  size: {x: 1, y: 1}
+  cutscene:
+    rid: 8094317834747248760
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 8094317834747248760
+      type: {class: TestDanceCutscene, ns: Game, asm: Game}
+      data: 
+--- !u!1 &527959281
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 527959282}
+  - component: {fileID: 527959284}
+  - component: {fileID: 527959283}
+  m_Layer: 0
+  m_Name: TEST_Wanderer
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &527959282
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 527959281}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 15.5, y: 4.5, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 580062996}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &527959283
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 527959281}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c0764b6d55f7e944ba72357e20c24b1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GridWorld::GridWorld.WanderAIBehaviour
+  pauseWhenAreaInactive: 1
+  regionSpace: 0
+  region:
+    x: 12
+    y: 2
+    width: 7
+    height: 5
+  minWaitTicks: 30
+  maxWaitTicks: 120
+--- !u!114 &527959284
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 527959281}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2a31d4299bfbef0448848c093d0102bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GridWorld::GridWorld.NpcBehaviour
+  id: TEST_a_wanderer
+  loadWhen:
+    rid: -2
+  definition: {fileID: 11400000, guid: 605b28d3caf974444ba76054690db636, type: 2}
+  facing: 2
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+--- !u!1 &580062993
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 580062996}
+  - component: {fileID: 580062995}
+  - component: {fileID: 580062994}
+  m_Layer: 0
+  m_Name: TEST_Area a
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &580062994
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 580062993}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 052c339880bf86d438102a42e175f417, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GridWorld::GridWorld.AreaBehaviour
+  id: TEST_a
+  areaData: {fileID: 11400000, guid: 6eb423f9bd57356449c4f48b1b00a533, type: 2}
+  worldData: {fileID: 11400000, guid: 4018f2fad1a312a418e616a4b72337fe, type: 2}
+  tileBounds:
+    x: 0
+    y: 0
+    width: 24
+    height: 16
+  interior: 0
+--- !u!156049354 &580062995
+Grid:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 580062993}
+  m_Enabled: 1
+  m_CellSize: {x: 1, y: 1, z: 1}
+  m_CellGap: {x: 0, y: 0, z: 0}
+  m_CellLayout: 0
+  m_CellSwizzle: 0
+--- !u!4 &580062996
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 580062993}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1816022902}
+  - {fileID: 1561591731}
+  - {fileID: 2067015447}
+  - {fileID: 1687994910}
+  - {fileID: 614643651}
+  - {fileID: 229992069}
+  - {fileID: 272760535}
+  - {fileID: 1166061509}
+  - {fileID: 1506680351}
+  - {fileID: 472922922}
+  - {fileID: 138126848}
+  - {fileID: 760623244}
+  - {fileID: 1918299581}
+  - {fileID: 1490651346}
+  - {fileID: 1644750855}
+  - {fileID: 527959282}
+  - {fileID: 1807229886}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &614643650
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 614643651}
+  - component: {fileID: 614643653}
+  - component: {fileID: 614643652}
+  m_Layer: 0
+  m_Name: TEST_Fader
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &614643651
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 614643650}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 7.5, y: 3.5, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 580062996}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &614643652
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 614643650}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d9e4e2ad06aeca4ca50791443aeb21d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GridWorld::GridWorld.NpcInteractBehaviour
+  cutscene:
+    rid: 8094317834747248755
+  references:
+    version: 2
+    RefIds:
+    - rid: 8094317834747248755
+      type: {class: TestFadeCutscene, ns: Game, asm: Game}
+      data:
+        npcId: TEST_a_fader
+--- !u!114 &614643653
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 614643650}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2a31d4299bfbef0448848c093d0102bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GridWorld::GridWorld.NpcBehaviour
+  id: TEST_a_fader
+  loadWhen:
+    rid: -2
+  definition: {fileID: 11400000, guid: 605b28d3caf974444ba76054690db636, type: 2}
+  facing: 2
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+--- !u!1 &760623243
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 760623244}
+  - component: {fileID: 760623245}
+  m_Layer: 0
+  m_Name: TEST_Door
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &760623244
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 760623243}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 20.5, y: 8.5, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 580062996}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &760623245
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 760623243}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 75dc99609ad9cbe4a9b5542379a64e75, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GridWorld::GridWorld.DoorBehaviour
+  id: TEST_a_house_door
+  loadWhen:
+    rid: -2
+  size: {x: 1, y: 1}
+  destinationArea: TEST_house
+  destinationTile: {x: 5, y: 1}
+  arrivalFacing: 0
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+--- !u!1 &1166061508
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1166061509}
+  - component: {fileID: 1166061510}
+  m_Layer: 0
+  m_Name: TEST_Interact Tile
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1166061509
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1166061508}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 10.5, y: 7.5, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 580062996}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1166061510
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1166061508}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e11686dd94fe994e9f67573c863149d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GridWorld::GridWorld.InteractTileBehaviour
+  id: TEST_a_sign
+  loadWhen:
+    rid: -2
+  size: {x: 1, y: 1}
+  cutscene:
+    rid: 8094317834747248758
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 8094317834747248758
+      type: {class: ShowDialogueCutscene, ns: GridWorld, asm: GridWorld}
+      data:
+        dialogue: {fileID: 11400000, guid: cb38f6bc0fcfd2d4889f18be159d2608, type: 2}
+--- !u!1 &1490651345
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1490651346}
+  - component: {fileID: 1490651348}
+  - component: {fileID: 1490651347}
+  m_Layer: 0
+  m_Name: TEST_Talker
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1490651346
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1490651345}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 7.5, y: 12.5, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 580062996}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1490651347
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1490651345}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25089d15e6f63fa43aa727a6d9ba6ba6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GridWorld::GridWorld.NpcTalkBehaviour
+  dialogue: {fileID: 11400000, guid: f580c03a775211446bb32d50c8b1bfb8, type: 2}
+  variants: []
+  references:
+    version: 2
+    RefIds: []
+--- !u!114 &1490651348
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1490651345}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2a31d4299bfbef0448848c093d0102bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GridWorld::GridWorld.NpcBehaviour
+  id: TEST_a_elder_friend
+  loadWhen:
+    rid: 8094317834747248763
+  definition: {fileID: 11400000, guid: 605b28d3caf974444ba76054690db636, type: 2}
+  facing: 2
+  references:
+    version: 2
+    RefIds:
+    - rid: 8094317834747248763
+      type: {class: ProgressAtLeast, ns: GridWorld, asm: GridWorld}
+      data:
+        key: {fileID: 11400000, guid: 5b2265ed5dd61774281241384cba4019, type: 2}
+        n: 1
+--- !u!1 &1506680350
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1506680351}
+  - component: {fileID: 1506680352}
+  m_Layer: 0
+  m_Name: TEST_Interact Tile
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1506680351
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1506680350}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 8.5, y: 7.5, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 580062996}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1506680352
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1506680350}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e11686dd94fe994e9f67573c863149d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GridWorld::GridWorld.InteractTileBehaviour
+  id: TEST_a_question
+  loadWhen:
+    rid: -2
+  size: {x: 1, y: 1}
+  cutscene:
+    rid: 8094317834747248759
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 8094317834747248759
+      type: {class: TestQuestionCutscene, ns: Game, asm: Game}
+      data:
+        question: {fileID: 11400000, guid: c950ba5148fd79c4384469a57a9400bf, type: 2}
+        firstAnswer: {fileID: 11400000, guid: 6bac9031dabe990418f549d7bb82fa6c, type: 2}
+        otherAnswer: {fileID: 11400000, guid: e89a86e2b31ab7c4486457a261505049, type: 2}
+--- !u!1 &1561591730
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1561591731}
+  - component: {fileID: 1561591732}
+  m_Layer: 0
+  m_Name: TEST_Player Spawn
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1561591731
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1561591730}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 5.5, y: 5.5, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 580062996}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1561591732
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1561591730}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a6afa6a8041c064a981641437998b62, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GridWorld::GridWorld.PlayerSpawnBehaviour
+  id: TEST_player_spawn
+  loadWhen:
+    rid: -2
+  definition: {fileID: 11400000, guid: b02cece9bf5965f41bf014e6561b3e58, type: 2}
+  facing: 2
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+--- !u!1 &1644750854
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1644750855}
+  - component: {fileID: 1644750856}
+  m_Layer: 0
+  m_Name: TEST_Trigger
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1644750855
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1644750854}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 2.5, y: 2.5, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 580062996}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1644750856
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1644750854}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 36f8a50c17796ac4abf643a66ae2a2e9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GridWorld::GridWorld.TriggerBehaviour
+  id: TEST_a_once_trigger
+  loadWhen:
+    rid: 8094317834747248765
+  size: {x: 1, y: 1}
+  cutscene:
+    rid: 8094317834747248764
+  references:
+    version: 2
+    RefIds:
+    - rid: 8094317834747248764
+      type: {class: TestProgressCutscene, ns: Game, asm: Game}
+      data:
+        dialogue: {fileID: 11400000, guid: 47a8b7c4bc23807429a97b09a48069f3, type: 2}
+        key: {fileID: 11400000, guid: 3894a79a7e9840c42a8297fbb72bb627, type: 2}
+        unloadFeatureId: TEST_a_once_trigger
+    - rid: 8094317834747248765
+      type: {class: ProgressNot, ns: GridWorld, asm: GridWorld}
+      data:
+        condition:
+          rid: 8094317834747248766
+    - rid: 8094317834747248766
+      type: {class: ProgressAtLeast, ns: GridWorld, asm: GridWorld}
+      data:
+        key: {fileID: 11400000, guid: 3894a79a7e9840c42a8297fbb72bb627, type: 2}
+        n: 1
+--- !u!1 &1687994909
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1687994910}
+  - component: {fileID: 1687994912}
+  - component: {fileID: 1687994911}
+  m_Layer: 0
+  m_Name: TEST_Greeter
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1687994910
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1687994909}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 5.5, y: 8.5, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 580062996}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1687994911
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1687994909}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d9e4e2ad06aeca4ca50791443aeb21d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GridWorld::GridWorld.NpcInteractBehaviour
+  cutscene:
+    rid: 8094317834747248754
+  references:
+    version: 2
+    RefIds:
+    - rid: 8094317834747248754
+      type: {class: TestGreetCutscene, ns: Game, asm: Game}
+      data:
+        npcId: TEST_a_greeter
+--- !u!114 &1687994912
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1687994909}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2a31d4299bfbef0448848c093d0102bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GridWorld::GridWorld.NpcBehaviour
+  id: TEST_a_greeter
+  loadWhen:
+    rid: -2
+  definition: {fileID: 11400000, guid: 605b28d3caf974444ba76054690db636, type: 2}
+  facing: 2
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+--- !u!1 &1807229885
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1807229886}
+  - component: {fileID: 1807229888}
+  - component: {fileID: 1807229887}
+  m_Layer: 0
+  m_Name: TEST_Patroller (PingPong)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1807229886
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1807229885}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 12.5, y: 12.5, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 580062996}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1807229887
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1807229885}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04a4874aa1a4123409d9e3409fcbf497, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GridWorld::GridWorld.PatrolAIBehaviour
+  pauseWhenAreaInactive: 1
+  points:
+  - tile: {x: 0, y: 0}
+    facing: 3
+    waitTicks: 60
+  - tile: {x: 8, y: 0}
+    facing: 1
+    waitTicks: 60
+  mode: 1
+--- !u!114 &1807229888
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1807229885}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2a31d4299bfbef0448848c093d0102bc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GridWorld::GridWorld.NpcBehaviour
+  id: TEST_a_patroller
+  loadWhen:
+    rid: -2
+  definition: {fileID: 11400000, guid: b109d1517785140438f59c15a4adb8dd, type: 2}
+  facing: 2
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+--- !u!1 &1816022901
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1816022902}
+  - component: {fileID: 1816022905}
+  - component: {fileID: 1816022904}
+  - component: {fileID: 1816022903}
   m_Layer: 0
   m_Name: TEST_Ground
   m_TagString: Untagged
@@ -275,41 +1154,41 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &307605249
+--- !u!4 &1816022902
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 307605248}
+  m_GameObject: {fileID: 1816022901}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 666784381}
+  m_Father: {fileID: 580062996}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &307605250
+--- !u!114 &1816022903
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 307605248}
+  m_GameObject: {fileID: 1816022901}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1b62e50ec3617fe4aacaa81e9efdd0ec, type: 3}
   m_Name: 
   m_EditorClassIdentifier: GridWorld::GridWorld.LogicLayerBehaviour
---- !u!483693784 &307605251
+--- !u!483693784 &1816022904
 TilemapRenderer:
   serializedVersion: 2
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 307605248}
+  m_GameObject: {fileID: 1816022901}
   m_Enabled: 1
   m_CastShadows: 0
   m_ReceiveShadows: 0
@@ -358,13 +1237,13 @@ TilemapRenderer:
   m_SortOrder: 0
   m_Mode: 0
   m_DetectChunkCullingBounds: 0
---- !u!1839735485 &307605252
+--- !u!1839735485 &1816022905
 Tilemap:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 307605248}
+  m_GameObject: {fileID: 1816022901}
   m_Enabled: 1
   m_Tiles:
   - first: {x: 0, y: 0, z: 0}
@@ -4270,7 +5149,7 @@ Tilemap:
     e31: 0
     e32: 0
     e33: 1
---- !u!1 &501767869
+--- !u!1 &1918299580
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4278,492 +5157,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 501767870}
-  - component: {fileID: 501767871}
-  m_Layer: 0
-  m_Name: TEST_Interact Tile
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &501767870
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 501767869}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 10.5, y: 7.5, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 666784381}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &501767871
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 501767869}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9e11686dd94fe994e9f67573c863149d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GridWorld::GridWorld.InteractTileBehaviour
-  id: TEST_a_sign
-  loadWhen:
-    rid: -2
-  size: {x: 1, y: 1}
-  cutscene:
-    rid: 8094317813777039466
-  references:
-    version: 2
-    RefIds:
-    - rid: -2
-      type: {class: , ns: , asm: }
-    - rid: 8094317813777039466
-      type: {class: ShowDialogueCutscene, ns: GridWorld, asm: GridWorld}
-      data:
-        dialogue: {fileID: 11400000, guid: cb38f6bc0fcfd2d4889f18be159d2608, type: 2}
---- !u!1 &666784378
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 666784381}
-  - component: {fileID: 666784380}
-  - component: {fileID: 666784379}
-  m_Layer: 0
-  m_Name: TEST_Area a
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &666784379
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 666784378}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 052c339880bf86d438102a42e175f417, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GridWorld::GridWorld.AreaBehaviour
-  id: TEST_a
-  areaData: {fileID: 11400000, guid: 6eb423f9bd57356449c4f48b1b00a533, type: 2}
-  worldData: {fileID: 11400000, guid: 4018f2fad1a312a418e616a4b72337fe, type: 2}
-  tileBounds:
-    x: 0
-    y: 0
-    width: 24
-    height: 16
-  interior: 0
---- !u!156049354 &666784380
-Grid:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 666784378}
-  m_Enabled: 1
-  m_CellSize: {x: 1, y: 1, z: 1}
-  m_CellGap: {x: 0, y: 0, z: 0}
-  m_CellLayout: 0
-  m_CellSwizzle: 0
---- !u!4 &666784381
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 666784378}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 307605249}
-  - {fileID: 1999387247}
-  - {fileID: 1123046651}
-  - {fileID: 971165780}
-  - {fileID: 1721788301}
-  - {fileID: 684959558}
-  - {fileID: 201196272}
-  - {fileID: 501767870}
-  - {fileID: 800862268}
-  - {fileID: 1830408960}
-  - {fileID: 2029903793}
-  - {fileID: 2097806829}
-  - {fileID: 1172369648}
-  - {fileID: 1386806068}
-  - {fileID: 131089458}
-  - {fileID: 674372732}
-  - {fileID: 1558804168}
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &674372731
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 674372732}
-  - component: {fileID: 674372734}
-  - component: {fileID: 674372733}
-  m_Layer: 0
-  m_Name: TEST_Wanderer
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &674372732
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 674372731}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 15.5, y: 4.5, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 666784381}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &674372733
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 674372731}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2c0764b6d55f7e944ba72357e20c24b1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GridWorld::GridWorld.WanderAIBehaviour
-  pauseWhenAreaInactive: 1
-  regionSpace: 0
-  region:
-    x: 12
-    y: 2
-    width: 7
-    height: 5
-  minWaitTicks: 30
-  maxWaitTicks: 120
---- !u!114 &674372734
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 674372731}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2a31d4299bfbef0448848c093d0102bc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GridWorld::GridWorld.NpcBehaviour
-  id: TEST_a_wanderer
-  loadWhen:
-    rid: -2
-  definition: {fileID: 11400000, guid: 605b28d3caf974444ba76054690db636, type: 2}
-  facing: 2
-  references:
-    version: 2
-    RefIds:
-    - rid: -2
-      type: {class: , ns: , asm: }
---- !u!1 &684959557
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 684959558}
-  - component: {fileID: 684959559}
-  m_Layer: 0
-  m_Name: TEST_Interact Tile
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &684959558
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 684959557}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 8.5, y: 6.5, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 666784381}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &684959559
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 684959557}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9e11686dd94fe994e9f67573c863149d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GridWorld::GridWorld.InteractTileBehaviour
-  id: TEST_a_dance_wall
-  loadWhen:
-    rid: -2
-  size: {x: 3, y: 1}
-  cutscene:
-    rid: 8094317813777039465
-  references:
-    version: 2
-    RefIds:
-    - rid: -2
-      type: {class: , ns: , asm: }
-    - rid: 8094317813777039465
-      type: {class: TestDanceCutscene, ns: Game, asm: Game}
-      data: 
---- !u!1 &800862267
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 800862268}
-  - component: {fileID: 800862269}
-  m_Layer: 0
-  m_Name: TEST_Interact Tile
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &800862268
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 800862267}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 8.5, y: 7.5, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 666784381}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &800862269
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 800862267}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9e11686dd94fe994e9f67573c863149d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GridWorld::GridWorld.InteractTileBehaviour
-  id: TEST_a_question
-  loadWhen:
-    rid: -2
-  size: {x: 1, y: 1}
-  cutscene:
-    rid: 8094317813777039467
-  references:
-    version: 2
-    RefIds:
-    - rid: -2
-      type: {class: , ns: , asm: }
-    - rid: 8094317813777039467
-      type: {class: TestQuestionCutscene, ns: Game, asm: Game}
-      data:
-        question: {fileID: 11400000, guid: c950ba5148fd79c4384469a57a9400bf, type: 2}
-        firstAnswer: {fileID: 11400000, guid: 6bac9031dabe990418f549d7bb82fa6c, type: 2}
-        otherAnswer: {fileID: 11400000, guid: e89a86e2b31ab7c4486457a261505049, type: 2}
---- !u!1 &971165779
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 971165780}
-  - component: {fileID: 971165782}
-  - component: {fileID: 971165781}
-  m_Layer: 0
-  m_Name: TEST_Greeter
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &971165780
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 971165779}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 5.5, y: 8.5, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 666784381}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &971165781
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 971165779}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7d9e4e2ad06aeca4ca50791443aeb21d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GridWorld::GridWorld.NpcInteractBehaviour
-  cutscene:
-    rid: 8094317813777039463
-  references:
-    version: 2
-    RefIds:
-    - rid: 8094317813777039463
-      type: {class: TestGreetCutscene, ns: Game, asm: Game}
-      data:
-        npcId: TEST_a_greeter
---- !u!114 &971165782
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 971165779}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2a31d4299bfbef0448848c093d0102bc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GridWorld::GridWorld.NpcBehaviour
-  id: TEST_a_greeter
-  loadWhen:
-    rid: -2
-  definition: {fileID: 11400000, guid: 605b28d3caf974444ba76054690db636, type: 2}
-  facing: 2
-  references:
-    version: 2
-    RefIds:
-    - rid: -2
-      type: {class: , ns: , asm: }
---- !u!1 &1123046650
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1123046651}
-  - component: {fileID: 1123046653}
-  - component: {fileID: 1123046652}
-  m_Layer: 0
-  m_Name: TEST_Spinner
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1123046651
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1123046650}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 3.5, y: 10.5, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 666784381}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1123046652
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1123046650}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c92cc40f865f07748a4adae7b1449146, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GridWorld::GridWorld.SpinAIBehaviour
-  pauseWhenAreaInactive: 1
-  minWaitTicks: 60
-  maxWaitTicks: 180
---- !u!114 &1123046653
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1123046650}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2a31d4299bfbef0448848c093d0102bc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GridWorld::GridWorld.NpcBehaviour
-  id: TEST_a_spinner
-  loadWhen:
-    rid: -2
-  definition: {fileID: 11400000, guid: 605b28d3caf974444ba76054690db636, type: 2}
-  facing: 2
-  references:
-    version: 2
-    RefIds:
-    - rid: -2
-      type: {class: , ns: , asm: }
---- !u!1 &1172369647
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1172369648}
-  - component: {fileID: 1172369650}
-  - component: {fileID: 1172369649}
+  - component: {fileID: 1918299581}
+  - component: {fileID: 1918299583}
+  - component: {fileID: 1918299582}
   m_Layer: 0
   m_Name: TEST_Elder
   m_TagString: Untagged
@@ -4771,51 +5167,51 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &1172369648
+--- !u!4 &1918299581
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1172369647}
+  m_GameObject: {fileID: 1918299580}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 6.5, y: 12.5, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 666784381}
+  m_Father: {fileID: 580062996}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1172369649
+--- !u!114 &1918299582
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1172369647}
+  m_GameObject: {fileID: 1918299580}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7d9e4e2ad06aeca4ca50791443aeb21d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: GridWorld::GridWorld.NpcInteractBehaviour
   cutscene:
-    rid: 8094317813777039470
+    rid: 8094317834747248762
   references:
     version: 2
     RefIds:
-    - rid: 8094317813777039470
+    - rid: 8094317834747248762
       type: {class: TestProgressCutscene, ns: Game, asm: Game}
       data:
         dialogue: {fileID: 11400000, guid: e45be0b23bb3c9849b4a422ded3e9775, type: 2}
         key: {fileID: 11400000, guid: 5b2265ed5dd61774281241384cba4019, type: 2}
         unloadFeatureId: 
---- !u!114 &1172369650
+--- !u!114 &1918299583
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1172369647}
+  m_GameObject: {fileID: 1918299580}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2a31d4299bfbef0448848c093d0102bc, type: 3}
@@ -4831,7 +5227,7 @@ MonoBehaviour:
     RefIds:
     - rid: -2
       type: {class: , ns: , asm: }
---- !u!1 &1386806067
+--- !u!1 &2067015446
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -4839,443 +5235,63 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1386806068}
-  - component: {fileID: 1386806070}
-  - component: {fileID: 1386806069}
+  - component: {fileID: 2067015447}
+  - component: {fileID: 2067015449}
+  - component: {fileID: 2067015448}
   m_Layer: 0
-  m_Name: TEST_Talker
+  m_Name: TEST_Spinner
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &1386806068
+--- !u!4 &2067015447
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1386806067}
+  m_GameObject: {fileID: 2067015446}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 7.5, y: 12.5, z: 0}
+  m_LocalPosition: {x: 3.5, y: 10.5, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 666784381}
+  m_Father: {fileID: 580062996}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1386806069
+--- !u!114 &2067015448
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1386806067}
+  m_GameObject: {fileID: 2067015446}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 25089d15e6f63fa43aa727a6d9ba6ba6, type: 3}
+  m_Script: {fileID: 11500000, guid: c92cc40f865f07748a4adae7b1449146, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: GridWorld::GridWorld.NpcTalkBehaviour
-  dialogue: {fileID: 11400000, guid: f580c03a775211446bb32d50c8b1bfb8, type: 2}
---- !u!114 &1386806070
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1386806067}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2a31d4299bfbef0448848c093d0102bc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GridWorld::GridWorld.NpcBehaviour
-  id: TEST_a_elder_friend
-  loadWhen:
-    rid: 8094317813777039471
-  definition: {fileID: 11400000, guid: 605b28d3caf974444ba76054690db636, type: 2}
-  facing: 2
-  references:
-    version: 2
-    RefIds:
-    - rid: 8094317813777039471
-      type: {class: ProgressAtLeast, ns: GridWorld, asm: GridWorld}
-      data:
-        key: {fileID: 11400000, guid: 5b2265ed5dd61774281241384cba4019, type: 2}
-        n: 1
---- !u!1 &1558804167
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1558804168}
-  - component: {fileID: 1558804170}
-  - component: {fileID: 1558804169}
-  m_Layer: 0
-  m_Name: TEST_Patroller (PingPong)
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1558804168
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1558804167}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 12.5, y: 12.5, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 666784381}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1558804169
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1558804167}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 04a4874aa1a4123409d9e3409fcbf497, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GridWorld::GridWorld.PatrolAIBehaviour
+  m_EditorClassIdentifier: GridWorld::GridWorld.SpinAIBehaviour
   pauseWhenAreaInactive: 1
-  points:
-  - tile: {x: 0, y: 0}
-    facing: 3
-    waitTicks: 60
-  - tile: {x: 8, y: 0}
-    facing: 1
-    waitTicks: 60
-  mode: 1
---- !u!114 &1558804170
+  minWaitTicks: 60
+  maxWaitTicks: 180
+--- !u!114 &2067015449
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1558804167}
+  m_GameObject: {fileID: 2067015446}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2a31d4299bfbef0448848c093d0102bc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: GridWorld::GridWorld.NpcBehaviour
-  id: TEST_a_patroller
-  loadWhen:
-    rid: -2
-  definition: {fileID: 11400000, guid: b109d1517785140438f59c15a4adb8dd, type: 2}
-  facing: 2
-  references:
-    version: 2
-    RefIds:
-    - rid: -2
-      type: {class: , ns: , asm: }
---- !u!1 &1721788300
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1721788301}
-  - component: {fileID: 1721788303}
-  - component: {fileID: 1721788302}
-  m_Layer: 0
-  m_Name: TEST_Fader
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1721788301
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1721788300}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 7.5, y: 3.5, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 666784381}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1721788302
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1721788300}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7d9e4e2ad06aeca4ca50791443aeb21d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GridWorld::GridWorld.NpcInteractBehaviour
-  cutscene:
-    rid: 8094317813777039464
-  references:
-    version: 2
-    RefIds:
-    - rid: 8094317813777039464
-      type: {class: TestFadeCutscene, ns: Game, asm: Game}
-      data:
-        npcId: TEST_a_fader
---- !u!114 &1721788303
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1721788300}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2a31d4299bfbef0448848c093d0102bc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GridWorld::GridWorld.NpcBehaviour
-  id: TEST_a_fader
+  id: TEST_a_spinner
   loadWhen:
     rid: -2
   definition: {fileID: 11400000, guid: 605b28d3caf974444ba76054690db636, type: 2}
   facing: 2
-  references:
-    version: 2
-    RefIds:
-    - rid: -2
-      type: {class: , ns: , asm: }
---- !u!1 &1830408959
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1830408960}
-  - component: {fileID: 1830408961}
-  m_Layer: 0
-  m_Name: TEST_Trigger
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1830408960
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1830408959}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 5.5, y: 2.5, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 666784381}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1830408961
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1830408959}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 36f8a50c17796ac4abf643a66ae2a2e9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GridWorld::GridWorld.TriggerBehaviour
-  id: TEST_a_dance_trigger
-  loadWhen:
-    rid: -2
-  size: {x: 1, y: 1}
-  cutscene:
-    rid: 8094317813777039468
-  references:
-    version: 2
-    RefIds:
-    - rid: -2
-      type: {class: , ns: , asm: }
-    - rid: 8094317813777039468
-      type: {class: TestDanceCutscene, ns: Game, asm: Game}
-      data: 
---- !u!1 &1999387246
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1999387247}
-  - component: {fileID: 1999387248}
-  m_Layer: 0
-  m_Name: TEST_Player Spawn
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1999387247
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1999387246}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 5.5, y: 5.5, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 666784381}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1999387248
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1999387246}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8a6afa6a8041c064a981641437998b62, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GridWorld::GridWorld.PlayerSpawnBehaviour
-  id: TEST_player_spawn
-  loadWhen:
-    rid: -2
-  definition: {fileID: 11400000, guid: b02cece9bf5965f41bf014e6561b3e58, type: 2}
-  facing: 2
-  references:
-    version: 2
-    RefIds:
-    - rid: -2
-      type: {class: , ns: , asm: }
---- !u!1 &2029903792
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2029903793}
-  - component: {fileID: 2029903794}
-  m_Layer: 0
-  m_Name: TEST_Interact Tile
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &2029903793
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2029903792}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 9.5, y: 8.5, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 666784381}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &2029903794
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2029903792}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9e11686dd94fe994e9f67573c863149d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GridWorld::GridWorld.InteractTileBehaviour
-  id: TEST_a_unload_trigger
-  loadWhen:
-    rid: -2
-  size: {x: 1, y: 1}
-  cutscene:
-    rid: 8094317813777039469
-  references:
-    version: 2
-    RefIds:
-    - rid: -2
-      type: {class: , ns: , asm: }
-    - rid: 8094317813777039469
-      type: {class: TestUnloadFeatureCutscene, ns: Game, asm: Game}
-      data:
-        featureId: TEST_a_dance_trigger
---- !u!1 &2097806828
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2097806829}
-  - component: {fileID: 2097806830}
-  m_Layer: 0
-  m_Name: TEST_Door
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &2097806829
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2097806828}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 20.5, y: 8.5, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 666784381}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &2097806830
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2097806828}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 75dc99609ad9cbe4a9b5542379a64e75, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GridWorld::GridWorld.DoorBehaviour
-  id: TEST_a_house_door
-  loadWhen:
-    rid: -2
-  size: {x: 1, y: 1}
-  destinationArea: TEST_house
-  destinationTile: {x: 5, y: 1}
-  arrivalFacing: 0
   references:
     version: 2
     RefIds:
@@ -5285,4 +5301,4 @@ MonoBehaviour:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 666784381}
+  - {fileID: 580062996}

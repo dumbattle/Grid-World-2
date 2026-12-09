@@ -153,7 +153,7 @@ Cutscenes advance progress with the [builder steps](cutscenes.md#cutscenebuilder
 
 ### Load conditions
 
-A `ProgressCondition` is a yes or no question about progress, stored with `[SerializeReference]` so conditions nest:
+A `ProgressCondition` is a yes or no question about progress, stored with `[SerializeReference]` so conditions nest. Features use them to decide whether they load, and talking NPCs to pick a [talk variant](dialogue.md#talk-variants):
 
 | Class | Holds when |
 |---|---|
