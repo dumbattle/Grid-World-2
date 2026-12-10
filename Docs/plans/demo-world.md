@@ -157,17 +157,33 @@ Each section goes through these steps:
 
 The first section also carries the one-time costs: the Demo assembly, the demo prefix, and the Demo world data.
 
+### Themes
+
+Each section has its own palette and tries out a different kind of art, so the developer gets a feel for a range of styles.
+
+| # | Section | Theme | Art it tries out |
+|---|---|---|---|
+| 1 | Village | Autumn evening: warm amber and brown, thatch, timber frames | Buildings, cobbles, a stream with banks, autumn trees, interiors |
+| 2 | Pasture | Bright spring meadow, open and green | Fences (the wood variants), stone walls, animals, open ground |
+| 3 | Forest lodge | Dense dark pines, moss, dappled light | Thick forest edges, a log cabin, overhanging canopy, which needs the `Above` sorting layer |
+| 4 | Quarry | Dry ochre and grey stone, dust | Cliffs and rock faces, boulders, sparse scrub |
+| 5 | Crossroads town | Colourful festival: bunting, plastered walls | Many buildings, stone paving, stalls, crowds of NPCs |
+| 6 | Frozen cave | Cold blues, ice sheets, crystals | Cave walls, ice that reads clearly as a mechanic, darkness |
+| 7 | Watch post | Highland dusk, purple heather, torches | A wooden palisade, evening lighting, sentry towers |
+| 8 | Summit | Night, snow, the beacon's glow | Snow, a night palette, a lit beacon |
+
 How each session went is noted in the [session log](demo-world-sessions.md), so the workflow can be reviewed and settled into the `/build-area` skill or the rules.
 
 ### Section 1: the village
 
-Status: outlined, and its Demo pieces are built. Layout and theme not planned yet.
+Status: outlined, laid out, and its Demo pieces are built. Next, the blockout.
 
 **Areas**
 
 - `DEMO_Home`: the mentor's cottage, an interior. The player starts here, and a door leads out to the village.
 - `DEMO_Village`: outdoors, with a few cottages, a well and square, a woodyard to one side, and the village gate on the north edge, leading to the pasture.
 - `DEMO_Neighbour`: one more house interior to explore. Optional.
+- The store is outside only in this section.
 
 **Beats**
 
@@ -187,6 +203,67 @@ Status: outlined, and its Demo pieces are built. Layout and theme not planned ye
 
 **Demo pieces:** `ConditionalCutscene`, `QuestionCutscene`, `GateCutscene`, and `ProgressIs`, the first non-core batch.
 
+**Theme:** autumn evening in a lamplighter's village. Cottages with warm windows, leaves on the ground, pumpkins by the doors, and unlit street lamps around the square, which the ending could light.
+
+**`DEMO_Village` layout:** 32 × 24 tiles, about 2 × 2 screens at the 15 × 11 view. North is up. A sketch, not a spec: the spec is written from it in the blockout.
+
+```
+y23 TTTTTTTTTTTTTTTT=TTTTTTTTTTTTTTT   road north to the pasture
+y22 TTTT~TTTTTTTTTTP=PTTTTTTTTTTTTTT   P = the rotted gate lamp posts
+y21 TT##~###########=#############TT   # = village wall; the gate gap is x16
+y20 TT,,~,,,,,,,,,,,G,s,,,,,,,,,,,TT   G = warden (steps left to x15), s = sign
+y19 TT,,~,,,,,,,,,,,=,,,,,,,,,,,,,TT
+y18 TT,,~,,HHHHH,,,,=,,,,,,fffffffTT   H = the store (outside only)
+y17 TT,,~,,HHHHH,,,,=,,,,,,fL,,,LfTT   f = woodyard fence, L = log piles
+y16 TT,,~,,HHHHH,,,,=,,,,,,fS,S,SfTT   S = the oak, pine, and birch stacks
+y15 TT,,~,,HHDHH,oooooooo,,,f,,,,,fTT   o = cobbled square
+y14 TT,,~,,,,===oooooooo,,,f,,,,,fTT
+y13 TT,,~,,,,,,,ooomoooo,,,f,,,,,fTT   m = market stall (the shopkeeper)
+y12 TT,,~,,,,,,,oooWWooo====,C,,,fTT   W = well, C = woodcutter, woodyard gate at x23
+y11 TT,,~,,,,,,,oooWWooo,,,f,,,,,fTT
+y10 TT,kb=======oooooooo,,,f,,,,,fTT   b = footbridge, k = kid fishing
+y9  TT,,~,,,,,,,oooooooo,,,fffffffTT
+y8  TT,,~,,,,,,,,,,==,,,,,,,,,,,,,TT
+y7  TT,,~,,HHHHH,,,==,,,HHHHH,,,,,TT   hens wander in the gardens between the houses
+y6  TT,,~,,HHHHH,,,==,,,HHHHH,,,,,TT
+y5  TT,,~,,HHHHH,,,==,,,HHHHH,,,,,TT
+y4  TT,,~,,HHDHH,,,==,,,HHDHH,,,,,TT   the mentor's cottage (left), the neighbour's (right)
+y3  TT,,~,,,,=,,,,,==,,,,,,=,,,,,,TT
+y2  TT,,~,,,,==============,,,,,,,TT
+y1  TTTT~TTTTTTTTTTTTTTTTTTTTTTTTTTT   ~ = stream, running north to south
+y0  TTTT~TTTTTTTTTTTTTTTTTTTTTTTTTTT
+```
+
+- The route: out of the cottage at the bottom left, past the neighbour's, north to the square, the warden at the gate, east to the woodyard, then back and out through the gate. Across the footbridge, the stream's west bank is a side spot with the kid.
+- The gate gap is entered only from (16, 20), so the warden blocks it standing there. Opening it walks the warden left to (15, 20), where the second warden feature stands once `DEMO_gate1` is 1.
+- The rotted lamp posts flank the road just outside the gate. New posts in the chosen wood can replace them later.
+- Buildings are multi-tile art on a tilemap, with a blocking footprint and a walkable door tile holding the door feature. The store is outside only, with a "closed for stock-taking" sign at its door.
+
+**Interiors:**
+
+```
+DEMO_Home (9 × 7)            DEMO_Neighbour (7 × 6)
+#########                    #######
+#F..BB.s#   F fireplace      #KK.SS#   K kitchen counter, S shelves
+#.......#   B bed            #.....#
+#.M.TT..#   M mentor         #.TT.N#   T table, N neighbour
+#.......#   T table          #..c..#   c cat, an entity
+#r.....r#   s lamp shelf     ###D###
+####D####   r rugs
+```
+
+The mentor's cottage has lamplighter details: oil cans, a ladder, and a shelf of lamps.
+
+**Art for the developer.** Until it arrives, a `village.json` legend uses the `SAMPLE` tiles and `TEST_Wall` blocks, so the blockout can go first.
+
+- Ground tiles: autumn grass, dirt path, cobbles, path and cobble edges (rule tiles), a stream with banks (ideally an autotile), a wooden footbridge, and doodads: fallen leaves, small flowers, pumpkins.
+- Structures: two cottage exteriors, about 5 × 4 with a door; a store exterior; the stone village wall with ends at the gap; the woodyard fence; autumn trees, 2 × 2 like the `SAMPLE` ones; bushes.
+- Decorations: a well (2 × 2), a street lamp, a market stall, log piles and a chopping block, barrels and crates, a signpost, the rotted lamp posts.
+- Characters, each a four-direction set: the apprentice (player), the mentor, the warden, the woodcutter, four villagers (the kid, the shopkeeper, a villager at the well, the neighbour), a hen, and a cat.
+- Static entities: the oak, pine, and birch stacks, in three clearly different wood colours, which also set the later variants' look.
+- Interior tiles: a wooden floor, walls with a top edge, a door exit, and furniture: fireplace, bed, table and chairs, shelves, kitchen counter, rugs, lamp props.
+- Portraits are optional.
+
 ## Later slices: building the world
 
 Not planned in detail yet. The Demo pieces come first, each with tests, then the world is built area by area through the authoring path, each slice small enough to play-check when it lands.
@@ -202,6 +279,7 @@ Not planned in detail yet. The Demo pieces come first, each with tests, then the
 |---|---|
 | Art | Only the `SAMPLE` grass, path, flower, rock, and tree tiles, and the `TEST_` placeholders, exist. There's no water, building, or fence art. The developer provides the art. Until it arrives, use placeholders, such as `TEST_Wall` blocks for buildings |
 | Portraits | Only the `TEST_` icons exist. Show names without icons until there's art |
+| Tile size | 16 × 16 pixels, with pixels per unit to match. It suits the genre and keeps four-direction character sets quick to draw. The developer decides |
 
 ## Not in this milestone
 
