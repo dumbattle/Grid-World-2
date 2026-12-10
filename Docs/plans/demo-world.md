@@ -2,9 +2,9 @@
 
 Build a large(ish) playable world using only features that already exist, through the authoring path a real game would use: Claude writes specs, edit files, dialogue files, and asset files, and the developer runs them from the [Authoring window](../authoring-areas.md#the-authoring-window), reviews the result, and saves. No single menu command builds the world, so the milestone tests the tools as well as the framework, and any gap it finds is fixed in the tools rather than worked around.
 
-Tool fixes go in `GridWorld.Editor` and `Tools/mapread.py`. The world's own code, such as its cutscenes and its boulders and ice, goes in a separate `Demo` assembly, and the core is left alone: a change the demo needs in `GridWorld` is proposed on its own and built only once approved. The world's content is demo content, not a game: see the open questions. No LPE changes.
+Tool fixes go in `GridWorld.Editor` and `Tools/mapread.py`. The world's own code, such as its cutscenes and its boulders and ice, goes in a separate `Demo` assembly, and the core is left alone: a change the demo needs in `GridWorld` is proposed on its own and built only once approved. The world's content is a demo and stress world, not a game: it's prefixed `DEMO_`, as [unity-assets.md](../../.claude/rules/unity-assets.md) describes. No LPE changes.
 
-Status: in progress. Slice 1, asset files, is built. The plot and gates are outlined, and the Demo mechanics and the core changes they need are designed. Areas, layouts, and puzzle details aren't planned yet.
+Status: in progress. Slice 1, asset files, is built. The plot and gates are outlined, and the Demo mechanics and the core changes they need are designed. Section 1, the village, is outlined, and its Demo pieces are built. Layouts and later sections aren't planned yet.
 
 ## Who does what
 
@@ -25,16 +25,16 @@ Decided while building:
 
 ## The Demo assembly
 
-`2. Scripts/Demo/`, namespace `Demo`, referencing `GridWorld` and LPE but not `Game`. It holds the world's code, built on the framework's extension points: `ICutscene` classes, a `WorldFeatureTypesSO` subclass for its feature types, and editor checks in a `Demo.Editor` assembly. Until escort needs a system of its own, it needs no root or phase manager, so the demo runs on the framework's `WorldRootBehaviour`.
+`2. Scripts/Demo/`, namespace `Demo`, referencing `GridWorld` and LPE but not `Game`. It holds the world's code, built on the framework's extension points: `ICutscene` classes, a `WorldFeatureTypesSO` subclass for its feature types, and editor checks in a `Demo.Editor` assembly. Until escort needs a system of its own, it needs no root or phase manager, so the demo runs on the framework's `WorldRootBehaviour`. `Demo.Tests` runs cutscenes through the framework's phases with a small test world of its own, using only GridWorld's public API.
 
 **Order:** the Demo pieces that need no core change are built first. Quests that depend on a [core change](#core-changes) get a placeholder in their area, such as a warden who says the way isn't ready, until that change is approved and built.
 
 | Piece | What it does |
 |---|---|
-| `ConditionalCutscene` | Runs one cutscene if a progress condition holds and another if it doesn't. A warden's interaction: if the task is done, open the gate, and otherwise give a hint. Without it, an interaction can't check progress, and a gate would open only when its area reloads |
-| `QuestionCutscene` | Asks a dialogue with choices and runs a cutscene for each choice, so a pick can advance progress. `Game`'s `TestQuestionCutscene` only shows a different answer |
-| `GateCutscene` | Shows a dialogue, advances a key, and unloads features, like `TestProgressCutscene` but in `Demo`, so the demo doesn't depend on test code |
-| `ProgressIs` | A progress condition: the key's value is exactly n. For keys read as a choice, such as [the wood type](#wood-choice) |
+| `ConditionalCutscene` (built) | Runs one cutscene if a progress condition holds and another if it doesn't. A warden's interaction: if the task is done, open the gate, and otherwise give a hint. Without it, an interaction can't check progress, and a gate would open only when its area reloads |
+| `QuestionCutscene` (built) | Asks a dialogue with choices and runs a cutscene for each choice, so a pick can advance progress. It can name an NPC who asks, which stays locked so a choice can move it. A choice's cutscene is built once the question closes, so it can act only on the player and that NPC. `Game`'s `TestQuestionCutscene` only shows a different answer |
+| `GateCutscene` (built) | Shows a dialogue, raises a key to a value, and unloads features, like `TestProgressCutscene` but in `Demo`, so the demo doesn't depend on test code. Raising rather than advancing lets the wood stacks set 1, 2, or 3, and makes running it again harmless. Optionally names an NPC, who turns to the player and speaks the dialogue, then walks aside |
+| `ProgressIs` (built) | A progress condition: the key's value is exactly n. For keys read as a choice, such as [the wood type](#wood-choice) |
 | `ToggleCutscene` | See [Switches](#switches) |
 | `PositionCheckCutscene` | See [Positioning NPCs](#positioning-npcs) |
 | `FleeAI` and its add-on | See [Herding](#herding) |
@@ -46,11 +46,11 @@ Decided while building:
 
 ### Gates
 
-A gate is one tile wide: a gap in a wall, or a door. It's blocked by an entity, which is a warden NPC, or an invisible one on a door, whose definition's `placeholderColor` has an alpha of 0, so it draws nothing but still occupies the tile. Interacting with an invisible blocker can say it's locked. Opening a gate unloads the blocker, and the blocker's load condition, "the gate's key is 0", keeps it gone when its area reloads. One tile each, because one cutscene step unloads one feature by ID, and a gate opens in one go. Talking to a warden again advances the key again, which is harmless, since conditions are "at least".
+A gate is one tile wide: a gap in a wall, or a door. It's blocked by an entity, which is a warden NPC, or an invisible one on a door, whose definition's `placeholderColor` has an alpha of 0, so it draws nothing but still occupies the tile. Interacting with an invisible blocker can say it's locked. Opening a gate unloads the blocker, and the blocker's load condition, "the gate's key is 0", keeps it gone when its area reloads. One tile each, because one cutscene step unloads one feature by ID, and a gate opens in one go. Talking to a warden again raises the key to the same value, which changes nothing.
 
 ### Wood choice
 
-- The warden asks which wood to bring, with `QuestionCutscene`. Each choice raises `DEMO_wood` to 1, 2, or 3 with `RaiseProgress`, inside a `ConditionalCutscene` that runs only while the key is 0, so the first choice sticks. The key's value is read as the type.
+- The wood is picked from one of three stacks, each asking whether to take it with `QuestionCutscene`. Yes raises `DEMO_wood` to 1, 2, or 3 with `RaiseProgress`, inside a `ConditionalCutscene` that runs only while the key is 0, so the first choice sticks. The key's value is read as the type. See [Section 1](#section-1-the-village).
 - Later parts come in one variant per type, each a feature on the same tile with a load condition `ProgressIs(DEMO_wood, n)`, so only the chosen one loads. Variants differ by placeholder colour until there's art.
 - Only entities appear by progress, and every entity blocks its tile, so variants are things you don't walk over: fence posts, a cart, a signpost, a door blocker. Walk-over variants, such as bridge planks, need props, which the architecture describes but aren't built: a core change for later, if wanted.
 
@@ -145,7 +145,47 @@ Each section of the world is planned when we reach it, in its own subsection her
 - The art it needs, as a list for the developer.
 - Which Demo pieces it uses.
 
+Each section goes through these steps:
+
+1. **Outline its contents:** beats, NPCs, the gate task, and progress keys.
+2. **Plan its layout and theme,** ending with the art list, so the developer can make art while the scripts are written.
+3. **Write the scripts,** with tests. They come before the build, since records hold their cutscenes with `[SerializeReference]` and the classes must exist first.
+4. **Block out the areas:** tiles painted with placeholder art, and the area bounds, so the layout can be walked early.
+5. **Add the content** through spec, edit, dialogue, and asset files: NPCs, triggers, gates, dialogue, and keys.
+6. **Playtest,** then swap in the art.
+7. **Log the session** and update this plan.
+
+The first section also carries the one-time costs: the Demo assembly, the demo prefix, and the Demo world data.
+
 How each session went is noted in the [session log](demo-world-sessions.md), so the workflow can be reviewed and settled into the `/build-area` skill or the rules.
+
+### Section 1: the village
+
+Status: outlined, and its Demo pieces are built. Layout and theme not planned yet.
+
+**Areas**
+
+- `DEMO_Home`: the mentor's cottage, an interior. The player starts here, and a door leads out to the village.
+- `DEMO_Village`: outdoors, with a few cottages, a well and square, a woodyard to one side, and the village gate on the north edge, leading to the pasture.
+- `DEMO_Neighbour`: one more house interior to explore. Optional.
+
+**Beats**
+
+1. The mentor, an old lamplighter, sends the player up the valley to relight the beacon. Their talk varies before the wood, after it, and after the gate opens.
+2. The gate warden stands on the gate tile and asks for wood from the woodyard, since the gate lamp's posts have rotted. Their interaction is a `ConditionalCutscene`: without wood, a hint, and with it, a `GateCutscene` that advances `DEMO_gate1` and walks the warden aside.
+3. The warden is two features: one on the gate tile, loaded while `DEMO_gate1` is 0, and one beside the gate, loaded once it's 1. The cutscene walks the first aside, and the next reload swaps in the second.
+4. The woodyard has three wood stacks, oak, pine, and birch, each a blocking entity. Interacting asks whether to take it, with `QuestionCutscene`. Yes raises `DEMO_wood` to the stack's number and unloads the stack, and its load condition, `ProgressIs(DEMO_wood, n)` negated, keeps it gone. All of it runs inside `ConditionalCutscene(DEMO_wood is 0)`, and otherwise the stack says the player already has wood.
+5. The woodcutter, nearby, has a talk variant per wood type, using `ProgressIs`.
+6. Through the gate, the road leads to the pasture, where the first wood variants appear. None appear in the village, since a load condition only shows its change after the area reloads.
+
+**Keys**
+
+- `DEMO_wood`: 0 none, 1 oak, 2 pine, 3 birch.
+- `DEMO_gate1`: 0 closed, 1 open.
+
+**World building:** three or four villagers with talk variants by progress (a kid, someone at the well, a shopkeeper type, and a neighbour indoors), a sign at the gate, and a spawn zone of wandering hens.
+
+**Demo pieces:** `ConditionalCutscene`, `QuestionCutscene`, `GateCutscene`, and `ProgressIs`, the first non-core batch.
 
 ## Later slices: building the world
 
@@ -160,7 +200,6 @@ Not planned in detail yet. The Demo pieces come first, each with tests, then the
 
 | Question | Lean |
 |---|---|
-| The rules say no real game is built in this project, and `Game` is for testing only. Is a demo world allowed? | Yes, as a demo and stress world: content prefixed `DEMO_`, assets in `8. Data/Demo/` and `1. Scenes/Demo/`, code in the `Demo` assembly, and a line about the prefix in [unity-assets.md](../../.claude/rules/unity-assets.md), which needs its own approval |
 | Art | Only the `SAMPLE` grass, path, flower, rock, and tree tiles, and the `TEST_` placeholders, exist. There's no water, building, or fence art. The developer provides the art. Until it arrives, use placeholders, such as `TEST_Wall` blocks for buildings |
 | Portraits | Only the `TEST_` icons exist. Show names without icons until there's art |
 

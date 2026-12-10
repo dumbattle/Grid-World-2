@@ -1,0 +1,17 @@
+{
+    "name": "Demo",
+    "rootNamespace": "Demo",
+    "references": [
+        "LPE_ASM",
+        "GridWorld"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

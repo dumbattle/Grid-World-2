@@ -9,6 +9,7 @@ The goal is a base that other games can be built on, so these rules favor a clea
 | `LPE_ASM` | `2. Scripts/LPE/` | Existing library | Unity |
 | `GridWorld` | `2. Scripts/GridWorld/` | Reusable overworld framework | LPE, Unity |
 | `Game` | `2. Scripts/Game/` | Optional: test code that exercises the framework | GridWorld, LPE, Unity |
+| `Demo` | `2. Scripts/Demo/` | The demo world's code, built on the framework's extension points. See [the demo world plan](../../Docs/plans/demo-world.md) | GridWorld, LPE, Unity |
 
 - **The framework never references `Game`.** The `.asmdef` files enforce this. Don't work around them with reflection, string lookups, or statics.
 - **`Game` is for testing only, if it's used at all.** Real functionality goes in `GridWorld`, and no real game is built in this project. Create `Game` only when a test needs it.

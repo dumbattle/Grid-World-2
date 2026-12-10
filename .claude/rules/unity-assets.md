@@ -31,6 +31,8 @@ Create them when first needed. `Scenes/` still has its default name and should b
 
 Name every test asset, scene, prefab, and generated scene object with a `TEST_` prefix, such as `TEST_Main.unity`, `TEST_Villager.asset`, or `TEST_World Root`, so it can't be mistaken for real content. Test code stays in the `Game` assembly under `2. Scripts/Game/`.
 
+Demo world content uses a `DEMO_` prefix in the same way, with assets in `Demo/` subfolders such as `8. Data/Demo/` and `1. Scenes/Demo/`, and code in the `Demo` assembly under `2. Scripts/Demo/`. See [the demo world plan](../../Docs/plans/demo-world.md).
+
 ## Art
 
 - The framework is art-agnostic, and each game chooses its own style. One tile is always one Unity unit, so tile size in pixels never appears in framework code.

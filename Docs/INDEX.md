@@ -55,7 +55,7 @@ Design rules are in [architecture.md](../.claude/rules/architecture.md). The doc
 - [Feature lifecycle milestone](plans/feature-lifecycle.md): done: loaded features with parents, one unload request, cutscene fast forwarding, every feature type loading and unloading, the load check, and features loading and unloading with their areas.
 - [Authoring catch-up milestone](plans/authoring-catch-up.md): done: interiors in specs, readable and editable cutscenes, adding features from text, and dialogue from text.
 - [Progression milestone](plans/progression.md): done: progress state, load conditions, conditional talk, and authoring them from text are built.
-- [Demo world milestone](plans/demo-world.md): in progress: asset files are built, and the plot, eight gates, and Demo mechanics (gate cutscenes, a wood choice, switches, positioning NPCs, herding, races, boulders, ice, escort, stealth) are designed, with four core changes to propose; next, a playable world built through the authoring path.
+- [Demo world milestone](plans/demo-world.md): in progress: asset files and the first Demo pieces (`ProgressIs`, conditional, question, and gate cutscenes) are built, section 1 (the village) is outlined, and the plot, eight gates, and Demo mechanics (gate cutscenes, a wood choice, switches, positioning NPCs, herding, races, boulders, ice, escort, stealth) are designed, with four core changes to propose; next, a playable world built through the authoring path.
 
 ## Related
 

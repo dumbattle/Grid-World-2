@@ -4,6 +4,18 @@ A few lines per session on how the [demo world](demo-world.md) work went, so eff
 
 Each entry: what was done, how it went, what worked, and what to change.
 
+## 2026-12-09: section 1 outline, and the first Demo pieces
+
+- **Done:** agreed a seven-step workflow per section, outlined section 1 (the village), added the `DEMO_` prefix rule, and built the `Demo` and `Demo.Tests` assemblies with `ProgressIs`, `ConditionalCutscene`, `QuestionCutscene`, and `GateCutscene`, 23 tests passing.
+- **How:** the developer proposed outline, layout, build, scripts. Reordered so scripts come before the build, since records need the cutscene classes to exist, with the art list ending the layout step. Then outline in chat, approved, recorded once. Scripts implemented after a short check that GridWorld's public API was enough to test from a separate assembly.
+- **Worked:**
+  - Recording the outline once, after approval, with the open choices settled by the leans.
+  - A Demo test world built only on public API: it proves the framework is usable from outside, and real cutscenes run through the real phases.
+  - The tests caught a lost turn: a `Face` then a `Walk` on the same tick keeps only the walk, since the latest move request wins.
+- **Change:**
+  - The Test Runner's results don't reach the Editor log, so a failure needs the developer to paste it. Ask for the failing test's name and message along with the count.
+  - Commands that `cd` moved the working directory between calls. Use absolute paths.
+
 ## 2026-12-09: asset files, and designing the world
 
 - **Done:** slice 1, asset files, built, documented, and pushed. The demo world designed: plot, eight gates, Demo mechanics, and four core changes to propose.
