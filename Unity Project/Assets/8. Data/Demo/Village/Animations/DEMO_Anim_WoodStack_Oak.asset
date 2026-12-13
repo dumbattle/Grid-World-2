@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cfba86dc97db11040a917ceede37bfed, type: 3}
+  m_Name: DEMO_Anim_WoodStack_Oak
+  m_EditorClassIdentifier: GridWorld::GridWorld.EntityAnimationSO
+  idleClips:
+    up:
+      frames:
+      - sprite: {fileID: -8957760363915466455, guid: bac23bd2443a31c4fbae0abf8f43c20f, type: 3}
+        duration: 60
+        tags: 0
+    down:
+      frames:
+      - sprite: {fileID: -8957760363915466455, guid: bac23bd2443a31c4fbae0abf8f43c20f, type: 3}
+        duration: 60
+        tags: 0
+    left:
+      frames:
+      - sprite: {fileID: -8957760363915466455, guid: bac23bd2443a31c4fbae0abf8f43c20f, type: 3}
+        duration: 60
+        tags: 0
+    right:
+      frames:
+      - sprite: {fileID: -8957760363915466455, guid: bac23bd2443a31c4fbae0abf8f43c20f, type: 3}
+        duration: 60
+        tags: 0
+  walkClips:
+    up:
+      frames: []
+    down:
+      frames: []
+    left:
+      frames: []
+    right:
+      frames: []

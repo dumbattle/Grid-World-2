@@ -8,14 +8,14 @@ paths:
 ## What Claude can and can't touch
 
 - **Claude can't operate the Unity Editor.** For scene, prefab, or Inspector setup, give me exact numbered steps, or propose an Editor script if I'll repeat the steps often.
-- **Don't hand-edit `.unity`, `.prefab`, or `.asset` YAML** unless I ask. It's easy to corrupt references. Reading them to investigate is fine.
+- **Don't hand-edit `.unity`, `.prefab`, `.asset`, or `.meta` YAML** unless I ask. It's easy to corrupt references. Writing them with a script is fine, when the script reads its references from the `.meta` files and its output is checked. Reading them to investigate is fine.
 - **Never edit generated files:** `Library/`, `Temp/`, `Logs/`, `UserSettings/`, `*.csproj`, `*.sln`.
 - Ask before changing `ProjectSettings/` or `Packages/manifest.json`, and say why the change is needed.
 
 ## `.meta` files
 
 - `.meta` files hold the GUIDs that references depend on. Moving or renaming an asset must move or rename its `.meta` too, or references break silently.
-- Unity generates the `.meta` for a new file on import, so don't write them by hand.
+- Unity generates the `.meta` for a new file on import, so never create one. A script may change one Unity made, as above.
 - Deleting an asset means deleting its `.meta` as well. Check for references first and ask.
 - Moving a `.cs` file across assemblies can break serialized references, so flag it in the plan.
 

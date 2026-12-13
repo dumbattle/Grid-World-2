@@ -1,0 +1,128 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cfba86dc97db11040a917ceede37bfed, type: 3}
+  m_Name: DEMO_Anim_Neighbour
+  m_EditorClassIdentifier: GridWorld::GridWorld.EntityAnimationSO
+  idleClips:
+    up:
+      frames:
+      - sprite: {fileID: -638014462457315014, guid: 704340a8ec9f2dc4f916b93e352cd0ae, type: 3}
+        duration: 20
+        tags: 0
+      - sprite: {fileID: -4183522329227150610, guid: 704340a8ec9f2dc4f916b93e352cd0ae, type: 3}
+        duration: 20
+        tags: 0
+      - sprite: {fileID: 3950671884177355775, guid: 704340a8ec9f2dc4f916b93e352cd0ae, type: 3}
+        duration: 20
+        tags: 0
+      - sprite: {fileID: 2332440612952739612, guid: 704340a8ec9f2dc4f916b93e352cd0ae, type: 3}
+        duration: 20
+        tags: 0
+    down:
+      frames:
+      - sprite: {fileID: 7574872744526768344, guid: 704340a8ec9f2dc4f916b93e352cd0ae, type: 3}
+        duration: 20
+        tags: 0
+      - sprite: {fileID: 7406535868595889955, guid: 704340a8ec9f2dc4f916b93e352cd0ae, type: 3}
+        duration: 20
+        tags: 0
+      - sprite: {fileID: 5496427977599367888, guid: 704340a8ec9f2dc4f916b93e352cd0ae, type: 3}
+        duration: 20
+        tags: 0
+      - sprite: {fileID: -3576149955665406306, guid: 704340a8ec9f2dc4f916b93e352cd0ae, type: 3}
+        duration: 20
+        tags: 0
+    left:
+      frames:
+      - sprite: {fileID: -4724140345336258598, guid: 704340a8ec9f2dc4f916b93e352cd0ae, type: 3}
+        duration: 20
+        tags: 0
+      - sprite: {fileID: -503118388016403282, guid: 704340a8ec9f2dc4f916b93e352cd0ae, type: 3}
+        duration: 20
+        tags: 0
+      - sprite: {fileID: -4838179962455931100, guid: 704340a8ec9f2dc4f916b93e352cd0ae, type: 3}
+        duration: 20
+        tags: 0
+      - sprite: {fileID: 3390971394954440078, guid: 704340a8ec9f2dc4f916b93e352cd0ae, type: 3}
+        duration: 20
+        tags: 0
+    right:
+      frames:
+      - sprite: {fileID: 1933232428595059808, guid: 704340a8ec9f2dc4f916b93e352cd0ae, type: 3}
+        duration: 20
+        tags: 0
+      - sprite: {fileID: 8844904886162524604, guid: 704340a8ec9f2dc4f916b93e352cd0ae, type: 3}
+        duration: 20
+        tags: 0
+      - sprite: {fileID: 79044431213032309, guid: 704340a8ec9f2dc4f916b93e352cd0ae, type: 3}
+        duration: 20
+        tags: 0
+      - sprite: {fileID: -8481249947276495665, guid: 704340a8ec9f2dc4f916b93e352cd0ae, type: 3}
+        duration: 20
+        tags: 0
+  walkClips:
+    up:
+      frames:
+      - sprite: {fileID: -605100870, guid: 6abf30e8fca679741b2d5205e8aeb74b, type: 3}
+        duration: 4
+        tags: 0
+      - sprite: {fileID: -1479476583, guid: 6abf30e8fca679741b2d5205e8aeb74b, type: 3}
+        duration: 4
+        tags: 0
+      - sprite: {fileID: 350528439, guid: 6abf30e8fca679741b2d5205e8aeb74b, type: 3}
+        duration: 4
+        tags: 0
+      - sprite: {fileID: -1053604370, guid: 6abf30e8fca679741b2d5205e8aeb74b, type: 3}
+        duration: 4
+        tags: 0
+    down:
+      frames:
+      - sprite: {fileID: -4123424029066953352, guid: 6abf30e8fca679741b2d5205e8aeb74b, type: 3}
+        duration: 4
+        tags: 0
+      - sprite: {fileID: 109876648, guid: 6abf30e8fca679741b2d5205e8aeb74b, type: 3}
+        duration: 4
+        tags: 0
+      - sprite: {fileID: 1200770910, guid: 6abf30e8fca679741b2d5205e8aeb74b, type: 3}
+        duration: 4
+        tags: 0
+      - sprite: {fileID: 1652166972, guid: 6abf30e8fca679741b2d5205e8aeb74b, type: 3}
+        duration: 4
+        tags: 0
+    left:
+      frames:
+      - sprite: {fileID: 550756382, guid: 6abf30e8fca679741b2d5205e8aeb74b, type: 3}
+        duration: 4
+        tags: 0
+      - sprite: {fileID: -54688094, guid: 6abf30e8fca679741b2d5205e8aeb74b, type: 3}
+        duration: 4
+        tags: 0
+      - sprite: {fileID: 36037952, guid: 6abf30e8fca679741b2d5205e8aeb74b, type: 3}
+        duration: 4
+        tags: 0
+      - sprite: {fileID: -2022380371, guid: 6abf30e8fca679741b2d5205e8aeb74b, type: 3}
+        duration: 4
+        tags: 0
+    right:
+      frames:
+      - sprite: {fileID: 2027162220, guid: 6abf30e8fca679741b2d5205e8aeb74b, type: 3}
+        duration: 4
+        tags: 0
+      - sprite: {fileID: -1950558826, guid: 6abf30e8fca679741b2d5205e8aeb74b, type: 3}
+        duration: 4
+        tags: 0
+      - sprite: {fileID: 738615172, guid: 6abf30e8fca679741b2d5205e8aeb74b, type: 3}
+        duration: 4
+        tags: 0
+      - sprite: {fileID: -912823686, guid: 6abf30e8fca679741b2d5205e8aeb74b, type: 3}
+        duration: 4
+        tags: 0

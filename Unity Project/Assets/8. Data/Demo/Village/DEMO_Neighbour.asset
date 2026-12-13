@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 925b893bd2f1e6d4ead6c2c793f18377, type: 3}
+  m_Name: DEMO_Neighbour
+  m_EditorClassIdentifier: GridWorld::GridWorld.EntityDefinitionSO
+  walkTicksPerTile: 16
+  runTicksPerTile: 8
+  animationSet: {fileID: 11400000, guid: 36d27e026fd088f44ae14d21a906d18f, type: 2}
+  placeholderColor: {r: 0.847, g: 0.659, b: 0.227, a: 1}
+  speaker: {fileID: 11400000, guid: f4801d2472a9b914a94f04b8941cbe48, type: 2}

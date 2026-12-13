@@ -269,6 +269,7 @@ The mentor's cottage has lamplighter details: oil cans, a ladder, and a shelf of
 Not planned in detail yet. The Demo pieces come first, each with tests, then the world is built area by area through the authoring path, each slice small enough to play-check when it lands.
 
 - Gaps the tools show along the way are recorded here and fixed in the tools, each with its own approval.
+  - **Animation sets need an authoring path** (found in the village art import). Asset files can't create or fill `EntityAnimationSO`, so each set is made by hand and filled with **Fill From Sheet**, which also can't handle a single-sprite entity such as a wood stack. Not designed yet. This brings animation sets out of the "one-time setup assets" in [Not in this milestone](#not-in-this-milestone).
 - A `/build-area` skill, written once the steps are proven on the first areas, so later areas follow the same workflow.
 - An EditMode test runs the load check over the demo world, so broken data fails a test.
 - The world doubles as the large area stress test and the area activation hitch measurement in [open decisions](../open-decisions.md#checks-and-open-items-from-settled-design).
